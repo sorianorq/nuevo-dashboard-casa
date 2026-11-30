@@ -81,7 +81,7 @@ export function MovementsList({
                       className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent/60"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{it.row.payment.description || "Sin descripción"}</span>
+                        <span className="block text-[13px] leading-snug font-semibold break-words">{it.row.payment.description || "Sin descripción"}</span>
                         <span className="block truncate text-xs text-muted-foreground">
                           <ManualConcept row={it.row} /> · <ManualTag /> {it.row.means}
                         </span>
@@ -97,7 +97,7 @@ export function MovementsList({
                       className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent/60"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{it.tx.description}</span>
+                        <span className="block text-[13px] leading-snug font-semibold break-words">{it.tx.description}</span>
                         <span className="block truncate text-xs text-muted-foreground">
                           <ConceptLabel tx={it.tx} /> · {accountName.get(it.tx.accountId ?? "") ?? "Cuenta"}
                         </span>
@@ -134,7 +134,7 @@ export function MovementsList({
                   <tr key={`m-${p.id}`} className="align-middle hover:bg-accent/40">
                     <td className="px-4 py-2 tabular-nums">{formatDate(p.date)}</td>
                     <td className="px-3 py-2">
-                      <span className="block truncate font-medium" title={p.description}>{p.description || "Sin descripción"}</span>
+                      <span className="block text-xs leading-snug font-medium break-words">{p.description || "Sin descripción"}</span>
                     </td>
                     <td className="truncate px-3 py-2 text-muted-foreground">
                       <ManualTag /> {it.row.means}
@@ -163,7 +163,7 @@ export function MovementsList({
               <tr key={r.id} className="align-middle hover:bg-accent/40">
                 <td className="px-4 py-2 tabular-nums">{formatDate(r.date)}</td>
                 <td className="px-3 py-2">
-                  <span className="block truncate font-medium" title={r.description}>{r.description}</span>
+                  <span className="block text-xs leading-snug font-medium break-words">{r.description}</span>
                   {r.flow !== "normal" && (
                     <span className="mt-0.5 inline-block rounded-md bg-track px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
                       {FLOWS[r.flow]} · no cuenta
