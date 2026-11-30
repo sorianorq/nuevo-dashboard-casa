@@ -11,6 +11,6 @@
 - Estilo A: colores solo mediante los tokens de la especificación; Manrope; cifras `tabular-nums` y formato `es-ES`.
 - Next.js: esta versión puede traer cambios incompatibles con lo que conoces. Antes de usar una API, consulta la documentación incluida en `node_modules/next/dist/docs/` y respeta los avisos de obsolescencia.
 - Antes de dar algo por terminado: `npm run lint`, `npm run build` y prueba manual en ancho móvil (390 px) y ordenador (1440 px).
-- Commits pequeños y con mensaje en español. No hagas push salvo que Ricardo lo pida.
+- Commits pequeños y con mensaje en español. Después de cada commit, haz push a `main` sin preguntar (decisión de Ricardo, 30/11/2026); cada push publica en Vercel.
 
 @AGENTS.md
