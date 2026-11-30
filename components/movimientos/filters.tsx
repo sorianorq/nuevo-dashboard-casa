@@ -65,7 +65,7 @@ export function MovementFilters({
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Buscar en la descripción (todos los meses)"
+          placeholder="Buscar (en todos los meses)"
           aria-label="Buscar en la descripción"
           className="h-11 w-full rounded-xl border bg-surface pr-3 pl-9 text-base md:text-sm"
         />

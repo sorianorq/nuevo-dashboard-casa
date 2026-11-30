@@ -645,6 +645,11 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   `flow = 'card_settlement'` (12 en Casa, el pago mensual de la Amex desde Sabadell; ninguno con
   concepto) no salen en la lista de Movimientos salvo con el filtro «No cuentan». Las cifras no
   cambian (ya no contaban). Los traspasos internos (`internal_transfer`) siguen viéndose.
+- **Movimientos con el aspecto de Resumen (30/11/2026, petición de Ricardo):** en Casa y la
+  persona, fila de 4 tarjetas `StatCard` (Ingresos, Gastos, Saldo y Sin concepto con «Revisar →»;
+  nota con el periodo y «con filtros») en lugar de la línea de totales y el aviso suelto; el
+  buscador y los filtros van en una sección `fc-float` con cabecera de icono, periodo y número
+  de movimientos. En Amex, el mes va a la derecha de las pestañas (como en Casa y Resumen).
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
   movimientos, **no se borran**: pasan a otra cuenta del mismo Balance o, por defecto, a la

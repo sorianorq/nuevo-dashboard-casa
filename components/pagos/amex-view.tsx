@@ -26,7 +26,7 @@ type Props = Shared & {
   data: Omit<AmexData, "concepts" | "conceptsComplete" | "history">;
   /** Mes en pantalla, para el título del formulario. */
   monthLabel: string;
-  /** Selector de mes (servidor). */
+  /** Selector de mes (servidor); null si la página lo pone junto a las pestañas. */
   monthNav: React.ReactNode;
 };
 
@@ -46,7 +46,7 @@ export function AmexView({ data, monthLabel, monthNav, ...shared }: Props) {
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 lg:mb-6">
+      <div className={cn("mb-5 flex flex-wrap items-center justify-between gap-3 lg:mb-6", !monthNav && "lg:hidden")}>
         {monthNav}
         <Button onClick={() => setEditing({ payment: null, key: Date.now() })} className="h-11 rounded-xl px-4 lg:hidden">
           <Plus aria-hidden /> Nuevo gasto

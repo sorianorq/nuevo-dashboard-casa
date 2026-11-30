@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertTriangle, Landmark, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Landmark, LayoutList, Scale, Wallet } from "lucide-react";
 import { BalanceSwitcher } from "@/components/layout/balance-switcher";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
@@ -14,6 +14,7 @@ import { MovementsList } from "@/components/movimientos/movements-list";
 import { Pagination } from "@/components/movimientos/pagination";
 import { AmexView } from "@/components/pagos/amex-view";
 import { MonthSelect } from "@/components/resumen/month-select";
+import { SectionIcon, StatCard } from "@/components/resumen/stat-card";
 import { buttonVariants } from "@/components/ui/button";
 import {
   countWithoutConcept,
@@ -31,7 +32,7 @@ import {
 import { OWNER_LABEL } from "@/lib/balance";
 import { bankConfigured } from "@/lib/banking/enable-banking";
 import { MANUAL_ACCOUNT } from "@/lib/labels";
-import { formatAmount, formatMonth } from "@/lib/format";
+import { formatAmount, formatMonth, formatMonthTitle } from "@/lib/format";
 import { ALL_MONTHS, compareYm, parseYm, todayIso, ymKey, ymOf, type YearMonth } from "@/lib/months";
 import { matchesWords, searchWords } from "@/lib/search";
 import { cn } from "@/lib/utils";
@@ -152,11 +153,22 @@ async function AmexTab({ ctx, ym, currentYm, today, tabs }: TabProps) {
   const { concepts, conceptsComplete, history, ...data } = await getAmex(ym);
   return (
     <>
-      <div className="mb-5 lg:mb-6">{tabs}</div>
+      {/* Pestañas y mes en la misma fila, como en Casa y en Resumen. */}
+      <div className="mb-5 flex flex-col gap-3 lg:mb-6 lg:flex-row lg:items-center lg:justify-between">
+        {tabs}
+        <MonthSelect
+          ym={ym}
+          minYm={minYmOf(currentYm)}
+          maxYm={currentYm}
+          pathname={PATH}
+          params={{ ver: "amex" }}
+          className="w-full lg:w-auto"
+        />
+      </div>
       <AmexView
         data={data}
         monthLabel={formatMonth(ym.year, ym.month)}
-        monthNav={<MonthSelect key="mes" ym={ym} minYm={minYmOf(currentYm)} maxYm={currentYm} pathname={PATH} params={{ ver: "amex" }} />}
+        monthNav={null}
         concepts={concepts}
         conceptsComplete={conceptsComplete}
         history={history}
@@ -210,6 +222,9 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
   const keep: Record<string, string> = {};
   for (const [k, v] of Object.entries({ balance: str(sp.balance), cuenta, concepto, tipo, q })) if (v) keep[k] = v;
   const balanceQs = ctx.tab === "personal" ? "?balance=personal" : "";
+  const filtered = Boolean(cuenta || concepto || tipo || q);
+  const periodLabel = ym ? formatMonthTitle(ym.year, ym.month) : "Todos los meses";
+  const periodNote = filtered ? `${periodLabel} · con filtros` : periodLabel;
   const total = rows.length + manual.length;
 
   // Páginas: mismo orden que la lista (más reciente primero; en el mismo día,
@@ -242,35 +257,61 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
           />
         </div>
 
-        {missing > 0 && (
-          <Link
-            href={`/movimientos/revisar${balanceQs}`}
-            className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-soft px-4 text-sm font-semibold hover:bg-accent"
-          >
-            <AlertTriangle className="size-4 text-warning" aria-hidden />
-            <span>
-              {missing === 1 ? "1 del banco sin concepto" : `${missing} del banco sin concepto`} ·{" "}
-              <span className="text-brand underline-offset-2 hover:underline">Revisar</span>
-            </span>
-          </Link>
-        )}
-
-        <div className="mb-4">
-          <MovementFilters accounts={accounts} concepts={concepts} />
+        {/* Cifras del periodo, como las tarjetas de Resumen. */}
+        <div className="mb-4 grid grid-cols-2 gap-3 lg:mb-6 lg:grid-cols-4 lg:gap-4">
+          <StatCard
+            icon={ArrowDownToLine}
+            tone="var(--series-income)"
+            label="Ingresos"
+            value={formatAmount(income)}
+            note={periodNote}
+          />
+          <StatCard
+            icon={ArrowUpFromLine}
+            tone="var(--series-expense)"
+            label="Gastos"
+            value={formatAmount(expenses)}
+            note={periodNote}
+          />
+          <StatCard
+            icon={Scale}
+            tone="var(--series-savings)"
+            label="Saldo"
+            value={formatAmount(income - expenses)}
+            valueClassName={income - expenses < 0 ? "text-warning" : undefined}
+            note={periodNote}
+          />
+          <StatCard
+            icon={missing > 0 ? AlertTriangle : CheckCircle2}
+            tone={missing > 0 ? "var(--warning)" : "var(--positive)"}
+            label="Sin concepto"
+            value={missing.toLocaleString("es-ES")}
+            note={
+              missing > 0 ? (
+                <Link href={`/movimientos/revisar${balanceQs}`} className="font-semibold text-brand hover:underline">
+                  Revisar →
+                </Link>
+              ) : (
+                "Todo con concepto"
+              )
+            }
+          />
         </div>
 
-        <p className="mb-3 flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs text-muted-foreground" aria-live="polite">
-          <span>
-            <span className="font-bold text-foreground">{total}</span> movimientos
-            {manual.length > 0 && ` (${manual.length} a mano)`}
-          </span>
-          <span>
-            Ingresos <span className="font-bold text-positive tabular-nums">+{formatAmount(income)}</span>
-          </span>
-          <span>
-            Gastos <span className="font-bold text-foreground tabular-nums">{formatAmount(-expenses)}</span>
-          </span>
-        </p>
+        <section className="fc-float mb-4 p-4 lg:mb-6 lg:p-5" aria-labelledby="mov-title">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="mov-title" className="flex items-center gap-2 text-sm font-bold">
+              <SectionIcon icon={LayoutList} tone="var(--series-expense)" />
+              Movimientos
+              <span className="ml-1 text-xs font-medium text-muted-foreground">{periodLabel}</span>
+            </h2>
+            <p className="text-xs text-muted-foreground" aria-live="polite">
+              <span className="font-bold text-foreground tabular-nums">{total.toLocaleString("es-ES")}</span> movimientos
+              {manual.length > 0 && ` (${manual.length} a mano)`}
+            </p>
+          </div>
+          <MovementFilters accounts={accounts} concepts={concepts} />
+        </section>
 
         <MovementsList rows={shownRows} accounts={accounts} manual={shownManual} form={{ ...form, today }} />
 
