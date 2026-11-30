@@ -623,8 +623,10 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     distinguir mayúsculas ni acentos (`lib/search.ts`). En la base de datos se preselecciona
     con un ILIKE amplio por palabra (vocales y «n» valen por cualquier letra) y el filtro
     exacto se hace después;
-  - con «Todos los meses» se pintan como mucho los 500 más recientes (aviso en pantalla); los
-    totales cuentan todos. Los días de otros años llevan el año.
+  - **páginas de 50** (Casa y la persona, con mes o con todos): abajo, números de página
+    (`components/movimientos/pagination.tsx`; con más de 5, «1 … actual±1 … última») y
+    «51–100 de N». `?pagina=`; cambiar un filtro, el mes o la pestaña vuelve a la primera.
+    Los totales cuentan todas las páginas. Los días de otros años llevan el año.
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
   movimientos, **no se borran**: pasan a otra cuenta del mismo Balance o, por defecto, a la

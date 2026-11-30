@@ -34,6 +34,7 @@ export function MovementFilters({
       if (v) next.set(k, v);
       else next.delete(k);
     }
+    next.delete("pagina"); // otro filtro: vuelta a la primera página
     const after = FILTER_KEYS.some((k) => next.get(k));
     // Al empezar a buscar o filtrar se busca en todos los meses (luego se puede
     // elegir uno); al quitar todos los filtros se vuelve al mes actual.

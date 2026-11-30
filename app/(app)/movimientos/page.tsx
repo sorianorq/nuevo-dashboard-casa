@@ -11,6 +11,7 @@ import { ConceptChangeProvider } from "@/components/movimientos/concept-change";
 import { ConceptsProvider } from "@/components/movimientos/concepts-context";
 import { MovementFilters } from "@/components/movimientos/filters";
 import { MovementsList } from "@/components/movimientos/movements-list";
+import { Pagination } from "@/components/movimientos/pagination";
 import { AmexView } from "@/components/pagos/amex-view";
 import { MonthSelect } from "@/components/resumen/month-select";
 import { buttonVariants } from "@/components/ui/button";
@@ -167,8 +168,8 @@ async function AmexTab({ ctx, ym, currentYm, today, tabs }: TabProps) {
   );
 }
 
-/** Con «Todos los meses», cuántos movimientos se pintan como mucho (los más recientes). */
-const MAX_SHOWN = 500;
+/** Movimientos por página (abajo, números de página para navegar). */
+const PAGE_SIZE = 50;
 
 async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps, "ym"> & { sp: SP; ym: YearMonth | null }) {
   const [accounts, concepts, missing, form] = await Promise.all([
@@ -211,15 +212,19 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
   const balanceQs = ctx.tab === "personal" ? "?balance=personal" : "";
   const total = rows.length + manual.length;
 
-  // Todos los meses: se pintan los más recientes; los totales cuentan todos.
-  let shownRows = rows;
-  let shownManual = manual;
-  if (!ym && total > MAX_SHOWN) {
-    const cutoff = [...rows.map((r) => r.date), ...manual.map((m) => m.payment.date)].sort().reverse()[MAX_SHOWN - 1];
-    shownRows = rows.filter((r) => r.date >= cutoff);
-    shownManual = manual.filter((m) => m.payment.date >= cutoff);
-  }
-  const hidden = total - shownRows.length - shownManual.length;
+  // Páginas: mismo orden que la lista (más reciente primero; en el mismo día,
+  // primero los del banco). Los totales cuentan todas las páginas.
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pageParam = Number(str(sp.pagina));
+  const page = Number.isInteger(pageParam) && pageParam >= 1 ? Math.min(pageParam, pages) : 1;
+  const ordered = [
+    ...rows.map((tx) => ({ date: tx.date, tx, row: null })),
+    ...manual.map((row) => ({ date: row.payment.date, tx: null, row })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+  const slice = ordered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const shownRows = slice.flatMap((it) => (it.tx ? [it.tx] : []));
+  const shownManual = slice.flatMap((it) => (it.row ? [it.row] : []));
+  const pageParams = { ...keep, ...(str(sp.mes) ? { mes: str(sp.mes) as string } : {}) };
 
   return (
     <ConceptsProvider tab={ctx.tab} initial={concepts}>
@@ -267,14 +272,14 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
           </span>
         </p>
 
-        {hidden > 0 && (
-          <p className="mb-3 px-1 text-xs text-muted-foreground">
-            Se muestran los {shownRows.length + shownManual.length} más recientes. Escribe en el buscador, usa un filtro o elige un mes
-            para ver el resto.
+        <MovementsList rows={shownRows} accounts={accounts} manual={shownManual} form={{ ...form, today }} />
+
+        <Pagination page={page} pages={pages} pathname={PATH} params={pageParams} />
+        {pages > 1 && (
+          <p className="mt-2 text-center text-xs text-muted-foreground tabular-nums">
+            {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} de {total}
           </p>
         )}
-
-        <MovementsList rows={shownRows} accounts={accounts} manual={shownManual} form={{ ...form, today }} />
       </ConceptChangeProvider>
     </ConceptsProvider>
   );
