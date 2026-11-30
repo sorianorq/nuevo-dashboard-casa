@@ -6,6 +6,7 @@ import { BalanceSwitcher } from "@/components/layout/balance-switcher";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { SegmentedLinks } from "@/components/layout/segmented";
+import { BankSyncButton } from "@/components/movimientos/bank-sync-button";
 import { ConceptChangeProvider } from "@/components/movimientos/concept-change";
 import { ConceptsProvider } from "@/components/movimientos/concepts-context";
 import { MovementFilters } from "@/components/movimientos/filters";
@@ -19,6 +20,7 @@ import {
   getDataContext,
   getQuickAddData,
   listAccounts,
+  listBankConnections,
   listConcepts,
   listManualPayments,
   listTransactions,
@@ -26,6 +28,7 @@ import {
   type TxType,
 } from "@/lib/data";
 import { OWNER_LABEL } from "@/lib/balance";
+import { bankConfigured } from "@/lib/banking/enable-banking";
 import { MANUAL_ACCOUNT } from "@/lib/labels";
 import { formatAmount, formatMonth } from "@/lib/format";
 import { compareYm, parseYm, todayIso, ymKey, ymOf, type YearMonth } from "@/lib/months";
@@ -48,10 +51,15 @@ export default function MovimientosPage(props: PageProps<"/movimientos">) {
       <PageHeader
         title="Movimientos"
         actions={
-          <Link href="/movimientos/extractos" className={cn(buttonVariants(), "h-11 rounded-xl px-4")}>
-            <Upload aria-hidden />
-            Extractos
-          </Link>
+          <>
+            <Suspense fallback={null}>
+              <BankSyncSlot />
+            </Suspense>
+            <Link href="/movimientos/extractos" className={cn(buttonVariants(), "h-11 rounded-xl px-4")}>
+              <Upload aria-hidden />
+              Extractos
+            </Link>
+          </>
         }
       />
       <Suspense fallback={<PageSkeleton />}>
@@ -59,6 +67,20 @@ export default function MovimientosPage(props: PageProps<"/movimientos">) {
       </Suspense>
     </>
   );
+}
+
+/** «Traer del banco», solo si este usuario tiene alguna cuenta conectada y con permiso vigente. */
+async function BankSyncSlot() {
+  if (!bankConfigured()) return null;
+  let active = false;
+  try {
+    const ctx = await getDataContext();
+    const { sessions, links } = await listBankConnections(ctx);
+    active = links.some((l) => sessions.some((s) => s.id === l.sessionId && !s.expired));
+  } catch (e) {
+    console.error(e);
+  }
+  return active ? <BankSyncButton /> : null;
 }
 
 const str = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);

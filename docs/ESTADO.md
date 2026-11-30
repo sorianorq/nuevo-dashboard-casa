@@ -1,6 +1,6 @@
 # Estado del proyecto · traspaso entre sesiones
 
-Última actualización: 18/11/2026 (fases 1–5 terminadas; publicación en Vercel).
+Última actualización: 30/11/2026 (fases 1–5 terminadas; publicación en Vercel).
 
 Este documento resume lo hecho, lo pendiente y las decisiones tomadas, para que
 cualquier sesión nueva pueda continuar sin el historial del chat. Léelo después
@@ -582,6 +582,16 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     contabilizados (BOOK, en euros) **desde el último día que ya tiene la cuenta, incluido**
     (la primera vez, 89 días) y los pasa por la misma vista previa que un archivo
     (duplicados, concepto sugerido, choques con lo escrito a mano).
+  - **Botón «Traer del banco» en Movimientos (30/11/2026, petición de Ricardo):** junto a
+    Extractos, visible solo si el usuario tiene alguna cuenta conectada con permiso vigente.
+    Trae de una vez **todas** sus cuentas conectadas (Casa y la persona) con la misma lógica
+    que Extractos (desde el último día guardado, mismos duplicados) y **guarda sin vista
+    previa**, con el concepto sugerido (exacto o parecido); el resto queda «sin concepto» para
+    Revisar. Lo escrito a mano en Balances **no se toca** (se avisa de cuántos caen en esos
+    meses). Resultado por cuenta en un aviso; si una cuenta falla, las demás siguen.
+    Acción `syncAllBanks` en `app/(app)/movimientos/actions.ts`; botón en
+    `components/movimientos/bank-sync-button.tsx`. En local no aparece (las claves de Enable
+    Banking solo están en Vercel). No se ha pulsado en pruebas (importaría datos reales).
   - El banco y el extracto describen distinto: el día de corte, un movimiento con el mismo
     importe que uno ya guardado ese día se da por duplicado. No mezclar archivo y banco en
     fechas que se solapen.

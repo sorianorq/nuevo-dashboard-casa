@@ -21,6 +21,8 @@ import {
   setManualAmount,
   bankLinkFor,
   lastTransactionDay,
+  listAccounts,
+  listBankConnections,
   markSynced,
 } from "@/lib/data";
 import { BankError, fetchTransactions, toParsedRows } from "@/lib/banking/enable-banking";
@@ -249,41 +251,136 @@ export async function previewFromBank(tab: string, accountId: string) {
   return run(async () => {
     if (!isId(accountId)) throw new Error("Cuenta no válida.");
     const ctx = await ctxFor(tab);
-    const link = await bankLinkFor(ctx, accountId);
-    if (!link) throw new Error("Esta cuenta no está conectada con el banco.");
-    if (!link.active) throw new Error("El permiso del banco ha caducado. Vuelve a conectarlo en «Bancos».");
+    return bankPreview(ctx, accountId);
+  });
+}
 
-    const last = await lastTransactionDay(ctx, accountId);
-    const from = last?.date ?? new Date(Date.now() - FIRST_SYNC_DAYS * 86400_000).toISOString().slice(0, 10);
-    let rows: ParsedRow[];
-    try {
-      rows = toParsedRows(await fetchTransactions(link.ebAccountUid, from, await psuHeaders()));
-    } catch (e) {
-      if (e instanceof BankError) throw new Error(e.message);
-      throw e;
+type Ctx = Awaited<ReturnType<typeof ctxFor>>;
+
+/** Lo común de «Traer del banco»: trae, marca duplicados y sugiere concepto. */
+async function bankPreview(ctx: Ctx, accountId: string) {
+  const link = await bankLinkFor(ctx, accountId);
+  if (!link) throw new Error("Esta cuenta no está conectada con el banco.");
+  if (!link.active) throw new Error("El permiso del banco ha caducado. Vuelve a conectarlo en «Bancos».");
+
+  const last = await lastTransactionDay(ctx, accountId);
+  const from = last?.date ?? new Date(Date.now() - FIRST_SYNC_DAYS * 86400_000).toISOString().slice(0, 10);
+  let rows: ParsedRow[];
+  try {
+    rows = toParsedRows(await fetchTransactions(link.ebAccountUid, from, await psuHeaders()));
+  } catch (e) {
+    if (e instanceof BankError) throw new Error(e.message);
+    throw e;
+  }
+  if (rows.length > MAX_ROWS) rows = rows.slice(-MAX_ROWS);
+
+  const [existing, history] = await Promise.all([existingImportKeys(ctx, accountId), conceptHistory(ctx)]);
+  const suggest = buildSuggester(history);
+  const status = classify(accountId, rows, existing);
+  // Mismo día que el último guardado: cada importe ya guardado «gasta» un movimiento del banco.
+  const sameDay = new Map<number, number>();
+  for (const a of last?.amounts ?? []) sameDay.set(a, (sameDay.get(a) ?? 0) + 1);
+
+  const preview: PreviewRow[] = rows.map((r, i) => {
+    let duplicate = status[i].duplicate;
+    if (!duplicate && last && r.date === last.date) {
+      const left = sameDay.get(r.amount) ?? 0;
+      if (left > 0) {
+        sameDay.set(r.amount, left - 1);
+        duplicate = "db";
+      }
     }
-    if (rows.length > MAX_ROWS) rows = rows.slice(-MAX_ROWS);
+    const s = duplicate ? null : suggest(r.description);
+    return { ...r, duplicate, suggestion: s ? { conceptId: s.conceptId, source: s.source } : null };
+  });
+  return { rows: preview, from, aspsp: link.aspsp };
+}
 
-    const [existing, history] = await Promise.all([existingImportKeys(ctx, accountId), conceptHistory(ctx)]);
-    const suggest = buildSuggester(history);
-    const status = classify(accountId, rows, existing);
-    // Mismo día que el último guardado: cada importe ya guardado «gasta» un movimiento del banco.
-    const sameDay = new Map<number, number>();
-    for (const a of last?.amounts ?? []) sameDay.set(a, (sameDay.get(a) ?? 0) + 1);
+/**
+ * Guarda los movimientos que no estén ya en la cuenta (vuelve a comprobar
+ * duplicados: puede haber entrado otra importación entre medias).
+ */
+async function insertNew(ctx: Ctx, accountId: string, parsed: ParsedRow[], conceptIds: (string | null)[]) {
+  const status = classify(accountId, parsed, await existingImportKeys(ctx, accountId));
+  const fresh = parsed
+    .map((r, i) => ({ ...r, importHash: status[i].hash, conceptId: conceptIds[i], duplicate: status[i].duplicate }))
+    // Del banco ya se descartaron en la vista previa los del día de corte; aquí, solo los exactos.
+    .filter((r) => !r.duplicate);
+  const inserted = await insertTransactions(ctx, accountId, fresh);
+  return { fresh, inserted, duplicates: parsed.length - fresh.length };
+}
 
-    const preview: PreviewRow[] = rows.map((r, i) => {
-      let duplicate = status[i].duplicate;
-      if (!duplicate && last && r.date === last.date) {
-        const left = sameDay.get(r.amount) ?? 0;
-        if (left > 0) {
-          sameDay.set(r.amount, left - 1);
-          duplicate = "db";
+export type BankSyncAccount = {
+  name: string;
+  owner: string;
+  inserted: number;
+  withoutConcept: number;
+  /** Movimientos que caen en un concepto y mes con importe escrito a mano (se mantiene lo escrito). */
+  manualConflicts: number;
+  error: string | null;
+};
+
+/**
+ * Botón de Movimientos: trae del banco, de una vez, todas las cuentas que
+ * este usuario tiene conectadas (Casa y la persona) y guarda directamente
+ * los movimientos nuevos con su concepto sugerido. Los duplicados se
+ * descartan igual que en Extractos; lo escrito a mano no se toca.
+ */
+export async function syncAllBanks() {
+  return run(async () => {
+    const base = await getDataContext();
+    const { links } = await listBankConnections(base);
+    const accounts: BankSyncAccount[] = [];
+
+    for (const tab of ["casa", "personal"] as const) {
+      const ctx = await ctxFor(tab);
+      const own = (await listAccounts(ctx, ctx.owner)).filter((a) => links.some((l) => l.accountId === a.id));
+      if (own.length === 0) continue;
+      const allowed = new Set((await listConcepts(ctx, ctx.owner)).map((c) => c.id));
+
+      for (const account of own) {
+        const out: BankSyncAccount = {
+          name: account.name,
+          owner: ctx.owner,
+          inserted: 0,
+          withoutConcept: 0,
+          manualConflicts: 0,
+          error: null,
+        };
+        accounts.push(out);
+        try {
+          const { rows } = await bankPreview(ctx, account.id);
+          const candidates = rows.filter((r) => !r.duplicate);
+          const conceptIds = candidates.map((r) =>
+            r.suggestion && allowed.has(r.suggestion.conceptId) ? r.suggestion.conceptId : null,
+          );
+          const parsed: ParsedRow[] = candidates.map((r) => ({
+            line: r.line,
+            date: r.date,
+            description: r.description,
+            amount: r.amount,
+            balance: r.balance,
+          }));
+          const { fresh, inserted } = await insertNew(ctx, account.id, parsed, conceptIds);
+          await markSynced(account.id);
+          out.inserted = inserted;
+          out.withoutConcept = fresh.filter((r) => !r.conceptId).length;
+          const cells = fresh.filter((r) => r.conceptId).map((r) => cellOf(r.conceptId as string, r.date));
+          const conflicts = await manualConflicts(ctx, cells);
+          const hit = new Set(conflicts.map((c) => `${c.conceptId}|${c.year}|${c.month}`));
+          out.manualConflicts = fresh.filter(
+            (r) => r.conceptId && hit.has(`${r.conceptId}|${Number(r.date.slice(0, 4))}|${Number(r.date.slice(5, 7))}`),
+          ).length;
+        } catch (e) {
+          console.error(e);
+          out.error = e instanceof Error ? e.message : "No se pudo traer esta cuenta.";
         }
       }
-      const s = duplicate ? null : suggest(r.description);
-      return { ...r, duplicate, suggestion: s ? { conceptId: s.conceptId, source: s.source } : null };
-    });
-    return { rows: preview, from, aspsp: link.aspsp };
+    }
+
+    if (accounts.length === 0) throw new Error("No tienes cuentas conectadas con el banco. Conéctalas en «Bancos».");
+    if (accounts.some((a) => a.inserted > 0)) refresh();
+    return { accounts };
   });
 }
 
@@ -324,13 +421,6 @@ export async function commitImport(
     const allowed = new Set((await listConcepts(ctx, ctx.owner)).map((c) => c.id));
     const conceptIds = rows.map((r) => (r.conceptId && allowed.has(r.conceptId) ? r.conceptId : null));
 
-    // Se vuelve a comprobar: puede haber entrado otra importación entre medias.
-    const status = classify(accountId, parsed, await existingImportKeys(ctx, accountId));
-    const fresh = parsed
-      .map((r, i) => ({ ...r, importHash: status[i].hash, conceptId: conceptIds[i], duplicate: status[i].duplicate }))
-      // Del banco ya se descartaron en la vista previa los del día de corte; aquí, solo los exactos.
-      .filter((r) => !r.duplicate);
-
     if (
       !Array.isArray(replaceManual) ||
       replaceManual.length > 500 ||
@@ -338,7 +428,7 @@ export async function commitImport(
     ) {
       throw new Error("Datos no válidos.");
     }
-    const inserted = await insertTransactions(ctx, accountId, fresh);
+    const { fresh, inserted, duplicates } = await insertNew(ctx, accountId, parsed, conceptIds);
     // «Usar el extracto»: fuera lo escrito a mano en esas celdas (vuelve el automático).
     for (const c of replaceManual) await setManualAmount(ctx, c.conceptId, c.year, c.month, null);
     // Plantilla en letras de columna (formato que entiende también la app en producción).
@@ -356,7 +446,7 @@ export async function commitImport(
     refresh();
     return {
       inserted,
-      duplicates: parsed.length - fresh.length,
+      duplicates,
       withoutConcept: fresh.filter((r) => !r.conceptId).length,
     };
   });
