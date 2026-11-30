@@ -43,6 +43,7 @@ export {
   setTransactionFlow,
   findSimilar,
   applyConceptToMany,
+  autoAssignFromHistory,
   conceptHistory,
   type Flow,
   type Transaction,

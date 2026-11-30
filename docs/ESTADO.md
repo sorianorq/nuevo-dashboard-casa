@@ -627,6 +627,18 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     (`components/movimientos/pagination.tsx`; con más de 5, «1 … actual±1 … última») y
     «51–100 de N». `?pagina=`; cambiar un filtro, el mes o la pestaña vuelve a la primera.
     Los totales cuentan todas las páginas. Los días de otros años llevan el año.
+- **Aprendizaje de conceptos (30/11/2026, petición de Ricardo):** la clave es la descripción
+  sin números (`similarityKey`, la misma de «parecidos»).
+  - Al poner un concepto a un movimiento, los parecidos **sin concepto** lo reciben sin
+    preguntar (`changeConcept` → `autoApplied`); solo se pregunta por los parecidos que ya
+    tienen **otro** concepto.
+  - «Traer del banco», además de sugerir concepto a lo nuevo (como antes: igual o parecido
+    ≥ 0,6), al final completa los movimientos **antiguos** sin concepto con el del movimiento
+    más reciente de su misma clave (`autoAssignFromHistory`, Casa y la persona); el aviso dice
+    cuántos. Simulación de solo lectura del 30/11/2026: Casa 0 de 229; Ricardo 81 de 280
+    (34 descripciones, ninguna con dos conceptos distintos en el historial).
+  - No probado escribiendo en datos reales (cambiaría conceptos); la lógica se comprobó con la
+    simulación.
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
   movimientos, **no se borran**: pasan a otra cuenta del mismo Balance o, por defecto, a la

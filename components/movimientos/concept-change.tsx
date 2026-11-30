@@ -22,7 +22,10 @@ import { useConcepts } from "./concepts-context";
 type Pending = { conceptId: string; conceptName: string; similar: SimilarTx[] };
 
 type Ctx = {
-  /** Guarda el concepto y, si hay movimientos parecidos, ofrece aplicarlo. */
+  /**
+   * Guarda el concepto; los parecidos sin concepto lo reciben solos y, si hay
+   * parecidos con otro concepto, ofrece cambiarlos.
+   */
   setConcept: (txId: string, conceptId: string | null) => Promise<boolean>;
 };
 
@@ -40,9 +43,16 @@ export function ConceptChangeProvider({ children }: { children: React.ReactNode 
         toast.error(res.error);
         return false;
       }
+      if (res.autoApplied > 0) {
+        toast.success(
+          res.autoApplied === 1
+            ? "Concepto guardado y puesto también en 1 parecido sin concepto"
+            : `Concepto guardado y puesto también en ${res.autoApplied} parecidos sin concepto`,
+        );
+      }
       if (conceptId && res.similar.length > 0) {
         setPending({ conceptId, conceptName: byId.get(conceptId)?.name ?? "", similar: res.similar });
-      } else {
+      } else if (res.autoApplied === 0) {
         toast.success("Concepto guardado");
       }
       return true;
@@ -60,10 +70,11 @@ export function ConceptChangeProvider({ children }: { children: React.ReactNode 
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              {n === 1 ? "Hay 1 movimiento parecido" : `Hay ${n} movimientos parecidos`}
+              {n === 1 ? "Hay 1 movimiento parecido con otro concepto" : `Hay ${n} movimientos parecidos con otro concepto`}
             </DialogTitle>
             <DialogDescription>
-              ¿Aplicar también «{pending?.conceptName}»? Se ha guardado el movimiento que has cambiado.
+              ¿Cambiarlos también a «{pending?.conceptName}»? Se ha guardado el movimiento que has cambiado
+              {" "}y los parecidos sin concepto ya lo tienen.
             </DialogDescription>
           </DialogHeader>
           <ul className="max-h-60 divide-y overflow-y-auto rounded-xl border text-sm">

@@ -145,7 +145,7 @@ export async function findSimilar(
   ctx: DataContext,
   source: Pick<Transaction, "id" | "description">,
   conceptId: string | null,
-): Promise<Pick<Transaction, "id" | "date" | "description" | "amount">[]> {
+): Promise<(Pick<Transaction, "id" | "date" | "description" | "amount"> & { conceptId: string | null })[]> {
   assertOwner(ctx, ctx.owner);
   const key = similarityKey(source.description);
   if (!key) return [];
@@ -170,6 +170,7 @@ export async function findSimilar(
       date: String(r.transaction_date),
       description: String(r.description ?? ""),
       amount: num(r.amount),
+      conceptId: r.concept_id ? String(r.concept_id) : null,
     }));
 }
 
@@ -191,6 +192,51 @@ export async function applyConceptToMany(ctx: DataContext, ids: string[], concep
       .select("id");
     if (error) throw new Error(`No se pudo guardar: ${error.message}`);
     updated += data?.length ?? 0;
+  }
+  return updated;
+}
+
+/**
+ * Aprendizaje: a los movimientos sin concepto (que cuentan) les pone el
+ * concepto del movimiento más reciente con la misma descripción (sin números:
+ * misma clave que «parecidos»). Devuelve cuántos ha completado.
+ */
+export async function autoAssignFromHistory(ctx: DataContext): Promise<number> {
+  assertOwner(ctx, ctx.owner);
+  const supabase = await createClient();
+  const rows = await fetchAll((a, b) =>
+    supabase
+      .from("transactions")
+      .select("id, transaction_date, description, concept_id")
+      .eq("owner", ctx.owner)
+      .eq("flow", "normal")
+      .order("transaction_date", { ascending: false })
+      .order("id", { ascending: false })
+      .range(a, b),
+  );
+  // Más reciente primero: la primera aparición de cada clave manda.
+  const learned = new Map<string, string>();
+  for (const r of rows) {
+    const key = similarityKey(String(r.description ?? ""));
+    if (key && r.concept_id && !learned.has(key)) learned.set(key, String(r.concept_id));
+  }
+  const byConcept = new Map<string, string[]>();
+  for (const r of rows) {
+    if (r.concept_id) continue;
+    const conceptId = learned.get(similarityKey(String(r.description ?? "")));
+    if (!conceptId) continue;
+    const list = byConcept.get(conceptId);
+    if (list) list.push(String(r.id));
+    else byConcept.set(conceptId, [String(r.id)]);
+  }
+  let updated = 0;
+  for (const [conceptId, ids] of byConcept) {
+    // Un concepto que ya no es de este Balance (o archivado fuera) no se propaga.
+    try {
+      updated += await applyConceptToMany(ctx, ids, conceptId);
+    } catch (e) {
+      console.error(e);
+    }
   }
   return updated;
 }

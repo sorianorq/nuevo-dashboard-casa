@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import {
   applyConceptToMany,
+  autoAssignFromHistory,
   conceptHistory,
   createAccount,
   createConcept,
@@ -67,14 +68,24 @@ const isId = (v: unknown): v is string =>
 
 export type SimilarTx = { id: string; date: string; description: string; amount: number };
 
+/**
+ * Cambia el concepto de un movimiento y aprende: los parecidos (misma
+ * descripción sin números) que aún no tienen concepto lo reciben sin
+ * preguntar; los que ya tienen otro se devuelven para preguntar.
+ */
 export async function changeConcept(tab: string, txId: string, conceptId: string | null) {
   return run(async () => {
     if (!isId(txId) || (conceptId !== null && !isId(conceptId))) throw new Error("Datos no válidos.");
     const ctx = await ctxFor(tab);
     const tx = await setTransactionConcept(ctx, txId, conceptId);
-    const similar: SimilarTx[] = conceptId ? await findSimilar(ctx, tx, conceptId) : [];
+    const found = conceptId ? await findSimilar(ctx, tx, conceptId) : [];
+    const empty = found.filter((s) => s.conceptId === null).map((s) => s.id);
+    const autoApplied = conceptId && empty.length > 0 ? await applyConceptToMany(ctx, empty, conceptId) : 0;
+    const similar: SimilarTx[] = found
+      .filter((s) => s.conceptId !== null)
+      .map(({ id, date, description, amount }) => ({ id, date, description, amount }));
     refresh();
-    return { similar };
+    return { similar, autoApplied };
   });
 }
 
@@ -252,13 +263,16 @@ export type BankSyncAccount = {
  * Botón de Movimientos: trae del banco, de una vez, todas las cuentas que
  * este usuario tiene conectadas (Casa y la persona) y guarda directamente
  * los movimientos nuevos con su concepto sugerido. Los duplicados se
- * descartan; lo escrito a mano no se toca.
+ * descartan; lo escrito a mano no se toca. Después, los que sigan sin
+ * concepto toman el de su misma descripción (aprendizaje).
  */
 export async function syncAllBanks() {
   return run(async () => {
     const base = await getDataContext();
     const { links } = await listBankConnections(base);
     const accounts: BankSyncAccount[] = [];
+    /** Movimientos antiguos sin concepto completados con lo aprendido. */
+    let learned = 0;
 
     for (const tab of ["casa", "personal"] as const) {
       const ctx = await ctxFor(tab);
@@ -304,11 +318,18 @@ export async function syncAllBanks() {
           out.error = e instanceof Error ? e.message : "No se pudo traer esta cuenta.";
         }
       }
+
+      // Aprendizaje: lo que siga sin concepto toma el de su misma descripción.
+      try {
+        learned += await autoAssignFromHistory(ctx);
+      } catch (e) {
+        console.error(e);
+      }
     }
 
     if (accounts.length === 0) throw new Error("No tienes cuentas conectadas con el banco. Conéctalas en «Bancos».");
-    if (accounts.some((a) => a.inserted > 0)) refresh();
-    return { accounts };
+    if (learned > 0 || accounts.some((a) => a.inserted > 0)) refresh();
+    return { accounts, learned };
   });
 }
 

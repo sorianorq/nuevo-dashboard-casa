@@ -28,6 +28,9 @@ export function BankSyncButton() {
       const lines = res.accounts
         .filter((a) => !a.error)
         .map((a) => `${a.name}: ${a.inserted === 0 ? "nada nuevo" : plural(a.inserted, "nuevo", "nuevos")}`);
+      if (res.learned > 0) {
+        lines.push(`${plural(res.learned, "antiguo sin concepto completado", "antiguos sin concepto completados")} con lo aprendido.`);
+      }
       if (withoutConcept > 0) lines.push(`${plural(withoutConcept, "queda", "quedan")} sin concepto: revísalos.`);
       if (conflicts > 0) {
         lines.push(
