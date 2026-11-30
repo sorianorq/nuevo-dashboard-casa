@@ -175,7 +175,13 @@ export async function findSimilar(
 }
 
 /** Asigna un concepto a varios movimientos del Balance activo. */
-export async function applyConceptToMany(ctx: DataContext, ids: string[], conceptId: string | null) {
+export async function applyConceptToMany(
+  ctx: DataContext,
+  ids: string[],
+  conceptId: string | null,
+  /** Solo a los que siguen sin concepto (propuestas confirmadas). */
+  onlyEmpty = false,
+) {
   assertOwner(ctx, ctx.owner);
   if (conceptId && !(await conceptBelongsTo(ctx, conceptId, ctx.owner))) {
     throw new Error("El concepto no pertenece a este Balance.");
@@ -183,31 +189,42 @@ export async function applyConceptToMany(ctx: DataContext, ids: string[], concep
   const supabase = await createClient();
   let updated = 0;
   for (let i = 0; i < ids.length; i += 100) {
-    const { data, error } = await supabase
+    let q = supabase
       .from("transactions")
       .update({ concept_id: conceptId })
       .in("id", ids.slice(i, i + 100))
       .eq("owner", ctx.owner)
-      .eq("flow", "normal")
-      .select("id");
+      .eq("flow", "normal");
+    if (onlyEmpty) q = q.is("concept_id", null);
+    const { data, error } = await q.select("id");
     if (error) throw new Error(`No se pudo guardar: ${error.message}`);
     updated += data?.length ?? 0;
   }
   return updated;
 }
 
+export type ConceptProposal = {
+  id: string;
+  date: string;
+  description: string;
+  amount: number;
+  conceptId: string;
+};
+
 /**
- * Aprendizaje: a los movimientos sin concepto (que cuentan) les pone el
- * concepto del movimiento más reciente con la misma descripción (sin números:
- * misma clave que «parecidos»). Devuelve cuántos ha completado.
+ * Aprendizaje (solo propone; no guarda nada): para cada movimiento sin
+ * concepto que cuenta, el concepto del movimiento más reciente con la misma
+ * descripción sin números. Solo conceptos de `allowed` (los del Balance).
+ * No se usa la similitud aproximada: con las descripciones del banco
+ * («COMPRA TARJ. … AMAZON» frente a «… NETFLIX») daba propuestas malas.
  */
-export async function autoAssignFromHistory(ctx: DataContext): Promise<number> {
+export async function proposeConcepts(ctx: DataContext, allowed: Set<string>, limit = 500): Promise<ConceptProposal[]> {
   assertOwner(ctx, ctx.owner);
   const supabase = await createClient();
   const rows = await fetchAll((a, b) =>
     supabase
       .from("transactions")
-      .select("id, transaction_date, description, concept_id")
+      .select("id, transaction_date, description, amount, concept_id")
       .eq("owner", ctx.owner)
       .eq("flow", "normal")
       .order("transaction_date", { ascending: false })
@@ -217,28 +234,20 @@ export async function autoAssignFromHistory(ctx: DataContext): Promise<number> {
   // Más reciente primero: la primera aparición de cada clave manda.
   const learned = new Map<string, string>();
   for (const r of rows) {
+    if (!r.concept_id || !allowed.has(String(r.concept_id))) continue;
     const key = similarityKey(String(r.description ?? ""));
-    if (key && r.concept_id && !learned.has(key)) learned.set(key, String(r.concept_id));
+    if (key && !learned.has(key)) learned.set(key, String(r.concept_id));
   }
-  const byConcept = new Map<string, string[]>();
+  const out: ConceptProposal[] = [];
   for (const r of rows) {
     if (r.concept_id) continue;
-    const conceptId = learned.get(similarityKey(String(r.description ?? "")));
+    const description = String(r.description ?? "");
+    const conceptId = learned.get(similarityKey(description));
     if (!conceptId) continue;
-    const list = byConcept.get(conceptId);
-    if (list) list.push(String(r.id));
-    else byConcept.set(conceptId, [String(r.id)]);
+    out.push({ id: String(r.id), date: String(r.transaction_date), description, amount: num(r.amount), conceptId });
+    if (out.length >= limit) break;
   }
-  let updated = 0;
-  for (const [conceptId, ids] of byConcept) {
-    // Un concepto que ya no es de este Balance (o archivado fuera) no se propaga.
-    try {
-      updated += await applyConceptToMany(ctx, ids, conceptId);
-    } catch (e) {
-      console.error(e);
-    }
-  }
-  return updated;
+  return out;
 }
 
 /** Historial con concepto del Balance (para sugerir conceptos al importar). */

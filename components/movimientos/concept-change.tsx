@@ -22,10 +22,7 @@ import { useConcepts } from "./concepts-context";
 type Pending = { conceptId: string; conceptName: string; similar: SimilarTx[] };
 
 type Ctx = {
-  /**
-   * Guarda el concepto; los parecidos sin concepto lo reciben solos y, si hay
-   * parecidos con otro concepto, ofrece cambiarlos.
-   */
+  /** Guarda el concepto y, si hay movimientos parecidos, pregunta si se les aplica. */
   setConcept: (txId: string, conceptId: string | null) => Promise<boolean>;
 };
 
@@ -43,16 +40,9 @@ export function ConceptChangeProvider({ children }: { children: React.ReactNode 
         toast.error(res.error);
         return false;
       }
-      if (res.autoApplied > 0) {
-        toast.success(
-          res.autoApplied === 1
-            ? "Concepto guardado y puesto también en 1 parecido sin concepto"
-            : `Concepto guardado y puesto también en ${res.autoApplied} parecidos sin concepto`,
-        );
-      }
       if (conceptId && res.similar.length > 0) {
         setPending({ conceptId, conceptName: byId.get(conceptId)?.name ?? "", similar: res.similar });
-      } else if (res.autoApplied === 0) {
+      } else {
         toast.success("Concepto guardado");
       }
       return true;
@@ -62,6 +52,16 @@ export function ConceptChangeProvider({ children }: { children: React.ReactNode 
 
   const value = useMemo(() => ({ setConcept }), [setConcept]);
   const n = pending?.similar.length ?? 0;
+  const empty = pending?.similar.filter((s) => !s.hasConcept) ?? [];
+  const apply = (ids: string[]) =>
+    startApply(async () => {
+      if (!pending) return;
+      const res = await applyToSimilar(tab, ids, pending.conceptId);
+      if (res.ok) {
+        toast.success(res.updated === 1 ? "Concepto aplicado a 1 movimiento" : `Concepto aplicado a ${res.updated} movimientos`);
+        setPending(null);
+      } else toast.error(res.error);
+    });
 
   return (
     <ConceptChangeContext.Provider value={value}>
@@ -70,11 +70,11 @@ export function ConceptChangeProvider({ children }: { children: React.ReactNode 
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              {n === 1 ? "Hay 1 movimiento parecido con otro concepto" : `Hay ${n} movimientos parecidos con otro concepto`}
+              {n === 1 ? "Hay 1 movimiento parecido" : `Hay ${n} movimientos parecidos`}
             </DialogTitle>
             <DialogDescription>
-              ¿Cambiarlos también a «{pending?.conceptName}»? Se ha guardado el movimiento que has cambiado
-              {" "}y los parecidos sin concepto ya lo tienen.
+              ¿Ponerles también «{pending?.conceptName}»? El movimiento que has cambiado ya está guardado.
+              {empty.length > 0 && empty.length < n && ` ${empty.length} no tienen concepto y ${n - empty.length} tienen otro.`}
             </DialogDescription>
           </DialogHeader>
           <ul className="max-h-60 divide-y overflow-y-auto rounded-xl border text-sm">
@@ -82,30 +82,25 @@ export function ConceptChangeProvider({ children }: { children: React.ReactNode 
               <li key={s.id} className="flex items-center justify-between gap-3 px-3 py-2">
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{s.description}</span>
-                  <span className="text-xs text-muted-foreground">{formatDate(s.date)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {formatDate(s.date)} · {s.hasConcept ? "con otro concepto" : "sin concepto"}
+                  </span>
                 </span>
                 <span className="amount text-sm font-semibold">{formatSignedAmount(s.amount)}</span>
               </li>
             ))}
             {n > 50 && <li className="px-3 py-2 text-xs text-muted-foreground">y {n - 50} más…</li>}
           </ul>
-          <DialogFooter>
+          <DialogFooter className="gap-2">
             <Button variant="outline" disabled={applying} onClick={() => setPending(null)}>
               No, solo este
             </Button>
-            <Button
-              disabled={applying}
-              onClick={() =>
-                startApply(async () => {
-                  if (!pending) return;
-                  const res = await applyToSimilar(tab, pending.similar.map((s) => s.id), pending.conceptId);
-                  if (res.ok) {
-                    toast.success(`Concepto aplicado a ${res.updated} movimientos`);
-                    setPending(null);
-                  } else toast.error(res.error);
-                })
-              }
-            >
+            {empty.length > 0 && empty.length < n && (
+              <Button variant="outline" disabled={applying} onClick={() => apply(empty.map((s) => s.id))}>
+                Solo los sin concepto ({empty.length})
+              </Button>
+            )}
+            <Button disabled={applying} onClick={() => pending && apply(pending.similar.map((s) => s.id))}>
               {applying ? "Aplicando…" : `Aplicar a ${n}`}
             </Button>
           </DialogFooter>

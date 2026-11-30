@@ -4,8 +4,7 @@ import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import {
   applyConceptToMany,
-  autoAssignFromHistory,
-  conceptHistory,
+  proposeConcepts,
   createAccount,
   createConcept,
   deleteAccount,
@@ -27,7 +26,6 @@ import { BankError, fetchTransactions, toParsedRows } from "@/lib/banking/enable
 import { parseBalanceTab } from "@/lib/balance";
 import { importHash } from "@/lib/import/hash";
 import { duplicateKey, type ParsedRow } from "@/lib/import/normalize";
-import { buildSuggester } from "@/lib/import/suggest";
 import {
   ACCOUNT_TYPES,
   SECTION_ORDER,
@@ -66,26 +64,29 @@ const isId = (v: unknown): v is string =>
 
 // --- Movimientos ------------------------------------------------------------
 
-export type SimilarTx = { id: string; date: string; description: string; amount: number };
+export type SimilarTx = { id: string; date: string; description: string; amount: number; hasConcept: boolean };
 
 /**
- * Cambia el concepto de un movimiento y aprende: los parecidos (misma
- * descripción sin números) que aún no tienen concepto lo reciben sin
- * preguntar; los que ya tienen otro se devuelven para preguntar.
+ * Cambia el concepto de un movimiento. Devuelve los parecidos (misma
+ * descripción sin números) para preguntar si se les aplica también; no
+ * cambia nada más sin confirmación.
  */
 export async function changeConcept(tab: string, txId: string, conceptId: string | null) {
   return run(async () => {
     if (!isId(txId) || (conceptId !== null && !isId(conceptId))) throw new Error("Datos no válidos.");
     const ctx = await ctxFor(tab);
     const tx = await setTransactionConcept(ctx, txId, conceptId);
-    const found = conceptId ? await findSimilar(ctx, tx, conceptId) : [];
-    const empty = found.filter((s) => s.conceptId === null).map((s) => s.id);
-    const autoApplied = conceptId && empty.length > 0 ? await applyConceptToMany(ctx, empty, conceptId) : 0;
-    const similar: SimilarTx[] = found
-      .filter((s) => s.conceptId !== null)
-      .map(({ id, date, description, amount }) => ({ id, date, description, amount }));
+    const similar: SimilarTx[] = conceptId
+      ? (await findSimilar(ctx, tx, conceptId)).map(({ id, date, description, amount, conceptId: c }) => ({
+          id,
+          date,
+          description,
+          amount,
+          hasConcept: c !== null,
+        }))
+      : [];
     refresh();
-    return { similar, autoApplied };
+    return { similar };
   });
 }
 
@@ -177,7 +178,6 @@ function classify(accountId: string, rows: ParsedRow[], existing: { hashes: Set<
 
 export type PreviewRow = ParsedRow & {
   duplicate: "db" | null;
-  suggestion: { conceptId: string; source: "exact" | "similar" } | null;
 };
 
 /** Días hacia atrás la primera vez que se trae una cuenta del banco (PSD2 suele dar 90). */
@@ -193,7 +193,7 @@ type Ctx = Awaited<ReturnType<typeof ctxFor>>;
 
 /**
  * Trae del banco los movimientos contabilizados desde el último día que ya
- * tiene la cuenta (incluido), marca duplicados y sugiere concepto. Ese primer
+ * tiene la cuenta (incluido) y marca duplicados. Ese primer
  * día, un movimiento con el mismo importe que uno ya guardado se da por
  * duplicado (el banco y los extractos antiguos describen distinto).
  */
@@ -213,8 +213,7 @@ async function bankPreview(ctx: Ctx, accountId: string) {
   }
   if (rows.length > MAX_ROWS) rows = rows.slice(-MAX_ROWS);
 
-  const [existing, history] = await Promise.all([existingImportKeys(ctx, accountId), conceptHistory(ctx)]);
-  const suggest = buildSuggester(history);
+  const existing = await existingImportKeys(ctx, accountId);
   const status = classify(accountId, rows, existing);
   // Mismo día que el último guardado: cada importe ya guardado «gasta» un movimiento del banco.
   const sameDay = new Map<number, number>();
@@ -229,8 +228,7 @@ async function bankPreview(ctx: Ctx, accountId: string) {
         duplicate = "db";
       }
     }
-    const s = duplicate ? null : suggest(r.description);
-    return { ...r, duplicate, suggestion: s ? { conceptId: s.conceptId, source: s.source } : null };
+    return { ...r, duplicate };
   });
   return { rows: preview, from, aspsp: link.aspsp };
 }
@@ -253,83 +251,113 @@ export type BankSyncAccount = {
   name: string;
   owner: string;
   inserted: number;
-  withoutConcept: number;
-  /** Movimientos que caen en un concepto y mes con importe escrito a mano (se mantiene lo escrito). */
-  manualConflicts: number;
   error: string | null;
+};
+
+/** Concepto aprendido para un movimiento sin concepto, pendiente de confirmar. */
+export type ProposalRow = {
+  tab: "casa" | "personal";
+  balance: string;
+  id: string;
+  date: string;
+  description: string;
+  amount: number;
+  conceptId: string;
+  conceptName: string;
 };
 
 /**
  * Botón de Movimientos: trae del banco, de una vez, todas las cuentas que
- * este usuario tiene conectadas (Casa y la persona) y guarda directamente
- * los movimientos nuevos con su concepto sugerido. Los duplicados se
- * descartan; lo escrito a mano no se toca. Después, los que sigan sin
- * concepto toman el de su misma descripción (aprendizaje).
+ * este usuario tiene conectadas (Casa y la persona) y guarda los movimientos
+ * nuevos **sin concepto** (los duplicados se descartan). Después propone, sin
+ * guardar, el concepto aprendido para los que no tienen (nuevos y antiguos):
+ * se asignan solo los que la persona confirme (`applyProposals`).
  */
 export async function syncAllBanks() {
   return run(async () => {
     const base = await getDataContext();
     const { links } = await listBankConnections(base);
     const accounts: BankSyncAccount[] = [];
-    /** Movimientos antiguos sin concepto completados con lo aprendido. */
-    let learned = 0;
+    const proposals: ProposalRow[] = [];
 
     for (const tab of ["casa", "personal"] as const) {
       const ctx = await ctxFor(tab);
       const own = (await listAccounts(ctx, ctx.owner)).filter((a) => links.some((l) => l.accountId === a.id));
       if (own.length === 0) continue;
-      const allowed = new Set((await listConcepts(ctx, ctx.owner)).map((c) => c.id));
 
       for (const account of own) {
-        const out: BankSyncAccount = {
-          name: account.name,
-          owner: ctx.owner,
-          inserted: 0,
-          withoutConcept: 0,
-          manualConflicts: 0,
-          error: null,
-        };
+        const out: BankSyncAccount = { name: account.name, owner: ctx.owner, inserted: 0, error: null };
         accounts.push(out);
         try {
           const { rows } = await bankPreview(ctx, account.id);
-          const candidates = rows.filter((r) => !r.duplicate);
-          const conceptIds = candidates.map((r) =>
-            r.suggestion && allowed.has(r.suggestion.conceptId) ? r.suggestion.conceptId : null,
-          );
-          const parsed: ParsedRow[] = candidates.map((r) => ({
-            line: r.line,
-            date: r.date,
-            description: r.description,
-            amount: r.amount,
-            balance: r.balance,
-          }));
-          const { fresh, inserted } = await insertNew(ctx, account.id, parsed, conceptIds);
+          const parsed: ParsedRow[] = rows
+            .filter((r) => !r.duplicate)
+            .map((r) => ({ line: r.line, date: r.date, description: r.description, amount: r.amount, balance: r.balance }));
+          const { inserted } = await insertNew(ctx, account.id, parsed, parsed.map(() => null));
           await markSynced(account.id);
           out.inserted = inserted;
-          out.withoutConcept = fresh.filter((r) => !r.conceptId).length;
-          const cells = fresh.filter((r) => r.conceptId).map((r) => cellOf(r.conceptId as string, r.date));
-          const conflicts = await manualConflicts(ctx, cells);
-          const hit = new Set(conflicts.map((c) => `${c.conceptId}|${c.year}|${c.month}`));
-          out.manualConflicts = fresh.filter(
-            (r) => r.conceptId && hit.has(`${r.conceptId}|${Number(r.date.slice(0, 4))}|${Number(r.date.slice(5, 7))}`),
-          ).length;
         } catch (e) {
           console.error(e);
           out.error = e instanceof Error ? e.message : "No se pudo traer esta cuenta.";
         }
       }
 
-      // Aprendizaje: lo que siga sin concepto toma el de su misma descripción.
       try {
-        learned += await autoAssignFromHistory(ctx);
+        proposals.push(...(await proposalsFor(ctx, tab)));
       } catch (e) {
         console.error(e);
       }
     }
 
     if (accounts.length === 0) throw new Error("No tienes cuentas conectadas con el banco. Conéctalas en «Bancos».");
-    if (learned > 0 || accounts.some((a) => a.inserted > 0)) refresh();
-    return { accounts, learned };
+    if (accounts.some((a) => a.inserted > 0)) refresh();
+    return { accounts, proposals };
+  });
+}
+
+async function proposalsFor(ctx: Ctx, tab: "casa" | "personal"): Promise<ProposalRow[]> {
+  const concepts = await listConcepts(ctx, ctx.owner);
+  const names = new Map(concepts.map((c) => [c.id, c.name]));
+  const found = await proposeConcepts(ctx, new Set(names.keys()));
+  return found.map((p) => ({
+    ...p,
+    tab,
+    balance: ctx.owner,
+    conceptName: names.get(p.conceptId) ?? "",
+  }));
+}
+
+/**
+ * Guarda las propuestas que la persona ha confirmado. Solo a movimientos que
+ * siguen sin concepto. Lo escrito a mano en Balances no se toca: se avisa de
+ * cuántos caen en un mes con importe escrito.
+ */
+export async function applyProposals(items: { tab: string; id: string; conceptId: string; date: string }[]) {
+  return run(async () => {
+    if (
+      !Array.isArray(items) ||
+      items.length > 2000 ||
+      !items.every(
+        (it) => (it?.tab === "casa" || it?.tab === "personal") && isId(it.id) && isId(it.conceptId) && /^\d{4}-\d{2}-\d{2}$/.test(it.date),
+      )
+    ) {
+      throw new Error("Datos no válidos.");
+    }
+    let updated = 0;
+    let manual = 0;
+    for (const tab of ["casa", "personal"] as const) {
+      const mine = items.filter((it) => it.tab === tab);
+      if (mine.length === 0) continue;
+      const ctx = await ctxFor(tab);
+      const byConcept = new Map<string, string[]>();
+      for (const it of mine) byConcept.set(it.conceptId, [...(byConcept.get(it.conceptId) ?? []), it.id]);
+      for (const [conceptId, ids] of byConcept) updated += await applyConceptToMany(ctx, ids, conceptId, true);
+      const conflicts = await manualConflicts(ctx, mine.map((it) => cellOf(it.conceptId, it.date)));
+      const hit = new Set(conflicts.map((c) => `${c.conceptId}|${c.year}|${c.month}`));
+      manual += mine.filter((it) => hit.has(`${it.conceptId}|${Number(it.date.slice(0, 4))}|${Number(it.date.slice(5, 7))}`)).length;
+    }
+    if (updated > 0) refresh();
+    return { updated, manual };
   });
 }
 

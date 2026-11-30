@@ -627,18 +627,20 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     (`components/movimientos/pagination.tsx`; con más de 5, «1 … actual±1 … última») y
     «51–100 de N». `?pagina=`; cambiar un filtro, el mes o la pestaña vuelve a la primera.
     Los totales cuentan todas las páginas. Los días de otros años llevan el año.
-- **Aprendizaje de conceptos (30/11/2026, petición de Ricardo):** la clave es la descripción
-  sin números (`similarityKey`, la misma de «parecidos»).
-  - Al poner un concepto a un movimiento, los parecidos **sin concepto** lo reciben sin
-    preguntar (`changeConcept` → `autoApplied`); solo se pregunta por los parecidos que ya
-    tienen **otro** concepto.
-  - «Traer del banco», además de sugerir concepto a lo nuevo (como antes: igual o parecido
-    ≥ 0,6), al final completa los movimientos **antiguos** sin concepto con el del movimiento
-    más reciente de su misma clave (`autoAssignFromHistory`, Casa y la persona); el aviso dice
-    cuántos. Simulación de solo lectura del 30/11/2026: Casa 0 de 229; Ricardo 81 de 280
-    (34 descripciones, ninguna con dos conceptos distintos en el historial).
-  - No probado escribiendo en datos reales (cambiaría conceptos); la lógica se comprobó con la
-    simulación.
+- **Aprendizaje de conceptos (30/11/2026, petición de Ricardo; «antes de asignar, pregunta»):**
+  nada se asigna sin confirmar. La clave es la descripción sin números (`similarityKey`).
+  - Al poner un concepto a un movimiento se pregunta por los parecidos: «No, solo este»,
+    «Solo los sin concepto (N)» (si también hay con otro concepto) o «Aplicar a N».
+  - «Traer del banco» guarda lo nuevo **sin concepto** y después abre «N conceptos aprendidos
+    para revisar»: los sin concepto (nuevos y antiguos) cuya clave ya tiene concepto (el del
+    movimiento más reciente), todos marcados; se desmarcan los que no, y «Asignar»
+    (`applyProposals`, solo a los que siguen sin concepto; lo escrito a mano no se toca).
+    Propuestas en `proposeConcepts` (solo lectura).
+  - Se quitó la similitud aproximada (≥ 0,6) al traer del banco: con «COMPRA TARJ. …» proponía
+    Netflix para Amazon o Cecotec. Sigue en Revisar y en el alta de gastos, donde solo rellena.
+  - Comprobado con la sesión de `ricardo` (solo lectura; en local no hay claves del banco y la
+    cuenta de prueba no tiene bancos conectados, así que se quitó a mano el corte un momento):
+    81 propuestas, todas de Ricardo; 390 y 1440 px sin errores. No se pulsó «Asignar».
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
   movimientos, **no se borran**: pasan a otra cuenta del mismo Balance o, por defecto, a la
