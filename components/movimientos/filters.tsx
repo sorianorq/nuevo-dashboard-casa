@@ -114,7 +114,7 @@ export function MovementFilters({
           <option value="">Todos los tipos</option>
           <option value="ingreso">Ingresos</option>
           <option value="gasto">Gastos</option>
-          <option value="no-cuenta">No cuentan (traspasos y liquidaciones)</option>
+          <option value="no-cuenta">No cuentan (traspasos y pagos de la Amex)</option>
         </select>
       </div>
       {active && (

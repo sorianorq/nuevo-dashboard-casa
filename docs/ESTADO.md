@@ -641,6 +641,10 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   - Comprobado con la sesión de `ricardo` (solo lectura; en local no hay claves del banco y la
     cuenta de prueba no tiene bancos conectados, así que se quitó a mano el corte un momento):
     81 propuestas, todas de Ricardo; 390 y 1440 px sin errores. No se pulsó «Asignar».
+- **Liquidaciones de la Amex ocultas (30/11/2026, decisión de Ricardo):** los movimientos con
+  `flow = 'card_settlement'` (12 en Casa, el pago mensual de la Amex desde Sabadell; ninguno con
+  concepto) no salen en la lista de Movimientos salvo con el filtro «No cuentan». Las cifras no
+  cambian (ya no contaban). Los traspasos internos (`internal_transfer`) siguen viéndose.
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
   movimientos, **no se borran**: pasan a otra cuenta del mismo Balance o, por defecto, a la

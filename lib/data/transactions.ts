@@ -62,6 +62,9 @@ export async function listTransactions(ctx: DataContext, f: TxFilters): Promise<
     if (f.type === "ingreso") q = q.eq("flow", "normal").gt("amount", 0);
     if (f.type === "gasto") q = q.eq("flow", "normal").lt("amount", 0);
     if (f.type === "no-cuenta") q = q.neq("flow", "normal");
+    // Las liquidaciones de tarjeta (pago mensual de la Amex) no cuentan y solo
+    // se ven con el filtro «No cuentan» (decisión de Ricardo, 30/11/2026).
+    if (!f.type) q = q.neq("flow", "card_settlement");
     for (const w of words) q = q.ilike("description", looseLikePattern(w));
     return q.order("transaction_date", { ascending: false }).order("id").range(a, b);
   });
