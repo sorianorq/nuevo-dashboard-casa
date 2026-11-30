@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { formatMonthTitle } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { addMonths, compareYm, parseYm, ymKey, type YearMonth } from "@/lib/months";
+import { ALL_MONTHS, addMonths, compareYm, parseYm, ymKey, type YearMonth } from "@/lib/months";
+
+const ALL = ALL_MONTHS;
 
 /**
  * Selector de mes en desplegable (del más reciente al más antiguo, agrupado
@@ -20,8 +22,10 @@ export function MonthSelect({
   pathname,
   params,
   className,
+  allOption = false,
 }: {
-  ym: YearMonth;
+  /** Mes elegido; null = «Todos los meses» (solo con `allOption`). */
+  ym: YearMonth | null;
   minYm: YearMonth;
   maxYm: YearMonth;
   defaultYm?: YearMonth;
@@ -29,21 +33,24 @@ export function MonthSelect({
   params: Record<string, string>;
   /** Ancho del selector (p. ej. «w-full lg:w-auto»); sin él, el de siempre. */
   className?: string;
+  /** Añade «Todos los meses» (valor «todos» en «?mes=»). */
+  allOption?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   // Meses de maxYm hacia atrás hasta minYm (y siempre el seleccionado).
-  const lower = compareYm(ym, minYm) < 0 ? ym : minYm;
+  const lower = ym && compareYm(ym, minYm) < 0 ? ym : minYm;
   const months: YearMonth[] = [];
   for (let m = maxYm; compareYm(m, lower) >= 0; m = addMonths(m, -1)) months.push(m);
   const years = [...new Set(months.map((m) => m.year))];
 
   const go = (value: string) => {
     const target = parseYm(value);
-    if (!target) return;
+    if (!target && !(allOption && value === ALL)) return;
     const qs = new URLSearchParams(params);
-    if (compareYm(target, defaultYm ?? maxYm) === 0) qs.delete("mes");
+    if (!target) qs.set("mes", ALL);
+    else if (compareYm(target, defaultYm ?? maxYm) === 0) qs.delete("mes");
     else qs.set("mes", ymKey(target));
     const s = qs.toString();
     startTransition(() => router.push(s ? `${pathname}?${s}` : pathname, { scroll: false }));
@@ -53,13 +60,14 @@ export function MonthSelect({
     <div className={cn("relative", className)}>
       <select
         aria-label="Mes"
-        value={ymKey(ym)}
+        value={ym ? ymKey(ym) : ALL}
         onChange={(e) => go(e.target.value)}
         className={cn(
           "h-12 min-w-[12rem] cursor-pointer appearance-none rounded-2xl border bg-surface pr-11 pl-4 text-[15px] font-bold text-foreground transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
           className && "w-full",
         )}
       >
+        {allOption && <option value={ALL}>Todos los meses</option>}
         {years.map((year) => (
           <optgroup key={year} label={String(year)}>
             {months

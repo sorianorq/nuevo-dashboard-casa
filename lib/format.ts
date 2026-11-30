@@ -120,13 +120,14 @@ export function formatMonthShort(year: number, month: number): string {
 }
 
 /** 'YYYY-MM-DD' → «martes, 3 de marzo» (cabeceras de lista por día). */
-export function formatDayHeading(isoDate: string): string {
+export function formatDayHeading(isoDate: string, withYear = false): string {
   const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
   const text = new Intl.DateTimeFormat("es-ES", {
     weekday: "long",
     day: "numeric",
     month: "long",
+    ...(withYear ? { year: "numeric" as const } : {}),
     timeZone: "UTC",
   }).format(date);
   return text.charAt(0).toUpperCase() + text.slice(1);

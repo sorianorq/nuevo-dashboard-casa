@@ -4,7 +4,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ALL_MONTHS } from "@/lib/months";
 import { MANUAL_ACCOUNT, SECTION_LABEL, SECTION_ORDER, type Account, type ConceptOption } from "@/lib/labels";
+
+const FILTER_KEYS = ["q", "cuenta", "concepto", "tipo"] as const;
 
 const selectClass =
   "h-11 w-full min-w-0 rounded-xl border bg-surface px-3 text-sm text-foreground hover:bg-accent";
@@ -26,10 +29,16 @@ export function MovementFilters({
 
   const update = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params.toString());
+    const before = FILTER_KEYS.some((k) => next.get(k));
     for (const [k, v] of Object.entries(patch)) {
       if (v) next.set(k, v);
       else next.delete(k);
     }
+    const after = FILTER_KEYS.some((k) => next.get(k));
+    // Al empezar a buscar o filtrar se busca en todos los meses (luego se puede
+    // elegir uno); al quitar todos los filtros se vuelve al mes actual.
+    if (!before && after) next.set("mes", ALL_MONTHS);
+    if (before && !after && next.get("mes") === ALL_MONTHS) next.delete("mes");
     const s = next.toString();
     start(() => router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false }));
   };
@@ -45,7 +54,7 @@ export function MovementFilters({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
-  const active = ["q", "cuenta", "concepto", "tipo"].some((k) => params.get(k));
+  const active = FILTER_KEYS.some((k) => params.get(k));
 
   return (
     <div className={cn("space-y-2", pending && "opacity-70")} aria-busy={pending}>
@@ -55,7 +64,7 @@ export function MovementFilters({
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Buscar en la descripción"
+          placeholder="Buscar en la descripción (todos los meses)"
           aria-label="Buscar en la descripción"
           className="h-11 w-full rounded-xl border bg-surface pr-3 pl-9 text-base md:text-sm"
         />

@@ -614,6 +614,17 @@ y el rol admin. La importación sí está probada contra la base de datos real (
 - **Mes en Movimientos como desplegable (30/11/2026):** el mismo `MonthSelect` de Resumen
   (desde enero de hace dos años) en las pestañas Casa, persona y Amex. `MonthSelect` admite
   `className` para el ancho (en Casa/persona ocupa todo el ancho en móvil).
+- **Buscador y filtros de Movimientos (30/11/2026, petición de Ricardo):** antes solo
+  buscaban dentro del mes elegido y exigían el texto seguido y con acentos. Ahora:
+  - al escribir en el buscador o elegir un filtro, el mes pasa a **«Todos los meses»**
+    (`?mes=todos`, opción nueva del desplegable; se puede volver a un mes concreto); al
+    «Quitar filtros», vuelve al mes actual. Amex sigue yendo por mes;
+  - cada palabra se busca por separado, en cualquier orden, como parte de una palabra y sin
+    distinguir mayúsculas ni acentos (`lib/search.ts`). En la base de datos se preselecciona
+    con un ILIKE amplio por palabra (vocales y «n» valen por cualquier letra) y el filtro
+    exacto se hace después;
+  - con «Todos los meses» se pintan como mucho los 500 más recientes (aviso en pantalla); los
+    totales cuentan todos. Los días de otros años llevan el año.
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
   movimientos, **no se borran**: pasan a otra cuenta del mismo Balance o, por defecto, a la

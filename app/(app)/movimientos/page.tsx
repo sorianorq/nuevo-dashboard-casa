@@ -31,7 +31,8 @@ import { OWNER_LABEL } from "@/lib/balance";
 import { bankConfigured } from "@/lib/banking/enable-banking";
 import { MANUAL_ACCOUNT } from "@/lib/labels";
 import { formatAmount, formatMonth } from "@/lib/format";
-import { compareYm, parseYm, todayIso, ymKey, ymOf, type YearMonth } from "@/lib/months";
+import { ALL_MONTHS, compareYm, parseYm, todayIso, ymKey, ymOf, type YearMonth } from "@/lib/months";
+import { matchesWords, searchWords } from "@/lib/search";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Movimientos" };
@@ -109,9 +110,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/movimientos
   const requested = parseYm(str(sp.mes));
   const ym = requested && compareYm(requested, currentYm) <= 0 ? requested : currentYm;
   const amex = str(sp.ver) === "amex";
+  // «Todos los meses»: solo en Casa y la persona (Amex va por mes).
+  const allMonths = str(sp.mes) === ALL_MONTHS;
 
   // Pestañas: el mes elegido se conserva al cambiar.
-  const mes = requested && compareYm(ym, currentYm) !== 0 ? ymKey(ym) : undefined;
+  const mes = allMonths ? ALL_MONTHS : requested && compareYm(ym, currentYm) !== 0 ? ymKey(ym) : undefined;
   const href = (params: Record<string, string>) => {
     const q = new URLSearchParams(params);
     if (mes) q.set("mes", mes);
@@ -136,7 +139,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/movimientos
       {amex ? (
         <AmexTab ctx={ctx} ym={ym} currentYm={currentYm} today={today} tabs={tabs} />
       ) : (
-        <BalanceTab ctx={ctx} sp={sp} ym={ym} currentYm={currentYm} today={today} tabs={tabs} />
+        <BalanceTab ctx={ctx} sp={sp} ym={allMonths ? null : ym} currentYm={currentYm} today={today} tabs={tabs} />
       )}
     </>
   );
@@ -164,7 +167,10 @@ async function AmexTab({ ctx, ym, currentYm, today, tabs }: TabProps) {
   );
 }
 
-async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: TabProps & { sp: SP }) {
+/** Con «Todos los meses», cuántos movimientos se pintan como mucho (los más recientes). */
+const MAX_SHOWN = 500;
+
+async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps, "ym"> & { sp: SP; ym: YearMonth | null }) {
   const [accounts, concepts, missing, form] = await Promise.all([
     listAccounts(ctx, ctx.owner),
     listConcepts(ctx, ctx.owner),
@@ -188,11 +194,11 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: TabProps & { 
     onlyManual ? Promise.resolve([]) : listTransactions(ctx, { ym, accountId: cuenta, concept: concepto, type: tipo, q }),
     withManual ? listManualPayments(ctx, ym, ctx.owner) : Promise.resolve([]),
   ]);
-  const needle = q?.trim().toLowerCase();
+  const words = searchWords(q);
   const manual = allManual.filter(
     ({ payment: p }) =>
       (!concepto || (concepto === "sin" ? p.conceptId === null : p.conceptId === concepto)) &&
-      (!needle || p.description.toLowerCase().includes(needle) || (p.comment ?? "").toLowerCase().includes(needle)),
+      matchesWords(words, p.description, p.comment),
   );
 
   const counted = rows.filter((r) => r.flow === "normal");
@@ -205,12 +211,30 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: TabProps & { 
   const balanceQs = ctx.tab === "personal" ? "?balance=personal" : "";
   const total = rows.length + manual.length;
 
+  // Todos los meses: se pintan los más recientes; los totales cuentan todos.
+  let shownRows = rows;
+  let shownManual = manual;
+  if (!ym && total > MAX_SHOWN) {
+    const cutoff = [...rows.map((r) => r.date), ...manual.map((m) => m.payment.date)].sort().reverse()[MAX_SHOWN - 1];
+    shownRows = rows.filter((r) => r.date >= cutoff);
+    shownManual = manual.filter((m) => m.payment.date >= cutoff);
+  }
+  const hidden = total - shownRows.length - shownManual.length;
+
   return (
     <ConceptsProvider tab={ctx.tab} initial={concepts}>
       <ConceptChangeProvider>
         <div className="mb-5 flex flex-col gap-3 lg:mb-6 lg:flex-row lg:items-center lg:justify-between">
           {tabs}
-          <MonthSelect ym={ym} minYm={minYmOf(currentYm)} maxYm={currentYm} pathname={PATH} params={keep} className="w-full lg:w-auto" />
+          <MonthSelect
+            ym={ym}
+            minYm={minYmOf(currentYm)}
+            maxYm={currentYm}
+            pathname={PATH}
+            params={keep}
+            className="w-full lg:w-auto"
+            allOption
+          />
         </div>
 
         {missing > 0 && (
@@ -243,7 +267,14 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: TabProps & { 
           </span>
         </p>
 
-        <MovementsList rows={rows} accounts={accounts} manual={manual} form={{ ...form, today }} />
+        {hidden > 0 && (
+          <p className="mb-3 px-1 text-xs text-muted-foreground">
+            Se muestran los {shownRows.length + shownManual.length} más recientes. Escribe en el buscador, usa un filtro o elige un mes
+            para ver el resto.
+          </p>
+        )}
+
+        <MovementsList rows={shownRows} accounts={accounts} manual={shownManual} form={{ ...form, today }} />
       </ConceptChangeProvider>
     </ConceptsProvider>
   );

@@ -1,4 +1,5 @@
 import "server-only";
+import { looseLikePattern, matchesWords, searchWords } from "@/lib/search";
 import { createClient } from "@/lib/supabase/server";
 import { monthEnd, monthStart, type YearMonth } from "@/lib/months";
 import { similarityKey, tokens } from "@/lib/import/normalize";
@@ -12,7 +13,8 @@ import { isFlow, type Flow, type Transaction, type TxType } from "@/lib/labels";
 export type { Flow, Transaction, TxType };
 
 export type TxFilters = {
-  ym: YearMonth;
+  /** Mes; null = todos los meses. */
+  ym: YearMonth | null;
   accountId?: string;
   /** id de concepto o "sin" (sin concepto). */
   concept?: string;
@@ -40,27 +42,30 @@ function likeValue(q: string) {
   return `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
 }
 
-/** Movimientos del Balance activo con filtros (mes obligatorio). */
+/**
+ * Movimientos del Balance activo con filtros (un mes o todos). La búsqueda
+ * exige todas las palabras, en cualquier orden y sin distinguir acentos.
+ */
 export async function listTransactions(ctx: DataContext, f: TxFilters): Promise<Transaction[]> {
   assertOwner(ctx, ctx.owner);
+  const words = searchWords(f.q);
   const supabase = await createClient();
   const rows = await fetchAll((a, b) => {
     let q = supabase
       .from("transactions")
       .select(TX_COLUMNS)
-      .eq("owner", ctx.owner)
-      .gte("transaction_date", monthStart(f.ym))
-      .lte("transaction_date", monthEnd(f.ym));
+      .eq("owner", ctx.owner);
+    if (f.ym) q = q.gte("transaction_date", monthStart(f.ym)).lte("transaction_date", monthEnd(f.ym));
     if (f.accountId) q = q.eq("account_id", f.accountId);
     if (f.concept === "sin") q = q.is("concept_id", null);
     else if (f.concept) q = q.eq("concept_id", f.concept);
     if (f.type === "ingreso") q = q.eq("flow", "normal").gt("amount", 0);
     if (f.type === "gasto") q = q.eq("flow", "normal").lt("amount", 0);
     if (f.type === "no-cuenta") q = q.neq("flow", "normal");
-    if (f.q?.trim()) q = q.ilike("description", likeValue(f.q.trim()));
+    for (const w of words) q = q.ilike("description", looseLikePattern(w));
     return q.order("transaction_date", { ascending: false }).order("id").range(a, b);
   });
-  return rows.map(toTx);
+  return rows.filter((r) => matchesWords(words, String(r.description ?? ""))).map(toTx);
 }
 
 /** Movimientos que cuentan (flow normal) sin concepto, en todo el histórico. */

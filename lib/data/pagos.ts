@@ -248,23 +248,22 @@ export type ManualRow = {
  * 23/11/2026). Las compras del Súper (`purchase_id`) no entran: cuentan en
  * Supermercado.
  */
-export async function listManualPayments(ctx: DataContext, ym: YearMonth, owner: Owner): Promise<ManualRow[]> {
+/** Gastos apuntados a mano de un Balance, de un mes (o de todos, con `ym` null). */
+export async function listManualPayments(ctx: DataContext, ym: YearMonth | null, owner: Owner): Promise<ManualRow[]> {
   if (!ctx.allowedOwners.includes(owner)) throw new Error("Balance no permitido para este usuario");
   const supabase = await createClient();
   const people = ctx.allowedOwners.filter((o): o is Person => isPerson(o));
   const [rows, ids, methodLists] = await Promise.all([
-    fetchAll((a, b) =>
-      supabase
+    fetchAll((a, b) => {
+      let q = supabase
         .from("amex_expenses")
         .select(COLUMNS)
         .is("purchase_id", null)
         // Los de la Amex no suman en los Balances: solo salen en la pestaña Amex.
-        .neq("wallet", "amex")
-        .gte("expense_date", monthStart(ym))
-        .lte("expense_date", monthEnd(ym))
-        .order("id")
-        .range(a, b),
-    ),
+        .neq("wallet", "amex");
+      if (ym) q = q.gte("expense_date", monthStart(ym)).lte("expense_date", monthEnd(ym));
+      return q.order("id").range(a, b);
+    }),
     conceptIdsOf(owner),
     Promise.all(people.map((p) => paymentMethods(p))),
   ]);

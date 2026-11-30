@@ -6,6 +6,9 @@
 
 export type YearMonth = { year: number; month: number }; // month 1..12
 
+/** Valor de «?mes=» para ver todos los meses (Movimientos). */
+export const ALL_MONTHS = "todos";
+
 export const TIME_ZONE = "Europe/Madrid";
 
 /** Fecha de hoy en Madrid: 'YYYY-MM-DD'. */

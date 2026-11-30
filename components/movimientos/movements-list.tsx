@@ -69,8 +69,10 @@ export function MovementsList({
       {/* Móvil */}
       <div className="space-y-4 lg:hidden">
         {[...byDay.entries()].map(([day, list]) => (
-          <section key={day} aria-label={formatDayHeading(day)}>
-            <h3 className="mb-1.5 px-1 text-xs font-bold text-muted-foreground">{formatDayHeading(day)}</h3>
+          <section key={day} aria-label={formatDayHeading(day, day.slice(0, 4) !== form.today.slice(0, 4))}>
+            <h3 className="mb-1.5 px-1 text-xs font-bold text-muted-foreground">
+              {formatDayHeading(day, day.slice(0, 4) !== form.today.slice(0, 4))}
+            </h3>
             <ul className="divide-y fc-float">
               {list.map((it) =>
                 it.kind === "manual" ? (
