@@ -53,8 +53,8 @@ export function BankConnections({
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Conecta tu banco para traer los movimientos con un botón en <span className="font-semibold text-foreground">Extractos</span>,
-        sin descargar archivos. Es solo lectura: la app no puede mover dinero. El permiso lo das tú en la web de tu banco y dura
+        Conecta tu banco para traer los movimientos con el botón «Traer del banco» de{" "}
+        <span className="font-semibold text-foreground">Movimientos</span>, sin descargar archivos. Es solo lectura: la app no puede mover dinero. El permiso lo das tú en la web de tu banco y dura
         hasta 180 días; después se renueva aquí.
       </p>
 
@@ -215,7 +215,7 @@ export function BankSetupNeeded() {
       </h2>
       <p className="text-muted-foreground">
         Para conectar bancos hacen falta el identificador de la aplicación de Enable Banking y su clave privada en el servidor
-        (ENABLE_BANKING_APP_ID y ENABLE_BANKING_PRIVATE_KEY). Mientras tanto, los movimientos se siguen cargando con extractos.
+        (ENABLE_BANKING_APP_ID y ENABLE_BANKING_PRIVATE_KEY). Sin ellas no se pueden traer movimientos del banco.
       </p>
     </section>
   );

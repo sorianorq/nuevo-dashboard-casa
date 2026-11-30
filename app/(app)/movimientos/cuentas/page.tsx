@@ -15,11 +15,11 @@ export default function CuentasPage() {
     <>
       <PageHeader title="Cuentas" />
       <Link
-        href="/movimientos/extractos"
+        href="/movimientos"
         className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
       >
         <ArrowLeft className="size-4" aria-hidden />
-        Extractos
+        Movimientos
       </Link>
       <Suspense fallback={<PageSkeleton />}>
         <Content />

@@ -7,7 +7,9 @@ const nextConfig: NextConfig = {
       { source: "/", destination: "/resumen", permanent: false },
       { source: "/contabilidad", destination: "/contabilidad/balances", permanent: false },
       // Movimientos (banco + gastos a mano + Amex) sustituye a Pagos y sale de Contabilidad.
-      { source: "/contabilidad/movimientos/cargar", destination: "/movimientos/extractos", permanent: false },
+      // La pantalla de extractos se quitó: los movimientos se traen del banco desde Movimientos.
+      { source: "/contabilidad/movimientos/cargar", destination: "/movimientos", permanent: false },
+      { source: "/movimientos/extractos", destination: "/movimientos", permanent: false },
       { source: "/contabilidad/movimientos/:path*", destination: "/movimientos/:path*", permanent: false },
       { source: "/pagos/amex", destination: "/movimientos?ver=amex", permanent: false },
       { source: "/pagos/personales", destination: "/movimientos?balance=personal", permanent: false },

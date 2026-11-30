@@ -11,14 +11,11 @@ import {
   existingImportKeys,
   findSimilar,
   getDataContext,
-  getTemplate,
   insertTransactions,
   listConcepts,
-  saveTemplate,
   setTransactionConcept,
   setTransactionFlow,
   manualConflicts,
-  setManualAmount,
   bankLinkFor,
   lastTransactionDay,
   listAccounts,
@@ -28,7 +25,7 @@ import {
 import { BankError, fetchTransactions, toParsedRows } from "@/lib/banking/enable-banking";
 import { parseBalanceTab } from "@/lib/balance";
 import { importHash } from "@/lib/import/hash";
-import { duplicateKey, type ImportTemplate, type ParsedRow } from "@/lib/import/normalize";
+import { duplicateKey, type ParsedRow } from "@/lib/import/normalize";
 import { buildSuggester } from "@/lib/import/suggest";
 import {
   ACCOUNT_TYPES,
@@ -128,16 +125,7 @@ export async function removeAccount(accountId: string, target: string = "raw") {
   });
 }
 
-// --- Cargar extracto --------------------------------------------------------
-
-export async function loadTemplate(tab: string, accountId: string) {
-  return run(async () => {
-    if (!isId(accountId)) throw new Error("Cuenta no válida.");
-    const ctx = await ctxFor(tab);
-    const template = await getTemplate(ctx, accountId);
-    return { template };
-  });
-}
+// --- Traer del banco --------------------------------------------------------
 
 export async function addAccount(tab: string, input: { name: string; bank: string; accountType: AccountType }) {
   return run(async () => {
@@ -152,38 +140,6 @@ export async function addAccount(tab: string, input: { name: string; bank: strin
 }
 
 const MAX_ROWS = 3000;
-
-function validRows(rows: unknown): ParsedRow[] {
-  if (!Array.isArray(rows) || rows.length === 0) throw new Error("El archivo no tiene movimientos.");
-  if (rows.length > MAX_ROWS) throw new Error(`Máximo ${MAX_ROWS} movimientos por archivo.`);
-  return rows.map((r) => {
-    const row = r as ParsedRow;
-    if (
-      !row ||
-      typeof row.date !== "string" ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(row.date) ||
-      typeof row.description !== "string" ||
-      !row.description.trim() ||
-      row.description.length > 500 ||
-      typeof row.amount !== "number" ||
-      !Number.isFinite(row.amount) ||
-      Math.abs(row.amount) >= 1e9 ||
-      (row.balance !== null && (typeof row.balance !== "number" || !Number.isFinite(row.balance))) ||
-      (row.legacyDescription !== undefined &&
-        (typeof row.legacyDescription !== "string" || row.legacyDescription.length > 500))
-    ) {
-      throw new Error("Hay filas con datos no válidos.");
-    }
-    return {
-      line: Number(row.line) || 0,
-      date: row.date,
-      description: row.description.trim(),
-      amount: row.amount,
-      balance: row.balance,
-      ...(row.legacyDescription?.trim() ? { legacyDescription: row.legacyDescription.trim() } : {}),
-    };
-  });
-}
 
 /**
  * Duplicados. Las filas idénticas (fecha|importe|descripción normalizada) de un
@@ -213,25 +169,6 @@ export type PreviewRow = ParsedRow & {
   suggestion: { conceptId: string; source: "exact" | "similar" } | null;
 };
 
-/** Paso 2: duplicados por import_hash y concepto sugerido por historial. */
-export async function previewImport(tab: string, accountId: string, rows: ParsedRow[]) {
-  return run(async () => {
-    if (!isId(accountId)) throw new Error("Cuenta no válida.");
-    const ctx = await ctxFor(tab);
-    const parsed = validRows(rows);
-    const [existing, history] = await Promise.all([existingImportKeys(ctx, accountId), conceptHistory(ctx)]);
-    const suggest = buildSuggester(history);
-    const status = classify(accountId, parsed, existing);
-
-    const preview: PreviewRow[] = parsed.map((r, i) => {
-      const duplicate = status[i].duplicate;
-      const s = duplicate ? null : suggest(r.description);
-      return { ...r, duplicate, suggestion: s ? { conceptId: s.conceptId, source: s.source } : null };
-    });
-    return { rows: preview };
-  });
-}
-
 /** Días hacia atrás la primera vez que se trae una cuenta del banco (PSD2 suele dar 90). */
 const FIRST_SYNC_DAYS = 89;
 
@@ -241,23 +178,14 @@ async function psuHeaders() {
   return { ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() || null, userAgent: h.get("user-agent") };
 }
 
-/**
- * Paso 2 desde el banco: trae los movimientos contabilizados desde el último
- * día que ya tiene la cuenta (incluido) y los pasa por la misma comprobación
- * que un extracto. Ese primer día, un movimiento con el mismo importe que uno
- * ya guardado se da por duplicado (el banco y el extracto describen distinto).
- */
-export async function previewFromBank(tab: string, accountId: string) {
-  return run(async () => {
-    if (!isId(accountId)) throw new Error("Cuenta no válida.");
-    const ctx = await ctxFor(tab);
-    return bankPreview(ctx, accountId);
-  });
-}
-
 type Ctx = Awaited<ReturnType<typeof ctxFor>>;
 
-/** Lo común de «Traer del banco»: trae, marca duplicados y sugiere concepto. */
+/**
+ * Trae del banco los movimientos contabilizados desde el último día que ya
+ * tiene la cuenta (incluido), marca duplicados y sugiere concepto. Ese primer
+ * día, un movimiento con el mismo importe que uno ya guardado se da por
+ * duplicado (el banco y los extractos antiguos describen distinto).
+ */
 async function bankPreview(ctx: Ctx, accountId: string) {
   const link = await bankLinkFor(ctx, accountId);
   if (!link) throw new Error("Esta cuenta no está conectada con el banco.");
@@ -324,7 +252,7 @@ export type BankSyncAccount = {
  * Botón de Movimientos: trae del banco, de una vez, todas las cuentas que
  * este usuario tiene conectadas (Casa y la persona) y guarda directamente
  * los movimientos nuevos con su concepto sugerido. Los duplicados se
- * descartan igual que en Extractos; lo escrito a mano no se toca.
+ * descartan; lo escrito a mano no se toca.
  */
 export async function syncAllBanks() {
   return run(async () => {
@@ -384,70 +312,5 @@ export async function syncAllBanks() {
   });
 }
 
-/** Paso 3: guarda los nuevos (vuelve a comprobar duplicados) y la plantilla. */
 /** Mes (año, mes) de una fecha «aaaa-mm-dd». */
 const cellOf = (conceptId: string, date: string) => ({ conceptId, year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)) });
-
-/**
- * Antes de importar: conceptos y meses con importe escrito a mano en los que
- * caerían movimientos del extracto (lo escrito manda y el extracto no se vería).
- */
-export async function checkImportConflicts(tab: string, rows: { date: string; conceptId: string | null }[]) {
-  return run(async () => {
-    if (!Array.isArray(rows) || rows.length > 5000) throw new Error("Datos no válidos.");
-    const ctx = await ctxFor(tab);
-    const cells = rows
-      .filter((r) => typeof r.conceptId === "string" && isId(r.conceptId) && /^\d{4}-\d{2}-\d{2}$/.test(r.date))
-      .map((r) => cellOf(r.conceptId as string, r.date));
-    return { conflicts: await manualConflicts(ctx, cells) };
-  });
-}
-
-export async function commitImport(
-  tab: string,
-  accountId: string,
-  template: ImportTemplate | null,
-  rows: (ParsedRow & { conceptId: string | null })[],
-  /** Celdas en las que se usa el extracto: se quita lo escrito a mano. */
-  replaceManual: { conceptId: string; year: number; month: number }[] = [],
-  /** «bank»: los movimientos vienen del banco (se apunta la fecha de la sincronización). */
-  source: "file" | "bank" = "file",
-) {
-  return run(async () => {
-    if (!isId(accountId)) throw new Error("Cuenta no válida.");
-    const ctx = await ctxFor(tab);
-    const parsed = validRows(rows);
-
-    const allowed = new Set((await listConcepts(ctx, ctx.owner)).map((c) => c.id));
-    const conceptIds = rows.map((r) => (r.conceptId && allowed.has(r.conceptId) ? r.conceptId : null));
-
-    if (
-      !Array.isArray(replaceManual) ||
-      replaceManual.length > 500 ||
-      !replaceManual.every((c) => isId(c?.conceptId) && Number.isInteger(c.year) && Number.isInteger(c.month) && c.month >= 1 && c.month <= 12)
-    ) {
-      throw new Error("Datos no válidos.");
-    }
-    const { fresh, inserted, duplicates } = await insertNew(ctx, accountId, parsed, conceptIds);
-    // «Usar el extracto»: fuera lo escrito a mano en esas celdas (vuelve el automático).
-    for (const c of replaceManual) await setManualAmount(ctx, c.conceptId, c.year, c.month, null);
-    // Plantilla en letras de columna (formato que entiende también la app en producción).
-    const letter = (v: unknown) => (typeof v === "string" && /^[A-Z]{1,3}$/.test(v) ? v : null);
-    const m = template?.mapping;
-    if (m && letter(m.date) && letter(m.description) && letter(m.amount)) {
-      await saveTemplate(ctx, accountId, {
-        headerRow: Math.max(1, Math.floor(Number(template.headerRow)) || 1),
-        dataStartRow: Math.max(1, Math.floor(Number(template.dataStartRow)) || 2),
-        startColumn: letter(template.startColumn) ?? "A",
-        mapping: { date: letter(m.date), description: letter(m.description), amount: letter(m.amount), balance: letter(m.balance) },
-      });
-    }
-    if (source === "bank") await markSynced(accountId);
-    refresh();
-    return {
-      inserted,
-      duplicates,
-      withoutConcept: fresh.filter((r) => !r.conceptId).length,
-    };
-  });
-}

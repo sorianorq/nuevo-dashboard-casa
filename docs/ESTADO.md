@@ -602,6 +602,18 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     admite `\n`) y, opcional, `ENABLE_BANKING_REDIRECT_URL`. JWT RS256 de 1 h firmado en
     `lib/banking/enable-banking.ts`; se envían IP y navegador del usuario (Psu-*) para no
     gastar el límite de 4 consultas diarias.
+- **Fuera la pantalla de Extractos (30/11/2026, petición de Ricardo):** con la conexión al
+  banco ya no hace falta cargar archivos. Se borraron `/movimientos/extractos`, el asistente
+  de importación (`import-wizard.tsx`), la lectura de archivos (`lib/import/parse-file.ts`) y
+  la dependencia SheetJS (`xlsx`), y las acciones que solo usaba (vista previa, plantillas,
+  guardar extracto). La URL antigua redirige a `/movimientos`. Las plantillas de
+  `import_templates` siguen en la base de datos sin tocar (`getTemplate`/`saveTemplate` quedan
+  en `lib/data/imports.ts` sin uso). Movimientos tiene ahora en la cabecera «Traer del banco»
+  y enlaces a **Bancos** y **Cuentas** (solo icono en móvil). Una cuenta sin conexión al banco
+  ya no tiene forma de recibir movimientos salvo los gastos a mano.
+- **Mes en Movimientos como desplegable (30/11/2026):** el mismo `MonthSelect` de Resumen
+  (desde enero de hace dos años) en las pestañas Casa, persona y Amex. `MonthSelect` admite
+  `className` para el ancho (en Casa/persona ocupa todo el ancho en móvil).
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
   movimientos, **no se borran**: pasan a otra cuenta del mismo Balance o, por defecto, a la
@@ -635,14 +647,14 @@ y el rol admin. La importación sí está probada contra la base de datos real (
 app/login, app/sin-acceso              públicas / sin rol
 app/(app)/layout.tsx                   carcasa (menú y barra inferior)
 app/(app)/resumen                      Paso 2
-app/(app)/movimientos                  banco + gastos a mano + Amex (+ extractos/, revisar/,
+app/(app)/movimientos                  banco + gastos a mano + Amex (+ bancos/, cuentas/, revisar/,
                                        actions.ts, pagos-actions.ts)
 app/(app)/contabilidad                 Balances y Presupuesto
 app/(app)/supermercado                 Supermercado
 lib/data/                              ÚNICO acceso a datos (session, summary, transactions,
                                        concepts, accounts, imports, query)
 lib/calc/summary.ts                    reglas del apartado 6 (puras)
-lib/import/                            normalize, parse-file (navegador), suggest, hash (servidor)
+lib/import/                            normalize, suggest, hash (servidor)
 lib/balance.ts, lib/labels.ts          roles, Balances, etiquetas compartidas
 supabase/sql/                          scripts para que Ricardo los revise y ejecute
 ```

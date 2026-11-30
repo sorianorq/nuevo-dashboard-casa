@@ -20,7 +20,7 @@ export function AccountsManager({ accounts, person, banks }: { accounts: Row[]; 
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Las cuentas son a las que se cargan los movimientos (extractos o banco). Al quitar una cuenta, sus movimientos no
+        Las cuentas son a las que se cargan los movimientos (desde el banco). Al quitar una cuenta, sus movimientos no
         se borran: pasan a otra cuenta del mismo Balance o a la «Cuenta Raw», y los Balances no cambian.
       </p>
       {owners.map((owner) => (

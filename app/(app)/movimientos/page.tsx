@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertTriangle, Upload } from "lucide-react";
+import { AlertTriangle, Landmark, Wallet } from "lucide-react";
 import { BalanceSwitcher } from "@/components/layout/balance-switcher";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
@@ -12,7 +12,7 @@ import { ConceptsProvider } from "@/components/movimientos/concepts-context";
 import { MovementFilters } from "@/components/movimientos/filters";
 import { MovementsList } from "@/components/movimientos/movements-list";
 import { AmexView } from "@/components/pagos/amex-view";
-import { MonthNav } from "@/components/resumen/month-nav";
+import { MonthSelect } from "@/components/resumen/month-select";
 import { buttonVariants } from "@/components/ui/button";
 import {
   countWithoutConcept,
@@ -41,7 +41,8 @@ const PATH = "/movimientos";
 type SP = Awaited<PageProps<"/movimientos">["searchParams"]>;
 
 /**
- * Movimientos: pestañas Casa · <persona> · Amex y botón Extractos.
+ * Movimientos: pestañas Casa · <persona> · Amex, «Traer del banco» y
+ * enlaces a Bancos y Cuentas.
  * Casa y la persona mezclan los movimientos del banco con los gastos
  * apuntados a mano; Amex es la lista de la American Express.
  */
@@ -55,9 +56,21 @@ export default function MovimientosPage(props: PageProps<"/movimientos">) {
             <Suspense fallback={null}>
               <BankSyncSlot />
             </Suspense>
-            <Link href="/movimientos/extractos" className={cn(buttonVariants(), "h-11 rounded-xl px-4")}>
-              <Upload aria-hidden />
-              Extractos
+            <Link
+              href="/movimientos/bancos"
+              aria-label="Bancos conectados"
+              className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl px-3 sm:px-4")}
+            >
+              <Landmark aria-hidden />
+              <span className="hidden sm:inline">Bancos</span>
+            </Link>
+            <Link
+              href="/movimientos/cuentas"
+              aria-label="Cuentas"
+              className={cn(buttonVariants({ variant: "outline" }), "h-11 rounded-xl px-3 sm:px-4")}
+            >
+              <Wallet aria-hidden />
+              <span className="hidden sm:inline">Cuentas</span>
             </Link>
           </>
         }
@@ -82,6 +95,9 @@ async function BankSyncSlot() {
   }
   return active ? <BankSyncButton /> : null;
 }
+
+/** Desplegable de mes: desde enero de hace dos años (como Resumen). */
+const minYmOf = (currentYm: YearMonth): YearMonth => ({ year: currentYm.year - 2, month: 1 });
 
 const str = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 
@@ -136,7 +152,7 @@ async function AmexTab({ ctx, ym, currentYm, today, tabs }: TabProps) {
       <AmexView
         data={data}
         monthLabel={formatMonth(ym.year, ym.month)}
-        monthNav={<MonthNav ym={ym} maxYm={currentYm} pathname={PATH} params={{ ver: "amex" }} />}
+        monthNav={<MonthSelect key="mes" ym={ym} minYm={minYmOf(currentYm)} maxYm={currentYm} pathname={PATH} params={{ ver: "amex" }} />}
         concepts={concepts}
         conceptsComplete={conceptsComplete}
         history={history}
@@ -194,7 +210,7 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: TabProps & { 
       <ConceptChangeProvider>
         <div className="mb-5 flex flex-col gap-3 lg:mb-6 lg:flex-row lg:items-center lg:justify-between">
           {tabs}
-          <MonthNav ym={ym} maxYm={currentYm} pathname={PATH} params={keep} />
+          <MonthSelect ym={ym} minYm={minYmOf(currentYm)} maxYm={currentYm} pathname={PATH} params={keep} className="w-full lg:w-auto" />
         </div>
 
         {missing > 0 && (

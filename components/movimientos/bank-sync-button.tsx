@@ -10,7 +10,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` :
 
 /**
  * «Traer del banco»: importa de una vez los movimientos nuevos de todas las
- * cuentas conectadas con Enable Banking, sin pasar por Extractos.
+ * cuentas conectadas con Enable Banking.
  */
 export function BankSyncButton() {
   const [pending, start] = useTransition();
@@ -48,7 +48,7 @@ export function BankSyncButton() {
     });
 
   return (
-    <Button variant="outline" className="h-11 rounded-xl px-4" disabled={pending} onClick={sync}>
+    <Button className="h-11 rounded-xl px-4" disabled={pending} onClick={sync}>
       <RefreshCw className={pending ? "animate-spin" : undefined} aria-hidden />
       {pending ? "Consultando el banco…" : "Traer del banco"}
     </Button>

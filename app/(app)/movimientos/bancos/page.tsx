@@ -22,11 +22,11 @@ export default function BancosPage(props: PageProps<"/movimientos/bancos">) {
     <>
       <PageHeader title="Bancos" />
       <Link
-        href="/movimientos/extractos"
+        href="/movimientos"
         className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
       >
         <ArrowLeft className="size-4" aria-hidden />
-        Extractos
+        Movimientos
       </Link>
       <Suspense fallback={<PageSkeleton />}>
         <Content searchParams={props.searchParams} />

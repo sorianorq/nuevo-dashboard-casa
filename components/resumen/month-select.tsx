@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { formatMonthTitle } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { addMonths, compareYm, parseYm, ymKey, type YearMonth } from "@/lib/months";
 
 /**
@@ -18,6 +19,7 @@ export function MonthSelect({
   defaultYm,
   pathname,
   params,
+  className,
 }: {
   ym: YearMonth;
   minYm: YearMonth;
@@ -25,6 +27,8 @@ export function MonthSelect({
   defaultYm?: YearMonth;
   pathname: string;
   params: Record<string, string>;
+  /** Ancho del selector (p. ej. «w-full lg:w-auto»); sin él, el de siempre. */
+  className?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -46,12 +50,15 @@ export function MonthSelect({
   };
 
   return (
-    <div className="relative">
+    <div className={cn("relative", className)}>
       <select
         aria-label="Mes"
         value={ymKey(ym)}
         onChange={(e) => go(e.target.value)}
-        className="h-12 min-w-[12rem] cursor-pointer appearance-none rounded-2xl border bg-surface pr-11 pl-4 text-[15px] font-bold text-foreground transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+        className={cn(
+          "h-12 min-w-[12rem] cursor-pointer appearance-none rounded-2xl border bg-surface pr-11 pl-4 text-[15px] font-bold text-foreground transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
+          className && "w-full",
+        )}
       >
         {years.map((year) => (
           <optgroup key={year} label={String(year)}>
