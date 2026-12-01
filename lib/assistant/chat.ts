@@ -22,7 +22,8 @@ let client: Anthropic | null = null;
 const SYSTEM = `Eres el asistente de «Finanzas Casa», la app de cuentas de una familia en España. Respondes preguntas sobre sus gastos e ingresos y ayudas a diseñar o recalcular presupuestos.
 
 Cómo funciona la app (úsalo para interpretar los datos):
-- Hay Balances: «Casa» (lo común) y el de cada persona. Cada pregunta se refiere a uno; si no está claro cuál, usa el que la persona está mirando (se indica en su mensaje) o pregunta.
+- Hay Balances: «Casa» (lo común) y el de cada persona. Cada pregunta se refiere a uno; si no está claro cuál, usa el que la persona está mirando o pregunta.
+- Cada mensaje de la persona termina con «(Contexto: …)»: la fecha de hoy, quién pregunta, los Balances que puede ver y la pantalla que está mirando. Usa siempre el contexto del último mensaje.
 - Cada Balance tiene conceptos en tres bloques: Ingresos, Gastos e Inversión (ahorro invertido). Los conceptos pueden estar agrupados (grupos con subtotal).
 - El importe real de un concepto sale de los movimientos del banco con ese concepto (enlazado) o se escribe a mano en Balances (manual). Ahorro = ingresos − gastos; la tasa de ahorro = ahorro / ingresos.
 - Solo cuentan los movimientos de flujo «normal». Los traspasos entre cuentas propias y las liquidaciones de la tarjeta American Express (el pago mensual de la Amex) no son ingresos ni gastos.
@@ -42,10 +43,17 @@ Cómo responder:
 - Importes con formato español: 1.234,56 € (sin decimales si son cifras redondas de presupuesto). Fechas como 3 de marzo de 2026 o 03/03/2026.
 - Indica el periodo y el Balance de las cifras. Para listas o comparaciones usa tablas Markdown cortas o viñetas.`;
 
-function dynamicSystem(scope: AssistantScope) {
+/**
+ * Datos de este turno (fecha, quién pregunta, Balances y pantalla). Van en el
+ * mensaje de la persona y no en `system`: el razonamiento de Claude queda
+ * atado al `system` exacto con que se creó, y una fecha ahí rompería las
+ * conversaciones al cambiar de día.
+ */
+function turnContext(scope: AssistantScope, pageNote: string | null) {
   const who = ROLE_LABEL[scope.ctx.role];
   const owners = scope.owners.map((o) => `${o} (${OWNER_LABEL[o]})`).join(", ");
-  return `Hoy es ${formatDate(scope.today)} (${scope.today}). Quien pregunta: ${who}. Balances que puede ver (valor del parámetro «balance»): ${owners}.`;
+  const page = pageNote ? ` La persona ${pageNote}.` : "";
+  return `(Contexto: hoy es ${formatDate(scope.today)} (${scope.today}). Quien pregunta: ${who}. Balances que puede ver (valor del parámetro «balance»): ${owners}.${page})`;
 }
 
 export async function runChat(opts: {
@@ -68,7 +76,7 @@ export async function runChat(opts: {
     else content.push({ type: "document", source: { type: "file", file_id: a.id }, title: a.name });
   }
   content.push({ type: "text", text: opts.userText });
-  if (opts.pageNote) content.push({ type: "text", text: `(Contexto: ${opts.pageNote})` });
+  content.push({ type: "text", text: turnContext(scope, opts.pageNote) });
   const messages: Msg[] = [...opts.history, { role: "user", content }];
 
   let retries = 0;
@@ -77,14 +85,15 @@ export async function runChat(opts: {
       model: MODEL,
       max_tokens: 32000,
       // Si el modelo rechazara la petición, el servidor reintenta con otro.
-      betas: ["server-side-fallback-2026-07-01"],
+      betas: ["server-side-fallback-2026-07-01", "thinking-binding-controls-2026-08-01"],
       fallbacks: "default",
       output_config: { effort: "medium" },
+      // Si el razonamiento de turnos anteriores ya no encaja (p. ej. porque
+      // una versión nueva de la app cambió las instrucciones), se descarta ese
+      // razonamiento en lugar de fallar.
+      thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } },
       cache_control: { type: "ephemeral" },
-      system: [
-        { type: "text", text: SYSTEM },
-        { type: "text", text: dynamicSystem(scope) },
-      ],
+      system: SYSTEM,
       tools: tools.api,
       messages,
     });

@@ -698,6 +698,18 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     Windows-1252). Sin fórmulas ni HTML de celdas. Numbers no se admite (aviso). Probado a
     390 px con un .xlsx de 2 hojas, un .xls binario (BIFF8) y un .xls HTML en Windows-1252, todos
     inventados: hojas y sumas correctas, tildes bien; tras borrar, 0 archivos en Anthropic.
+  - **Fallo «No se pudo responder» (01/12/2026, arreglado).** La API devolvía 400 «Invalid
+    `signature` in `thinking` block … The `system` prompt differs»: con claude-opus-5-5 el
+    razonamiento de cada respuesta queda atado al `system`, las herramientas y los mensajes
+    anteriores exactos. Al cambiar las instrucciones (adjuntos, Excel) las conversaciones ya
+    empezadas fallaban, y la fecha de hoy dentro de `system` las habría roto todas al cambiar de
+    día. Ahora: `system` fijo; la fecha, quién pregunta, los Balances y la pantalla van en un
+    bloque «(Contexto: …)» de cada mensaje (no se pinta); y `thinking.block_binding.
+    prefix_mismatch_behavior = "drop_block"` (beta `thinking-binding-controls-2026-08-01`), para
+    que si una versión nueva cambia las instrucciones se descarte el razonamiento antiguo en vez
+    de fallar. **Regla:** nada que cambie por petición en `system` ni en las herramientas, y el
+    historial solo se amplía (nunca reescribir mensajes anteriores). Probado: conversación
+    empezada, `system` cambiado a mano y pregunta de seguimiento → responde bien.
     La clave `ANTHROPIC_API_KEY` ya está en Vercel (la usa la lectura de tickets).
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
