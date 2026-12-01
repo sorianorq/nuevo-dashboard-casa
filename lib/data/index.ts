@@ -109,3 +109,12 @@ export {
   type BankSession,
   type BankLink,
 } from "./bank";
+export {
+  listConversations,
+  getConversation,
+  saveConversation,
+  deleteConversation,
+  AssistantStoreMissing,
+  type ConversationSummary,
+  type StoredConversation,
+} from "./assistant";

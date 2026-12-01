@@ -1,6 +1,6 @@
 # Estado del proyecto · traspaso entre sesiones
 
-Última actualización: 30/11/2026 (fases 1–5 terminadas; publicación en Vercel).
+Última actualización: 01/12/2026 (asistente con IA; script 20 pendiente).
 
 Este documento resume lo hecho, lo pendiente y las decisiones tomadas, para que
 cualquier sesión nueva pueda continuar sin el historial del chat. Léelo después
@@ -650,6 +650,34 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   nota con el periodo y «con filtros») en lugar de la línea de totales y el aviso suelto; el
   buscador y los filtros van en una sección `fc-float` con cabecera de icono, periodo y número
   de movimientos. En Amex, el mes va a la derecha de las pestañas (como en Casa y Resumen).
+- **Asistente con IA (01/12/2026, petición de Ricardo; script 20 PENDIENTE de ejecutar).**
+  Decisiones de Ricardo: panel flotante en todas las pantallas; propone presupuestos y solo se
+  guardan al pulsar «Aplicar»; conversaciones guardadas; se ejecuta en el servidor de la app
+  (Messages API), no en Managed Agents.
+  - Panel lateral (`components/asistente/assistant.tsx`): botón «Asistente» abajo a la derecha
+    en ordenador; icono ✦ junto a Ajustes en la cabecera del móvil (en el móvil, abajo a la
+    derecha ya están las píldoras Gasto/Ticket). El chat vive en el proveedor: cerrar el panel
+    no lo pierde. Sugerencias de inicio, historial (abrir y borrar), «Nueva conversación».
+    `lg:pb-24` en el `main` para que el botón no tape el final de las páginas.
+  - `POST /api/asistente` (ruta, por el streaming; `maxDuration` 300): una línea JSON por
+    evento (texto, estado «Buscando movimientos…», propuesta, fin o error). Bucle con
+    herramientas en `lib/assistant/chat.ts`: claude-opus-5-5, esfuerzo medio, caché de prompt,
+    respaldo de modelo si rechaza, como mucho 12 pasos. Se le dice la pantalla y el Balance
+    que se está mirando.
+  - Herramientas (`lib/assistant/tools.ts`), todas por `lib/data` con la sesión de quien
+    pregunta y solo los Balances de su rol: `hoja_balance`, `resumen_mes`, `presupuesto_mes`,
+    `buscar_movimientos` (filtros de `listTransactions`; se añadieron `from`/`to` a
+    `TxFilters`), `supermercado_mes` y `proponer_presupuesto` (no guarda: valida los conceptos
+    de Gastos e Inversión y pinta una tarjeta con Ahora/Propuesto y «Aplicar», que llama a
+    `applyBudgetProposal` → `setBudgets`).
+  - Script 20: tabla `assistant_conversations` (mensajes de la API en jsonb, RLS solo el
+    propio usuario). Sin el script, el asistente funciona pero no guarda (aviso en el panel;
+    el historial de la conversación abierta lo lleva el navegador).
+  - Probado en local (sesión de `ricardo`, 390 y 1440 px, sin errores ni desbordamiento):
+    gasto del mes en Casa (12 s), propuesta de presupuesto de Casa con 12 conceptos (17 s),
+    media de Supermercado y mes de más gasto en el Balance personal. **No se pulsó «Aplicar»**
+    (Presupuesto de Casa sigue vacío). Guardar conversaciones, sin probar hasta el script 20.
+    La clave `ANTHROPIC_API_KEY` ya está en Vercel (la usa la lectura de tickets).
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
   movimientos, **no se borran**: pasan a otra cuenta del mismo Balance o, por defecto, a la
@@ -687,6 +715,8 @@ app/(app)/movimientos                  banco + gastos a mano + Amex (+ bancos/, 
                                        actions.ts, pagos-actions.ts)
 app/(app)/contabilidad                 Balances y Presupuesto
 app/(app)/supermercado                 Supermercado
+lib/assistant/                         asistente con IA (chat, herramientas, acciones)
+app/api/asistente                      ruta del chat (streaming, conversaciones)
 lib/data/                              ÚNICO acceso a datos (session, summary, transactions,
                                        concepts, accounts, imports, query)
 lib/calc/summary.ts                    reglas del apartado 6 (puras)

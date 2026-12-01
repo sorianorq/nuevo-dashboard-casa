@@ -1,3 +1,7 @@
+import {
+  AssistantFab,
+  AssistantProvider,
+} from "@/components/asistente/assistant";
 import { BottomNav } from "./bottom-nav";
 import { MobileHeader } from "./mobile-header";
 import { QuickAddProvider } from "./quick-add";
@@ -16,18 +20,21 @@ export function AppShell({
 }) {
   return (
     <QuickAddProvider>
-      <Sidebar user={user} />
-      <SidebarToggle mode="open" />
-      <MobileHeader />
-      <div className="sidebar-offset lg:pl-[260px]">
-        <main
-          id="contenido"
-          className="mx-auto w-full max-w-[1240px] has-[[data-wide]]:max-w-[1840px] px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:px-8 lg:pt-8 lg:pb-12"
-        >
-          {children}
-        </main>
-      </div>
-      <BottomNav />
+      <AssistantProvider>
+        <Sidebar user={user} />
+        <SidebarToggle mode="open" />
+        <MobileHeader />
+        <div className="sidebar-offset lg:pl-[260px]">
+          <main
+            id="contenido"
+            className="mx-auto w-full max-w-[1240px] has-[[data-wide]]:max-w-[1840px] px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:px-8 lg:pt-8 lg:pb-24"
+          >
+            {children}
+          </main>
+        </div>
+        <BottomNav />
+        <AssistantFab />
+      </AssistantProvider>
     </QuickAddProvider>
   );
 }

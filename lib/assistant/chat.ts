@@ -1,0 +1,131 @@
+import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
+import { OWNER_LABEL, ROLE_LABEL } from "@/lib/balance";
+import { formatDate } from "@/lib/format";
+import { SUPER_CATEGORIES } from "@/lib/labels";
+import { buildTools, TOOL_STATUS, type AssistantScope } from "./tools";
+import type { BudgetProposal, ChatEvent } from "./types";
+
+/**
+ * Bucle del asistente (Messages API con herramientas, en el servidor de la
+ * app): manda la pregunta a Claude, ejecuta las consultas que pida con la
+ * sesión de quien pregunta y va emitiendo el texto según llega.
+ */
+
+const MODEL = "claude-opus-5-5";
+const MAX_STEPS = 12;
+
+type Msg = Anthropic.Beta.BetaMessageParam;
+
+let client: Anthropic | null = null;
+
+const SYSTEM = `Eres el asistente de «Finanzas Casa», la app de cuentas de una familia en España. Respondes preguntas sobre sus gastos e ingresos y ayudas a diseñar o recalcular presupuestos.
+
+Cómo funciona la app (úsalo para interpretar los datos):
+- Hay Balances: «Casa» (lo común) y el de cada persona. Cada pregunta se refiere a uno; si no está claro cuál, usa el que la persona está mirando (se indica en su mensaje) o pregunta.
+- Cada Balance tiene conceptos en tres bloques: Ingresos, Gastos e Inversión (ahorro invertido). Los conceptos pueden estar agrupados (grupos con subtotal).
+- El importe real de un concepto sale de los movimientos del banco con ese concepto (enlazado) o se escribe a mano en Balances (manual). Ahorro = ingresos − gastos; la tasa de ahorro = ahorro / ingresos.
+- Solo cuentan los movimientos de flujo «normal». Los traspasos entre cuentas propias y las liquidaciones de la tarjeta American Express (el pago mensual de la Amex) no son ingresos ni gastos.
+- El presupuesto es un importe fijo al mes por concepto, el mismo todos los meses. En Presupuesto se compara con lo gastado y con la media de los 6 meses cerrados anteriores.
+- Supermercado es compartido: compras con categorías (${SUPER_CATEGORIES.map((c) => c.name).join(", ")}).
+- El mes en curso está incompleto: al compararlo con otros, tenlo en cuenta (proporcional a los días o compara con el mismo día).
+
+Cómo trabajar:
+- Las cifras salen SIEMPRE de las herramientas; nunca las inventes ni las estimes de memoria. Si los datos no bastan, dilo.
+- Pide solo lo que necesites; para tendencias de un año, hoja_balance es más eficiente que muchos resumen_mes.
+- Para diseñar o recalcular un presupuesto: consulta presupuesto_mes (y, si ayuda, hoja_balance para ver estacionalidad), razona con la media y los gastos reales y, cuando tengas una propuesta concreta, llama a proponer_presupuesto. Esa herramienta NO guarda: la persona verá la propuesta con un botón «Aplicar». Nunca digas que el presupuesto está guardado o cambiado.
+- Si la persona te pide cambiar otra cosa (conceptos de movimientos, importes de Balances, compras…), explícale que tú solo puedes consultar y proponer presupuestos, y dónde hacerlo en la app.
+
+Cómo responder:
+- En español de España, claro y breve. Empieza por la respuesta; luego, si hace falta, el detalle.
+- Importes con formato español: 1.234,56 € (sin decimales si son cifras redondas de presupuesto). Fechas como 3 de marzo de 2026 o 03/03/2026.
+- Indica el periodo y el Balance de las cifras. Para listas o comparaciones usa tablas Markdown cortas o viñetas.`;
+
+function dynamicSystem(scope: AssistantScope) {
+  const who = ROLE_LABEL[scope.ctx.role];
+  const owners = scope.owners.map((o) => `${o} (${OWNER_LABEL[o]})`).join(", ");
+  return `Hoy es ${formatDate(scope.today)} (${scope.today}). Quien pregunta: ${who}. Balances que puede ver (valor del parámetro «balance»): ${owners}.`;
+}
+
+export async function runChat(opts: {
+  scope: AssistantScope;
+  history: Msg[];
+  userText: string;
+  pageNote: string | null;
+  emit: (e: ChatEvent) => void;
+}): Promise<Msg[]> {
+  const { scope, emit } = opts;
+  client ??= new Anthropic();
+  const tools = buildTools(scope, (p: BudgetProposal) => emit({ t: "proposal", proposal: p }));
+
+  const content: Anthropic.Beta.BetaContentBlockParam[] = [{ type: "text", text: opts.userText }];
+  if (opts.pageNote) content.push({ type: "text", text: `(Contexto: ${opts.pageNote})` });
+  const messages: Msg[] = [...opts.history, { role: "user", content }];
+
+  let retries = 0;
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const stream = client.beta.messages.stream({
+      model: MODEL,
+      max_tokens: 32000,
+      // Si el modelo rechazara la petición, el servidor reintenta con otro.
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "medium" },
+      cache_control: { type: "ephemeral" },
+      system: [
+        { type: "text", text: SYSTEM },
+        { type: "text", text: dynamicSystem(scope) },
+      ],
+      tools: tools.api,
+      messages,
+    });
+    stream.on("text", (delta) => emit({ t: "text", v: delta }));
+
+    let message: Anthropic.Beta.BetaMessage;
+    try {
+      message = await stream.finalMessage();
+      retries = 0;
+    } catch (err) {
+      // Errores de la API: fuera. JSON de herramienta ilegible o conexión
+      // cortada: se repite el turno (como mucho 2 veces seguidas).
+      if (err instanceof Anthropic.APIError || retries++ >= 2) throw err;
+      step--;
+      continue;
+    }
+
+    messages.push({ role: "assistant", content: message.content });
+
+    if (message.stop_reason === "refusal") {
+      emit({ t: "text", v: "\n\nNo puedo ayudar con eso." });
+      break;
+    }
+    const toolUses = message.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
+    if (message.stop_reason === "pause_turn") continue;
+    if (toolUses.length === 0) break;
+    if (message.stop_reason === "max_tokens") {
+      // Entrada de herramienta cortada: no se ejecuta.
+      messages.push({
+        role: "user",
+        content: toolUses.map((t) => ({
+          type: "tool_result" as const,
+          tool_use_id: t.id,
+          is_error: true,
+          content: "Respuesta cortada por longitud; vuelve a intentarlo con menos datos.",
+        })),
+      });
+      continue;
+    }
+
+    const results = await Promise.all(
+      toolUses.map(async (t) => {
+        emit({ t: "status", v: TOOL_STATUS[t.name] ?? "Consultando…" });
+        const r = await tools.run(t.name, t.input);
+        return { type: "tool_result" as const, tool_use_id: t.id, content: r.content, is_error: r.isError || undefined };
+      }),
+    );
+    messages.push({ role: "user", content: results });
+    // Separación visual entre el texto de antes y el de después de consultar.
+    if (message.content.some((b) => b.type === "text")) emit({ t: "text", v: "\n\n" });
+  }
+  return messages;
+}

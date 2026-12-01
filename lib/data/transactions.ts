@@ -20,6 +20,9 @@ export type TxFilters = {
   concept?: string;
   type?: TxType;
   q?: string;
+  /** Desde / hasta (AAAA-MM-DD, incluidos); se suman al mes si lo hay. */
+  from?: string;
+  to?: string;
 };
 
 const TX_COLUMNS = "id, transaction_date, description, amount, account_id, concept_id, flow, note";
@@ -56,6 +59,8 @@ export async function listTransactions(ctx: DataContext, f: TxFilters): Promise<
       .select(TX_COLUMNS)
       .eq("owner", ctx.owner);
     if (f.ym) q = q.gte("transaction_date", monthStart(f.ym)).lte("transaction_date", monthEnd(f.ym));
+    if (f.from) q = q.gte("transaction_date", f.from);
+    if (f.to) q = q.lte("transaction_date", f.to);
     if (f.accountId) q = q.eq("account_id", f.accountId);
     if (f.concept === "sin") q = q.is("concept_id", null);
     else if (f.concept) q = q.eq("concept_id", f.concept);
