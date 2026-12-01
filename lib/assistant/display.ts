@@ -1,4 +1,4 @@
-import type { BudgetProposal, ChatItem } from "./types";
+import { ATTACHMENT_MARKER, type Attachment, type BudgetProposal, type ChatItem } from "./types";
 
 /**
  * Convierte los mensajes guardados (formato de la API de Claude) en lo que
@@ -35,10 +35,19 @@ export function toChatItems(messages: unknown[]): ChatItem[] {
         if (b.type === "tool_use" && b.name === "proponer_presupuesto" && b.id) proposalTools.add(b.id);
       }
     } else if (m.role === "user") {
-      const texts = blocks.filter((b) => b.type === "text" && b.text && !b.text.startsWith(CONTEXT_PREFIX));
-      if (texts.length) {
+      const texts = blocks.filter(
+        (b) => b.type === "text" && b.text && !b.text.startsWith(CONTEXT_PREFIX) && !b.text.startsWith(ATTACHMENT_MARKER),
+      );
+      const files: { name: string; kind: Attachment["kind"] }[] = [];
+      blocks.forEach((b, i) => {
+        if (b.type !== "text" || !b.text?.startsWith(ATTACHMENT_MARKER)) return;
+        const next = blocks[i + 1];
+        const name = b.text.slice(ATTACHMENT_MARKER.length).replace(/\)$/, "");
+        files.push({ name, kind: next?.type === "image" ? "image" : /\.pdf$/i.test(name) ? "pdf" : "text" });
+      });
+      if (texts.length || files.length) {
         assistant = null;
-        items.push({ kind: "user", text: texts.map((b) => b.text).join("\n") });
+        items.push({ kind: "user", text: texts.map((b) => b.text).join("\n"), ...(files.length ? { files } : {}) });
       }
       for (const b of blocks) {
         if (b.type !== "tool_result" || !b.tool_use_id || !proposalTools.has(b.tool_use_id)) continue;

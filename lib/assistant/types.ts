@@ -20,9 +20,15 @@ export type BudgetProposal = {
   items: BudgetProposalItem[];
 };
 
+/** Archivo adjunto (subido a la Files API de Claude). */
+export type Attachment = { id: string; name: string; kind: "image" | "pdf" | "text" };
+
+/** Texto que precede a cada adjunto en el mensaje (y con el que se reconoce al pintarlo). */
+export const ATTACHMENT_MARKER = "(Archivo adjunto: ";
+
 /** Lo que se pinta en el chat. */
 export type ChatItem =
-  | { kind: "user"; text: string }
+  | { kind: "user"; text: string; files?: { name: string; kind: Attachment["kind"] }[] }
   | { kind: "assistant"; text: string }
   | { kind: "proposal"; proposal: BudgetProposal };
 

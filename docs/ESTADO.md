@@ -1,6 +1,6 @@
 # Estado del proyecto · traspaso entre sesiones
 
-Última actualización: 01/12/2026 (asistente con IA; script 20 ejecutado).
+Última actualización: 01/12/2026 (asistente con IA y archivos adjuntos).
 
 Este documento resume lo hecho, lo pendiente y las decisiones tomadas, para que
 cualquier sesión nueva pueda continuar sin el historial del chat. Léelo después
@@ -680,6 +680,18 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   - Tras el script 20 (01/12/2026, 1440 px): la conversación se guarda (sin aviso), sale en el
     historial, se reabre con sus mensajes, una pregunta de seguimiento usa el contexto anterior
     y borrarla la quita de la lista. La conversación de prueba se borró. Sin errores.
+  - **Archivos adjuntos (01/12/2026, petición de Ricardo).** Clip junto al cuadro de texto
+    (o arrastrar al panel en ordenador): fotos y capturas, PDF (facturas, extractos), CSV y
+    texto; hasta 5 por mensaje y 4 MB cada uno (límite de Vercel). Las fotos se reducen en el
+    navegador (`lib/image.ts`, compartido con el ticket del Súper). `POST /api/asistente/archivo`
+    los sube a la **Files API** de Claude con el nombre `<userId>__archivo` y la conversación
+    guarda solo el `file_id` (antes de cada adjunto, un texto «(Archivo adjunto: nombre)» con el
+    que se pintan los chips al reabrir). Al preguntar se comprueba que cada archivo es de quien
+    pregunta. Los CSV en Windows-1252 (bancos) se pasan a UTF-8. Excel no se lee: aviso para
+    guardarlo como CSV o PDF. Quitar un chip borra el archivo; borrar la conversación borra sus
+    archivos en Anthropic. Probado con ficheros inventados (factura PDF, foto de ticket y CSV en
+    Windows-1252), 1440 y 390 px: totales leídos bien, chips al reabrir, Excel rechazado, sin
+    desbordamiento; tras borrar, 0 archivos de prueba en Anthropic.
     La clave `ANTHROPIC_API_KEY` ya está en Vercel (la usa la lectura de tickets).
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con

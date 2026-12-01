@@ -11,7 +11,8 @@ import { OWNER_LABEL, parseBalanceTab } from "@/lib/balance";
 import { todayIso } from "@/lib/months";
 import { runChat } from "@/lib/assistant/chat";
 import { titleFrom, toChatItems } from "@/lib/assistant/display";
-import type { ChatEvent } from "@/lib/assistant/types";
+import { deleteAttachments, fileIdsIn, MAX_ATTACHMENTS, ownAttachment } from "@/lib/assistant/files";
+import type { Attachment, ChatEvent } from "@/lib/assistant/types";
 
 /**
  * Asistente (IA). Ruta y no acción de servidor porque la respuesta llega
@@ -56,11 +57,15 @@ export async function GET(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  if (!(await session())) return unauthorized();
+  const ctx = await session();
+  if (!ctx) return unauthorized();
   const id = new URL(request.url).searchParams.get("id");
   if (!isId(id)) return Response.json({ ok: false, error: "Conversación no válida." }, { status: 400 });
   try {
+    // Con la conversación se borran sus archivos adjuntos.
+    const c = await getConversation(id);
     await deleteConversation(id);
+    if (c) await deleteAttachments(ctx.userId, fileIdsIn(c.messages));
     return Response.json({ ok: true });
   } catch (e) {
     console.error("Asistente (borrar):", e);
@@ -72,6 +77,7 @@ type Body = {
   conversationId?: unknown;
   history?: unknown;
   text?: unknown;
+  attachments?: unknown;
   page?: { path?: unknown; balance?: unknown };
 };
 
@@ -82,8 +88,13 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ ok: false, error: "Petición no válida." }, { status: 400 });
   }
-  const text = typeof body.text === "string" ? body.text.trim() : "";
-  if (!text || text.length > MAX_TEXT) return Response.json({ ok: false, error: "Escribe una pregunta (máx. 4.000 caracteres)." }, { status: 400 });
+  const rawIds = Array.isArray(body.attachments) ? body.attachments : [];
+  if (rawIds.length > MAX_ATTACHMENTS) return Response.json({ ok: false, error: `Como mucho ${MAX_ATTACHMENTS} archivos por mensaje.` }, { status: 400 });
+  const typed = typeof body.text === "string" ? body.text.trim() : "";
+  if (typed.length > MAX_TEXT || (!typed && rawIds.length === 0)) {
+    return Response.json({ ok: false, error: "Escribe una pregunta (máx. 4.000 caracteres)." }, { status: 400 });
+  }
+  const text = typed || (rawIds.length === 1 ? "Lee el archivo adjunto y dime qué contiene." : "Lee los archivos adjuntos y dime qué contienen.");
 
   const tab = parseBalanceTab(body.page?.balance);
   let ctx;
@@ -91,6 +102,13 @@ export async function POST(request: Request) {
     ctx = await getDataContext({ balance: tab });
   } catch {
     return unauthorized();
+  }
+  // Solo archivos que subió esta misma persona.
+  const attachments = (await Promise.all(rawIds.map((id) => ownAttachment(ctx.userId, String(id))))).filter(
+    (a): a is Attachment => a !== null,
+  );
+  if (attachments.length !== rawIds.length) {
+    return Response.json({ ok: false, error: "Algún archivo ya no está disponible. Vuelve a adjuntarlo." }, { status: 400 });
   }
   const path = typeof body.page?.path === "string" && /^\/[\w\-/]{0,80}$/.test(body.page.path) ? body.page.path : null;
   const pageNote = path ? `está en la pantalla ${path}, mirando el Balance ${OWNER_LABEL[ctx.owner]}` : null;
@@ -123,6 +141,7 @@ export async function POST(request: Request) {
           scope: { ctx, today: todayIso(), owners: ctx.allowedOwners },
           history: history as Anthropic.Beta.BetaMessageParam[],
           userText: text,
+          attachments,
           pageNote,
           emit,
         });

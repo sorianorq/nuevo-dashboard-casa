@@ -1,5 +1,6 @@
 "use client";
 
+import { compressPhoto } from "@/lib/image";
 import { createContext, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Camera, Check, Loader2, Plus, Receipt, Wallet, X } from "lucide-react";
@@ -60,26 +61,6 @@ type ReadResponse =
 
 const toText = (n: number) => n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
 let rowKey = 0;
-
-/** Reduce la foto en el móvil (lado largo 2400 px, JPEG) antes de subirla. */
-async function compressPhoto(file: File): Promise<Blob> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const scale = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(img.naturalWidth * scale);
-    canvas.height = Math.round(img.naturalHeight * scale);
-    canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", 0.85));
-    if (!blob) throw new Error("No se pudo preparar la foto.");
-    return blob;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 
 type Ctx = { openNew: () => void; openEdit: (p: Purchase) => void; openWithPhoto: (file: File) => void };
 const EditorContext = createContext<Ctx | null>(null);
