@@ -723,6 +723,21 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   app instalada puede volver del banco a Safari sin sesión: en ese caso, hacerlo desde Safari.
   Comprobado: manifiesto, iconos y etiquetas servidos sin sesión; Resumen, Movimientos y Súper
   a 390 y 1440 px sin errores ni desbordamiento.
+- **Supermercado: recibos del correo (01/12/2026, petición de Ricardo; PENDIENTE la contraseña).**
+  Botón «Recibos del correo» junto a «Nueva compra». `GET /api/supermercado/correo?dias=90|400`
+  entra por IMAP en el Gmail de Ricardo (`lib/mail/receipts.ts`, `imapflow` + `mailparser`, buzón
+  «Todos» en solo lectura, como mucho 25 correos) con una **contraseña de aplicación** de Google:
+  variables `GMAIL_IMAP_USER` y `GMAIL_IMAP_APP_PASSWORD` (Vercel y `.env.local`). Solo busca los
+  asuntos de `RECEIPT_SEARCHES` (hoy `subject:"Recibo de Cobardes y Gallinas"`; añadir ahí otras
+  tiendas). Cada correo se pasa a texto y lo lee Claude (`readReceiptText` en
+  `lib/supermarket/ticket.ts`: mismo formato que la foto del ticket; fecha de la compra, no la del
+  reenvío; propina como línea en «otros»). Marca «Ya está» si hay una compra con el mismo total
+  (±1 día). «Añadir» abre el editor ya relleno; no se guarda nada sin pulsar Guardar. Las compras
+  pueden llevar ahora líneas leídas **sin foto** (`ticket.path = null`; en el historial, «Recibo
+  del correo»). Sin cambios de esquema. Probado en local con un recibo inventado reenviado (fecha,
+  tarjeta, categorías y total bien), la ventana con un recibo y un error, el editor relleno, guardar
+  sin foto, el aviso de «sin configurar» y la marca «Ya está». **Pendiente:** la compra de prueba
+  «Cobardes y Gallinas» del 24/11/2026 (23,85 €, datos inventados) sigue en Supermercado: borrarla.
     La clave `ANTHROPIC_API_KEY` ya está en Vercel (la usa la lectura de tickets).
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
