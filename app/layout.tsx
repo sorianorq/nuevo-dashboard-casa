@@ -15,6 +15,12 @@ export const metadata: Metadata = {
   title: { default: "Finanzas Casa", template: "%s · Finanzas Casa" },
   description: "Contabilidad doméstica",
   robots: { index: false, follow: false },
+  // Instalada en la pantalla de inicio del iPhone: a pantalla completa, con
+  // este nombre bajo el icono (app/apple-icon.png) y la barra de estado clara.
+  appleWebApp: { capable: true, title: "Finanzas", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+  // Etiqueta antigua de Safari (iOS anteriores a 16.4 no leen el manifiesto).
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 export const viewport: Viewport = {

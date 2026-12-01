@@ -710,6 +710,19 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     de fallar. **Regla:** nada que cambie por petición en `system` ni en las herramientas, y el
     historial solo se amplía (nunca reescribir mensajes anteriores). Probado: conversación
     empezada, `system` cambiado a mano y pregunta de seguimiento → responde bien.
+- **App instalable en el iPhone (PWA, 01/12/2026, petición de Ricardo).** Sin App Store (habría
+  exigido cuenta de desarrollador de Apple, Xcode y revisión). `app/manifest.ts` (nombre
+  «Finanzas Casa», bajo el icono «Finanzas», abre en `/resumen`, `standalone`, colores de los
+  tokens), `app/apple-icon.png` (180 px) y `public/icons/` (192, 512 y 512 «maskable»), con el
+  monograma FC del logo (Manrope 800, blanco sobre `--accent`). En `layout.tsx`: `appleWebApp`
+  (pantalla completa, barra de estado clara) y la etiqueta antigua `apple-mobile-web-app-capable`.
+  El proxy deja pasar `manifest.webmanifest` sin sesión (los PNG ya pasaban). La interfaz ya
+  respetaba la muesca y la barra de inicio (`viewportFit: cover` y `env(safe-area-inset-*)`).
+  Sin service worker: la app necesita conexión para todo. **Avisos:** la app instalada guarda su
+  propia sesión (hay que entrar una vez dentro de ella); conectar o renovar un banco desde la
+  app instalada puede volver del banco a Safari sin sesión: en ese caso, hacerlo desde Safari.
+  Comprobado: manifiesto, iconos y etiquetas servidos sin sesión; Resumen, Movimientos y Súper
+  a 390 y 1440 px sin errores ni desbordamiento.
     La clave `ANTHROPIC_API_KEY` ya está en Vercel (la usa la lectura de tickets).
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
