@@ -677,6 +677,7 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     gasto del mes en Casa (12 s), propuesta de presupuesto de Casa con 12 conceptos (17 s),
     media de Supermercado y mes de más gasto en el Balance personal. **No se pulsó «Aplicar»**
     (Presupuesto de Casa sigue vacío).
+    La clave `ANTHROPIC_API_KEY` ya está en Vercel (la usa la lectura de tickets).
   - Tras el script 20 (01/12/2026, 1440 px): la conversación se guarda (sin aviso), sale en el
     historial, se reabre con sus mensajes, una pregunta de seguimiento usa el contexto anterior
     y borrarla la quita de la lista. La conversación de prueba se borró. Sin errores.
@@ -738,7 +739,6 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   tarjeta, categorías y total bien), la ventana con un recibo y un error, el editor relleno, guardar
   sin foto, el aviso de «sin configurar» y la marca «Ya está». **Pendiente:** la compra de prueba
   «Cobardes y Gallinas» del 24/11/2026 (23,85 €, datos inventados) sigue en Supermercado: borrarla.
-    La clave `ANTHROPIC_API_KEY` ya está en Vercel (la usa la lectura de tickets).
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
   movimientos, **no se borran**: pasan a otra cuenta del mismo Balance o, por defecto, a la
