@@ -38,7 +38,7 @@ function validInput(v: unknown): v is PurchaseInput {
     i.lines.every((l) => l && typeof l.catId === "string" && typeof l.amount === "number") &&
     (i.ticket === undefined ||
       i.ticket === null ||
-      (typeof i.ticket.path === "string" &&
+      ((typeof i.ticket.path === "string" || i.ticket.path === null) &&
         Array.isArray(i.ticket.lines) &&
         i.ticket.lines.every(
           (l) => l && typeof l.text === "string" && typeof l.catId === "string" && typeof l.amount === "number",

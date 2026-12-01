@@ -42,8 +42,12 @@ export function PurchaseHistory({ purchases }: { purchases: Purchase[] }) {
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 truncate text-sm font-semibold">
                     {p.store?.trim() || "Sin tienda"}
-                    {p.ticketPath && (
-                      <Receipt className="size-3.5 shrink-0 text-brand" aria-label="Con foto del ticket" role="img" />
+                    {(p.ticketPath || p.ticketLines?.length) && (
+                      <Receipt
+                        className="size-3.5 shrink-0 text-brand"
+                        aria-label={p.ticketPath ? "Con foto del ticket" : "Con el recibo leído"}
+                        role="img"
+                      />
                     )}
                   </span>
                   <span className="text-xs text-muted-foreground">{payNote(p)}</span>
@@ -94,8 +98,8 @@ function PurchaseDetail({ purchase, onClose }: { purchase: Purchase; onClose: ()
           <span className="text-[15px] font-bold">Total compra</span>
           <span className="text-2xl font-extrabold tabular-nums">{formatAmount(purchase.total)}</span>
         </div>
-        {purchase.ticketPath && purchase.ticketLines && (
-          <TicketView path={purchase.ticketPath} lines={purchase.ticketLines} />
+        {purchase.ticketLines && purchase.ticketLines.length > 0 && (
+          <TicketView path={purchase.ticketPath ?? null} lines={purchase.ticketLines} />
         )}
         {diff !== null && (
           <p role="note" className="flex gap-2 rounded-xl border border-warning/40 p-3 text-xs">
@@ -123,10 +127,11 @@ function PurchaseDetail({ purchase, onClose }: { purchase: Purchase; onClose: ()
 }
 
 /** Foto del ticket (enlace temporal) y las líneas que se leyeron, plegadas. */
-function TicketView({ path, lines }: { path: string; lines: { text: string; amount: number; catId: string }[] }) {
+function TicketView({ path, lines }: { path: string | null; lines: { text: string; amount: number; catId: string }[] }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
+    if (!path) return;
     let alive = true;
     void getTicketPhoto(path).then((res) => {
       if (!alive) return;
@@ -147,7 +152,7 @@ function TicketView({ path, lines }: { path: string; lines: { text: string; amou
         </a>
       ) : (
         <div className="grid h-28 w-20 shrink-0 place-items-center rounded-lg border bg-muted px-1 text-center text-[11px] text-muted-foreground">
-          {failed ? "Sin foto" : <Loader2 className="size-4 animate-spin" aria-hidden />}
+          {!path ? "Recibo del correo" : failed ? "Sin foto" : <Loader2 className="size-4 animate-spin" aria-hidden />}
         </div>
       )}
       <details className="group min-w-0 flex-1">

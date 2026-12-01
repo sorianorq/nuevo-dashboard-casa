@@ -8,6 +8,7 @@ import { StatCard } from "@/components/resumen/stat-card";
 import { CategoryList, Evolution, StoreList } from "@/components/supermercado/breakdowns";
 import { PurchaseHistory } from "@/components/supermercado/purchase-history";
 import { NewPurchaseButton, PurchaseEditor, MobileQuickActions } from "@/components/supermercado/purchase-editor";
+import { EmailReceiptsButton } from "@/components/supermercado/email-receipts";
 import { getDataContext, getSupermarket, listStores } from "@/lib/data";
 import { formatAmount, formatDate, formatSignedPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -46,7 +47,10 @@ async function Content({ searchParams }: { searchParams: PageProps<"/supermercad
     <PurchaseEditor stores={stores} today={today} me={ctx.person}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 lg:mb-6">
         <MonthSelect ym={ym} minYm={data.firstDate ? ymOf(data.firstDate) : ym} maxYm={currentYm} pathname={PATH} params={{}} />
-        <NewPurchaseButton />
+        <div className="flex flex-wrap gap-2">
+          <EmailReceiptsButton />
+          <NewPurchaseButton />
+        </div>
       </div>
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:mb-5 lg:grid-cols-4 lg:gap-4">

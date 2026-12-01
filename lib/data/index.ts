@@ -69,7 +69,7 @@ export {
   setConceptHidden,
   type NewConceptInput,
 } from "./balance-edit";
-export { getSupermarket, type SupermarketData } from "./supermarket";
+export { getSupermarket, listPurchasesBetween, type SupermarketData } from "./supermarket";
 export {
   createPurchase,
   updatePurchase,

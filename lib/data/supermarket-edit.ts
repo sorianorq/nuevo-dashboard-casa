@@ -22,11 +22,12 @@ export type PurchaseInput = {
   paidBy: PaidBy;
   lines: { catId: string; amount: number }[];
   /**
-   * Ticket leído de una foto (null = compra sin ticket). Si lo hay, las
-   * líneas por categoría salen de sus líneas. `path`: la foto ya guardada de
-   * esta compra o la que se acaba de subir (pending/…).
+   * Ticket leído (null = compra sin ticket). Si lo hay, las líneas por
+   * categoría salen de sus líneas. `path`: la foto ya guardada de esta compra
+   * o la que se acaba de subir (pending/…); null si se leyó de un recibo del
+   * correo (sin foto).
    */
-  ticket?: { path: string; lines: TicketLine[] } | null;
+  ticket?: { path: string | null; lines: TicketLine[] } | null;
 };
 
 export type TicketLine = { text: string; amount: number; catId: string };
@@ -75,8 +76,10 @@ function clean(input: PurchaseInput) {
   return { store, items, total, ticket };
 }
 
-function cleanTicket(t: { path: string; lines: TicketLine[] }) {
-  if (typeof t.path !== "string" || !(PENDING.test(t.path) || SAVED.test(t.path))) throw new Error("Foto del ticket no válida.");
+function cleanTicket(t: { path: string | null; lines: TicketLine[] }) {
+  if (t.path !== null && (typeof t.path !== "string" || !(PENDING.test(t.path) || SAVED.test(t.path)))) {
+    throw new Error("Foto del ticket no válida.");
+  }
   if (!Array.isArray(t.lines) || t.lines.length === 0) throw new Error("El ticket no tiene líneas.");
   if (t.lines.length > 200) throw new Error("Demasiadas líneas en el ticket.");
   const lines = t.lines.map((l) => {
@@ -218,7 +221,7 @@ export async function createPurchase(input: PurchaseInput): Promise<{ id: string
   if (error) throw ticketColumnError(error);
   const id = String(data.id);
   try {
-    if (c.ticket) {
+    if (c.ticket?.path) {
       const path = await placeTicket(id, c.ticket.path);
       const { error: tErr } = await supabase.from("supermarket_purchases").update({ ticket_path: path }).eq("id", id);
       if (tErr) throw dbError(tErr);
@@ -244,7 +247,7 @@ export async function updatePurchase(id: string, input: PurchaseInput) {
   if (beforeError) throw dbError(beforeError);
   if (!before) throw new Error("No se encontró la compra (o no hay permiso para cambiarla).");
   const oldPath = typeof before.ticket_path === "string" ? before.ticket_path : null;
-  const ticketPath = c.ticket ? await placeTicket(id, c.ticket.path) : null;
+  const ticketPath = c.ticket?.path ? await placeTicket(id, c.ticket.path) : null;
   const { data, error } = await supabase
     .from("supermarket_purchases")
     .update({

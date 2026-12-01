@@ -3,7 +3,7 @@
 import { compressPhoto } from "@/lib/image";
 import { createContext, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, Camera, Check, Loader2, Plus, Receipt, Wallet, X } from "lucide-react";
+import { AlertTriangle, Camera, Check, Loader2, Mail, Plus, Receipt, Wallet, X } from "lucide-react";
 import { useQuickAdd } from "@/components/layout/quick-add";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,25 +44,42 @@ const SHORT: Record<string, string> = {
 };
 
 type TicketRow = { key: number; text: string; amount: string; catId: string };
-type Ticket = { path: string; total: number | null; photo: string | null; rows: TicketRow[] };
-type ReadResponse =
-  | {
-      ok: true;
-      path: string;
-      read: {
-        store: string | null;
-        date: string | null;
-        total: number | null;
-        payment: "tarjeta" | "efectivo" | "amex" | null;
-        lines: { text: string; amount: number; category: string }[];
-      };
-    }
-  | { ok: false; error: string };
+/** path/photo null = recibo leído del correo (sin foto). */
+type Ticket = { path: string | null; total: number | null; photo: string | null; rows: TicketRow[] };
+/** Lo leído de un ticket (foto) o de un recibo del correo. */
+export type ReceiptRead = {
+  store: string | null;
+  date: string | null;
+  total: number | null;
+  payment: "tarjeta" | "efectivo" | "amex" | null;
+  lines: { text: string; amount: number; category: string }[];
+};
+type ReadResponse = { ok: true; path: string; read: ReceiptRead } | { ok: false; error: string };
 
 const toText = (n: number) => n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
 let rowKey = 0;
 
-type Ctx = { openNew: () => void; openEdit: (p: Purchase) => void; openWithPhoto: (file: File) => void };
+function ticketFromRead(r: ReceiptRead, path: string | null, photo: string | null): Ticket {
+  return {
+    path,
+    total: r.total,
+    photo,
+    rows: r.lines.map((l) => ({
+      key: ++rowKey,
+      text: l.text,
+      amount: toText(l.amount),
+      catId: l.category in SUPER_CATEGORY_NAME ? l.category : "otros",
+    })),
+  };
+}
+
+type Ctx = {
+  openNew: () => void;
+  openEdit: (p: Purchase) => void;
+  openWithPhoto: (file: File) => void;
+  /** Compra nueva ya rellena con un recibo leído del correo. */
+  openWithReceipt: (r: ReceiptRead) => void;
+};
 const EditorContext = createContext<Ctx | null>(null);
 
 export function usePurchaseEditor() {
@@ -84,13 +101,14 @@ export function PurchaseEditor({
   me: Person;
   children: React.ReactNode;
 }) {
-  const [state, setState] = useState<{ purchase: Purchase | null; key: number; photo?: File } | null>(null);
+  const [state, setState] = useState<{ purchase: Purchase | null; key: number; photo?: File; receipt?: ReceiptRead } | null>(null);
   return (
     <EditorContext.Provider
       value={{
         openNew: () => setState({ purchase: null, key: Date.now() }),
         openEdit: (purchase) => setState({ purchase, key: Date.now() }),
         openWithPhoto: (photo) => setState({ purchase: null, key: Date.now(), photo }),
+        openWithReceipt: (receipt) => setState({ purchase: null, key: Date.now(), receipt }),
       }}
     >
       {children}
@@ -99,6 +117,7 @@ export function PurchaseEditor({
           key={state.key}
           purchase={state.purchase}
           initialPhoto={state.photo}
+          initialReceipt={state.receipt}
           stores={stores}
           today={today}
           me={me}
@@ -163,6 +182,7 @@ export function NewPurchaseButton() {
 function PurchaseForm({
   purchase,
   initialPhoto,
+  initialReceipt,
   stores,
   today,
   me,
@@ -171,6 +191,8 @@ function PurchaseForm({
   purchase: Purchase | null;
   /** Foto hecha con el botón «Ticket»: se lee al abrir. */
   initialPhoto?: File;
+  /** Recibo del correo: se rellena al abrir. */
+  initialReceipt?: ReceiptRead;
   stores: string[];
   today: string;
   me: Person;
@@ -178,12 +200,19 @@ function PurchaseForm({
 }) {
   const editing = purchase !== null;
   const usual = stores.slice(0, 5);
-  const initialStore = purchase?.store?.trim() ?? usual[0] ?? "";
-  const [date, setDate] = useState(purchase?.date ?? today);
+  const receiptStore = initialReceipt?.store
+    ? (stores.find((x) => x.toLowerCase() === initialReceipt.store!.toLowerCase()) ?? initialReceipt.store)
+    : null;
+  const receiptDate =
+    initialReceipt?.date && /^\d{4}-\d{2}-\d{2}$/.test(initialReceipt.date) && initialReceipt.date <= today ? initialReceipt.date : null;
+  const initialStore = purchase?.store?.trim() ?? receiptStore ?? usual[0] ?? "";
+  const [date, setDate] = useState(purchase?.date ?? receiptDate ?? today);
   const [store, setStore] = useState(initialStore);
   const [otherStore, setOtherStore] = useState(!usual.includes(initialStore) && initialStore !== "");
   const [payment, setPayment] = useState<PaymentType>(
-    purchase?.payment && (PAYMENTS as string[]).includes(purchase.payment) ? (purchase.payment as PaymentType) : "tarjeta",
+    purchase?.payment && (PAYMENTS as string[]).includes(purchase.payment)
+      ? (purchase.payment as PaymentType)
+      : (initialReceipt?.payment ?? "tarjeta"),
   );
   // Sin selector: quien apunta (las compras antiguas conservan el suyo).
   const [paidBy] = useState<PaidBy>(purchase?.amexPaidBy === "andrea" || purchase?.amexPaidBy === "ricardo" ? purchase.amexPaidBy : me);
@@ -193,14 +222,16 @@ function PurchaseForm({
     return [...m].map(([catId, amount]) => ({ catId, amount }));
   });
   const [ticket, setTicket] = useState<Ticket | null>(() =>
-    purchase?.ticketPath && purchase.ticketLines?.length
+    purchase?.ticketLines?.length
       ? {
-          path: purchase.ticketPath,
+          path: purchase.ticketPath ?? null,
           total: null,
           photo: null,
           rows: purchase.ticketLines.map((l) => ({ key: ++rowKey, text: l.text, amount: toText(l.amount), catId: l.catId })),
         }
-      : null,
+      : initialReceipt
+        ? ticketFromRead(initialReceipt, null, null)
+        : null,
   );
   const [reading, setReading] = useState(Boolean(initialPhoto));
   const fileRef = useRef<HTMLInputElement>(null);
@@ -243,6 +274,19 @@ function PurchaseForm({
     !reading &&
     (!ticket || (badRows.length === 0 && ticketRows.length > 0));
 
+  /** Rellena la compra con lo leído (de una foto o de un recibo del correo). */
+  const applyRead = (r: ReceiptRead, path: string | null, photo: string | null) => {
+    setTicket(ticketFromRead(r, path, photo));
+    if (r.store) {
+      const known = stores.find((s) => s.toLowerCase() === r.store!.toLowerCase());
+      const name = known ?? r.store;
+      setStore(name);
+      setOtherStore(!usual.includes(name));
+    }
+    if (r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date <= today) setDate(r.date);
+    if (r.payment) setPayment(r.payment);
+  };
+
   const readPhoto = async (file: File) => {
     setReading(true);
     try {
@@ -251,34 +295,16 @@ function PurchaseForm({
       form.append("photo", blob, "ticket.jpg");
       const res = (await fetch("/api/supermercado/ticket", { method: "POST", body: form }).then((r) => r.json())) as ReadResponse;
       if (!res.ok) return void toast.error(res.error);
-      const r = res.read;
-      setTicket({
-        path: res.path,
-        total: r.total,
-        photo: URL.createObjectURL(blob),
-        rows: r.lines.map((l) => ({
-          key: ++rowKey,
-          text: l.text,
-          amount: toText(l.amount),
-          catId: l.category in SUPER_CATEGORY_NAME ? l.category : "otros",
-        })),
-      });
-      if (r.store) {
-        const known = stores.find((s) => s.toLowerCase() === r.store!.toLowerCase());
-        const name = known ?? r.store;
-        setStore(name);
-        setOtherStore(!usual.includes(name));
-      }
-      if (r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date <= today) setDate(r.date);
-      if (r.payment) setPayment(r.payment);
-      toast.success(`Ticket leído: ${r.lines.length} ${r.lines.length === 1 ? "línea" : "líneas"}. Revisa las categorías.`);
+      applyRead(res.read, res.path, URL.createObjectURL(blob));
+      toast.success(`Ticket leído: ${res.read.lines.length} ${res.read.lines.length === 1 ? "línea" : "líneas"}. Revisa las categorías.`);
     } catch {
       toast.error("No se pudo leer el ticket. Revisa la conexión e inténtalo otra vez.");
     } finally {
       setReading(false);
     }
   };
-  // Foto del botón «Ticket»: leerla nada más abrir (una vez).
+  // Foto del botón «Ticket»: leerla nada más abrir (una vez). (El recibo del
+  // correo da directamente los valores iniciales del formulario.)
   const started = useRef(false);
   useEffect(() => {
     if (!initialPhoto || started.current) return;
@@ -568,6 +594,11 @@ function TicketPanel({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={ticket.photo} alt="Foto del ticket" className="h-24 w-16 rounded-lg border object-cover object-top" />
           </a>
+        ) : ticket.path === null ? (
+          <div className="grid h-24 w-16 shrink-0 place-items-center rounded-lg border bg-muted px-1 text-center text-[10px] leading-tight text-muted-foreground">
+            <Mail className="size-4" aria-hidden />
+            Recibo del correo
+          </div>
         ) : (
           <div className="grid h-24 w-16 shrink-0 place-items-center rounded-lg border bg-muted text-muted-foreground">
             <Loader2 className="size-4 animate-spin" aria-hidden />
