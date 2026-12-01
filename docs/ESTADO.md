@@ -687,11 +687,17 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     los sube a la **Files API** de Claude con el nombre `<userId>__archivo` y la conversación
     guarda solo el `file_id` (antes de cada adjunto, un texto «(Archivo adjunto: nombre)» con el
     que se pintan los chips al reabrir). Al preguntar se comprueba que cada archivo es de quien
-    pregunta. Los CSV en Windows-1252 (bancos) se pasan a UTF-8. Excel no se lee: aviso para
-    guardarlo como CSV o PDF. Quitar un chip borra el archivo; borrar la conversación borra sus
+    pregunta. Los CSV en Windows-1252 (bancos) se pasan a UTF-8. Quitar un chip borra el archivo; borrar la conversación borra sus
     archivos en Anthropic. Probado con ficheros inventados (factura PDF, foto de ticket y CSV en
     Windows-1252), 1440 y 390 px: totales leídos bien, chips al reabrir, Excel rechazado, sin
     desbordamiento; tras borrar, 0 archivos de prueba en Anthropic.
+  - **Excel (.xlsx, .xls, .ods; 01/12/2026, petición de Ricardo).** Vuelve la dependencia
+    `xlsx` (SheetJS 0.20.3 desde cdn.sheetjs.com, la versión sin los fallos de la de npm). En el
+    servidor cada hoja pasa a CSV con «;» (`## Hoja: nombre`, máx. 20.000 filas por hoja) y se
+    sube como texto; los .xls de bancos que son una tabla HTML se decodifican antes (UTF-8 o
+    Windows-1252). Sin fórmulas ni HTML de celdas. Numbers no se admite (aviso). Probado a
+    390 px con un .xlsx de 2 hojas, un .xls binario (BIFF8) y un .xls HTML en Windows-1252, todos
+    inventados: hojas y sumas correctas, tildes bien; tras borrar, 0 archivos en Anthropic.
     La clave `ANTHROPIC_API_KEY` ya está en Vercel (la usa la lectura de tickets).
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con

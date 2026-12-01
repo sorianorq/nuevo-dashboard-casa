@@ -21,7 +21,7 @@ export type BudgetProposal = {
 };
 
 /** Archivo adjunto (subido a la Files API de Claude). */
-export type Attachment = { id: string; name: string; kind: "image" | "pdf" | "text" };
+export type Attachment = { id: string; name: string; kind: "image" | "pdf" | "sheet" | "text" };
 
 /** Texto que precede a cada adjunto en el mensaje (y con el que se reconoce al pintarlo). */
 export const ATTACHMENT_MARKER = "(Archivo adjunto: ";

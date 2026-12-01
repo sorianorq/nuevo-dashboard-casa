@@ -43,7 +43,7 @@ export function toChatItems(messages: unknown[]): ChatItem[] {
         if (b.type !== "text" || !b.text?.startsWith(ATTACHMENT_MARKER)) return;
         const next = blocks[i + 1];
         const name = b.text.slice(ATTACHMENT_MARKER.length).replace(/\)$/, "");
-        files.push({ name, kind: next?.type === "image" ? "image" : /\.pdf$/i.test(name) ? "pdf" : "text" });
+        files.push({ name, kind: next?.type === "image" ? "image" : /\.pdf$/i.test(name) ? "pdf" : /\.(xlsx|xlsm|xls|ods)$/i.test(name) ? "sheet" : "text" });
       });
       if (texts.length || files.length) {
         assistant = null;

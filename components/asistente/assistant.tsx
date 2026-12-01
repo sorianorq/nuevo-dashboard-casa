@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowUp, Check, FileText, History, ImageIcon, Loader2, Paperclip, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowUp, Check, FileSpreadsheet, FileText, History, ImageIcon, Loader2, Paperclip, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -39,11 +39,12 @@ type Conversation = { id: string; title: string; updatedAt: string };
 type PendingFile = { key: number; name: string; kind: Attachment["kind"] | null; id: string | null; uploading: boolean };
 
 const MAX_FILES = 5;
-const ACCEPT = "image/*,application/pdf,.pdf,.csv,.tsv,.txt,.json,.md,text/plain,text/csv";
+const ACCEPT =
+  "image/*,application/pdf,.pdf,.xlsx,.xlsm,.xls,.ods,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,.csv,.tsv,.txt,.json,.md,text/plain,text/csv";
 let fileKey = 0;
 
 function FileChip({ name, kind, uploading, onRemove }: { name: string; kind: Attachment["kind"] | null; uploading?: boolean; onRemove?: () => void }) {
-  const Icon = uploading ? Loader2 : kind === "image" ? ImageIcon : FileText;
+  const Icon = uploading ? Loader2 : kind === "image" ? ImageIcon : kind === "sheet" ? FileSpreadsheet : FileText;
   return (
     <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg border bg-surface py-1 pr-1 pl-2 text-xs text-foreground">
       <Icon className={cn("size-3.5 shrink-0 text-muted-foreground", uploading && "animate-spin")} aria-hidden />
@@ -404,7 +405,7 @@ function AssistantPanel({ chat, onClose }: { chat: Chat; onClose: () => void }) 
             <div className="space-y-3 px-1">
               <p className="text-sm text-muted-foreground">
                 Consulta los datos que ves en la app (con tus permisos). Si le pides un presupuesto, te lo propone y solo se
-                guarda si pulsas «Aplicar». Con el clip puedes adjuntar fotos, PDF (facturas, extractos…), CSV o texto.
+                guarda si pulsas «Aplicar». Con el clip puedes adjuntar fotos, PDF (facturas, extractos…), Excel, CSV o texto.
               </p>
               <ul className="space-y-2">
                 {SUGGESTIONS.map((s) => (

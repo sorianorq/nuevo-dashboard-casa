@@ -1,5 +1,6 @@
 import "server-only";
 import Anthropic, { toFile } from "@anthropic-ai/sdk";
+import * as XLSX from "xlsx";
 import type { Attachment } from "./types";
 
 /**
@@ -36,6 +37,35 @@ function decodeText(bytes: ArrayBuffer): string {
 
 export class AttachmentError extends Error {}
 
+const SPREADSHEET_EXT = /\.(xlsx|xlsm|xls|ods)$/i;
+const MAX_SHEET_ROWS = 20_000;
+
+/**
+ * Hoja de cálculo (.xlsx, .xls, .ods) → texto CSV con cada hoja por separado.
+ * Muchos .xls de los bancos son en realidad una tabla HTML: SheetJS también
+ * los lee; si el archivo empieza por «<», se decodifica antes como texto.
+ */
+function spreadsheetToText(bytes: ArrayBuffer, name: string): string {
+  const opts: XLSX.ParsingOptions = { dense: true, cellFormula: false, cellHTML: false, sheetRows: MAX_SHEET_ROWS };
+  const head = new TextDecoder("utf-8").decode(bytes.slice(0, 512)).replace(/^\uFEFF/, "").trimStart();
+  let wb: XLSX.WorkBook;
+  try {
+    wb = head.startsWith("<")
+      ? XLSX.read(decodeText(bytes), { ...opts, type: "string" })
+      : XLSX.read(new Uint8Array(bytes), { ...opts, type: "array" });
+  } catch {
+    throw new AttachmentError(`No se pudo abrir «${name}». Prueba a guardarlo de nuevo desde Excel o como CSV.`);
+  }
+  const parts = wb.SheetNames.map((sheet) => {
+    const csv = XLSX.utils
+      .sheet_to_csv(wb.Sheets[sheet], { FS: ";", blankrows: false, strip: true })
+      .trim();
+    return csv ? `## Hoja: ${sheet}\n${csv}` : "";
+  }).filter(Boolean);
+  if (!parts.length) throw new AttachmentError(`«${name}» no tiene datos.`);
+  return `Contenido de la hoja de cálculo «${name}» (columnas separadas por «;»):\n\n${parts.join("\n\n")}`;
+}
+
 export async function uploadAttachment(userId: string, file: File): Promise<Attachment> {
   const name = cleanName(file.name);
   if (file.size === 0) throw new AttachmentError(`«${name}» está vacío.`);
@@ -55,10 +85,15 @@ export async function uploadAttachment(userId: string, file: File): Promise<Atta
     const text = decodeText(bytes);
     if (text.length > MAX_TEXT_CHARS) throw new AttachmentError(`«${name}» tiene demasiado texto.`);
     upload = { data: text, type: "text/plain" };
-  } else if (/\.(xlsx?|ods|numbers)$/i.test(name)) {
-    throw new AttachmentError(`Las hojas de cálculo no se pueden leer directamente: guarda «${name}» como CSV o PDF.`);
+  } else if (SPREADSHEET_EXT.test(name)) {
+    kind = "sheet";
+    const text = spreadsheetToText(bytes, name);
+    if (text.length > MAX_TEXT_CHARS) throw new AttachmentError(`«${name}» tiene demasiados datos; quita filas u hojas que no hagan falta.`);
+    upload = { data: text, type: "text/plain" };
+  } else if (/\.numbers$/i.test(name)) {
+    throw new AttachmentError(`Los archivos de Numbers no se pueden leer: exporta «${name}» a Excel o CSV.`);
   } else {
-    throw new AttachmentError(`«${name}» no es un tipo admitido (fotos, PDF, CSV o texto).`);
+    throw new AttachmentError(`«${name}» no es un tipo admitido (fotos, PDF, Excel, CSV o texto).`);
   }
 
   const meta = await api().files.upload({
@@ -81,7 +116,9 @@ export async function ownAttachment(userId: string, id: string): Promise<Attachm
       ? "image"
       : meta.mime_type === "application/pdf"
         ? "pdf"
-        : "text";
+        : SPREADSHEET_EXT.test(meta.filename)
+          ? "sheet"
+          : "text";
     return { id, name: meta.filename.slice(prefix(userId).length), kind };
   } catch {
     return null;
