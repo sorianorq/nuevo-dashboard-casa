@@ -1,6 +1,6 @@
 # Estado del proyecto · traspaso entre sesiones
 
-Última actualización: 01/12/2026 (asistente con IA; script 20 pendiente).
+Última actualización: 01/12/2026 (asistente con IA; script 20 ejecutado).
 
 Este documento resume lo hecho, lo pendiente y las decisiones tomadas, para que
 cualquier sesión nueva pueda continuar sin el historial del chat. Léelo después
@@ -650,7 +650,7 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   nota con el periodo y «con filtros») en lugar de la línea de totales y el aviso suelto; el
   buscador y los filtros van en una sección `fc-float` con cabecera de icono, periodo y número
   de movimientos. En Amex, el mes va a la derecha de las pestañas (como en Casa y Resumen).
-- **Asistente con IA (01/12/2026, petición de Ricardo; script 20 PENDIENTE de ejecutar).**
+- **Asistente con IA (01/12/2026, petición de Ricardo; script 20 ejecutado por Ricardo el mismo día).**
   Decisiones de Ricardo: panel flotante en todas las pantallas; propone presupuestos y solo se
   guardan al pulsar «Aplicar»; conversaciones guardadas; se ejecuta en el servidor de la app
   (Messages API), no en Managed Agents.
@@ -676,7 +676,10 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   - Probado en local (sesión de `ricardo`, 390 y 1440 px, sin errores ni desbordamiento):
     gasto del mes en Casa (12 s), propuesta de presupuesto de Casa con 12 conceptos (17 s),
     media de Supermercado y mes de más gasto en el Balance personal. **No se pulsó «Aplicar»**
-    (Presupuesto de Casa sigue vacío). Guardar conversaciones, sin probar hasta el script 20.
+    (Presupuesto de Casa sigue vacío).
+  - Tras el script 20 (01/12/2026, 1440 px): la conversación se guarda (sin aviso), sale en el
+    historial, se reabre con sus mensajes, una pregunta de seguimiento usa el contexto anterior
+    y borrarla la quita de la lista. La conversación de prueba se borró. Sin errores.
     La clave `ANTHROPIC_API_KEY` ya está en Vercel (la usa la lectura de tickets).
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
