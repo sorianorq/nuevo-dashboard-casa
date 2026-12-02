@@ -238,28 +238,21 @@ function PendingCard({
   );
 }
 
-/** Columnas del registro de Sumanza, en el orden y con el valor que da la API. */
+/**
+ * Columnas de la tabla (Ricardo, 02/12/2026: Fecha, Descripción, Importe y
+ * Titular), con el valor tal como lo da Sumanza.
+ */
 const SUMANZA_COLUMNS: {
   key: string;
   label: string;
   right?: boolean;
   mono?: boolean;
-  get: (r: SumanzaRecord, last4: string | null) => string | null;
+  get: (r: SumanzaRecord) => string | null;
 }[] = [
   { key: "bookingDate", label: "Fecha", mono: true, get: (r) => r.bookingDate },
   { key: "description", label: "Descripción", get: (r) => r.description },
   { key: "amount", label: "Importe", right: true, mono: true, get: (r) => (r.amount ? RAW.format(Number(r.amount)) : null) },
-  { key: "currency", label: "Moneda", get: (r) => r.currency || null },
-  { key: "product", label: "Tarjeta", mono: true, get: (r, last4) => [r.productName, last4 ? `····${last4}` : ""].filter(Boolean).join(" ") || null },
   { key: "holder", label: "Titular", get: (r) => r.holderName },
-  { key: "bank", label: "Entidad", get: (r) => r.bank },
-  { key: "category", label: "Categoría", get: (r) => r.category },
-  { key: "displayTitle", label: "Título", get: (r) => (r.displayTitle && r.displayTitle !== r.description ? r.displayTitle : null) },
-  { key: "userDescription", label: "Nota", get: (r) => r.userDescription },
-  { key: "runningBalance", label: "Saldo", right: true, mono: true, get: (r) => (r.runningBalance ? RAW.format(Number(r.runningBalance)) : null) },
-  { key: "reviewStatus", label: "Revisión", get: (r) => r.reviewStatus },
-  { key: "reconciliationStatus", label: "Conciliación", get: (r) => r.reconciliationStatus },
-  { key: "attachmentCount", label: "Adjuntos", right: true, mono: true, get: (r) => (r.attachmentCount == null ? null : String(r.attachmentCount)) },
 ];
 
 /** Importe con signo y céntimos, como viene en el registro (cargo negativo). */
@@ -267,7 +260,7 @@ const RAW = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFr
 
 /** Celdas de un gasto que solo está en la app (sin registro en Sumanza). */
 const appCell = (key: string, p: Payment): string | null =>
-  key === "bookingDate" ? p.date : key === "description" ? p.description : key === "amount" ? RAW.format(-p.amount) : key === "currency" ? "EUR" : null;
+  key === "bookingDate" ? p.date : key === "description" ? p.description : key === "amount" ? RAW.format(-p.amount) : null;
 
 const MISSING = "__missing";
 const CREDIT = "__credit";
@@ -457,9 +450,9 @@ function ExpenseList({
             ))}
           </div>
 
-          {/* Ordenador: el registro de Sumanza tal cual, con lo que hay en la app al final. */}
+          {/* Ordenador: el registro de Sumanza; lo que hay en la app, debajo de la descripción. */}
           <div className="hidden overflow-x-auto fc-float lg:block">
-            <table className="w-full min-w-[72rem] border-collapse text-[13px]">
+            <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr className="text-left text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
                   {SUMANZA_COLUMNS.map((c) => (
@@ -467,19 +460,17 @@ function ExpenseList({
                       {c.label}
                     </th>
                   ))}
-                  <th scope="col" className="border-b border-l px-3 py-3 whitespace-nowrap">En la app</th>
                 </tr>
               </thead>
               <tbody>
                 {shown.map((r) => {
                   const clickable = r.kind !== "credit";
                   const rec = r.kind === "app" ? null : r.movement.record;
-                  const last4 = r.kind === "app" ? null : r.movement.last4;
                   return (
                     <tr key={rowKey(r)} onClick={clickable ? () => open(r) : undefined} className={cn("align-top", clickable && "cursor-pointer hover:bg-accent")}>
                       {SUMANZA_COLUMNS.map((c) => {
                         // Gasto que solo está en la app: sus datos (importe con el signo de Sumanza: cargo en negativo).
-                        const value = rec ? c.get(rec, last4) : r.kind === "app" ? appCell(c.key, r.payment) : null;
+                        const value = rec ? c.get(rec) : r.kind === "app" ? appCell(c.key, r.payment) : null;
                         return (
                           <td
                             key={c.key}
@@ -487,7 +478,7 @@ function ExpenseList({
                               "border-b px-3 py-2.5",
                               c.right && "text-right",
                               c.mono && "tabular-nums",
-                              c.key === "description" ? "max-w-80 font-semibold" : "whitespace-nowrap",
+                              c.key === "description" ? "w-full max-w-0 font-semibold" : "whitespace-nowrap",
                               c.key === "amount" && rec && Number(rec.amount) > 0 && "text-positive",
                               value == null && "text-muted-foreground",
                             )}
@@ -499,13 +490,15 @@ function ExpenseList({
                             ) : (
                               <span className={cn(c.key === "description" && "block truncate")}>{value ?? "—"}</span>
                             )}
+                            {c.key === "description" && (
+                              <span className="mt-0.5 flex items-center gap-2 text-[12px] font-normal">
+                                <span className={cn("truncate", warn(r) ? "text-warning" : "text-muted-foreground")}>{subline(r)}</span>
+                                <Tag row={r} />
+                              </span>
+                            )}
                           </td>
                         );
                       })}
-                      <td className="border-b border-l px-3 py-2.5 whitespace-nowrap">
-                        <span className={cn("block", warn(r) ? "text-warning" : "text-muted-foreground")}>{subline(r)}</span>
-                        <Tag row={r} />
-                      </td>
                     </tr>
                   );
                 })}
