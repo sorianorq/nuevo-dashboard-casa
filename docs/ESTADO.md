@@ -737,8 +737,8 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   pueden llevar ahora líneas leídas **sin foto** (`ticket.path = null`; en el historial, «Recibo
   del correo»). Sin cambios de esquema. Probado en local con un recibo inventado reenviado (fecha,
   tarjeta, categorías y total bien), la ventana con un recibo y un error, el editor relleno, guardar
-  sin foto, el aviso de «sin configurar» y la marca «Ya está». **Pendiente:** la compra de prueba
-  «Cobardes y Gallinas» del 24/11/2026 (23,85 €, datos inventados) sigue en Supermercado: borrarla.
+  sin foto, el aviso de «sin configurar» y la marca «Ya está». La compra de prueba se borró
+  el 02/12/2026.
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
   movimientos, **no se borran**: pasan a otra cuenta del mismo Balance o, por defecto, a la
