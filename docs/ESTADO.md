@@ -454,6 +454,11 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     12 meses con el mes elegido resaltado ⅔ + «Este mes» ⅓ (presupuesto, Súper y Amex en una
     tarjeta), gasto por concepto con iconos en burbuja. Borrados `money-split` y `mini-bars`.
   - Iconos de la PWA regenerados (FC negro sobre lima).
+  - **Resto de pantallas (mismo día):** las cifras de Movimientos y Supermercado van en una
+    sola tarjeta (`StatGroup`, celdas separadas por línea fina) con el icono en burbuja;
+    `SectionIcon` pasa a burbuja `--track` en todas las cabeceras; Ajustes y las tablas de
+    Presupuesto llevan iconos. Flujo de dinero usaba colores sueltos de la paleta antigua:
+    ahora tokens (Casa = lima; Ricardo y Andrea conservan azul y fucsia para distinguirlos).
   - Comprobado con la sesión de prueba: 7 pantallas a 390 y 1440 px sin errores ni
     desbordamiento; lint y build correctos.
 - **Hoja anual de Balances a lo ancho (18/11/2026):** la página de Balances usa hasta 1840 px

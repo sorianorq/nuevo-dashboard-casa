@@ -56,7 +56,7 @@ type MoneyData = {
 type MoneyEdge = Edge<MoneyData, "money">;
 
 const KIND_STYLE: Record<FlowKind, { bar: string; chip: string }> = {
-  casa: { bar: "bg-[#8a6a2f]", chip: "bg-[#f6efe2] text-[#6b511f]" },
+  casa: { bar: "bg-hl", chip: "bg-brand-soft text-foreground" },
   ricardo: { bar: "bg-sky-600", chip: "bg-sky-50 text-sky-800" },
   andrea: { bar: "bg-fuchsia-600", chip: "bg-fuchsia-50 text-fuchsia-800" },
   tarjeta: { bar: "bg-amber-500", chip: "bg-amber-50 text-amber-800" },
@@ -125,7 +125,7 @@ function toDoc(nodes: AccountNode[], edges: MoneyEdge[]): FlowDoc {
 
 // --- Nodo (cuenta) y flecha -------------------------------------------------
 
-const HANDLE_CLASS = "!size-4 !border-2 !border-white !bg-[#8a6a2f] opacity-60 transition-opacity group-hover:opacity-100";
+const HANDLE_CLASS = "!size-4 !border-2 !border-white !bg-foreground opacity-60 transition-opacity group-hover:opacity-100";
 
 function AccountNodeView({ data, selected }: NodeProps<AccountNode>) {
   const style = KIND_STYLE[data.kind];
@@ -133,13 +133,13 @@ function AccountNodeView({ data, selected }: NodeProps<AccountNode>) {
     <div
       className={cn(
         "group relative w-[200px] overflow-hidden rounded-xl border bg-white text-left shadow-sm",
-        selected && "ring-2 ring-[#8a6a2f]",
+        selected && "ring-2 ring-brand",
       )}
     >
       <div className={cn("h-1.5", style.bar)} />
       <div className="px-3 py-2">
-        <p className="truncate text-sm font-bold text-[#14171f]">{data.label}</p>
-        {data.detail && <p className="mt-0.5 line-clamp-2 text-[11px] leading-tight text-[#5b6170]">{data.detail}</p>}
+        <p className="truncate text-sm font-bold text-foreground">{data.label}</p>
+        {data.detail && <p className="mt-0.5 line-clamp-2 text-[11px] leading-tight text-muted-foreground">{data.detail}</p>}
         <span className={cn("mt-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold", style.chip)}>
           {FLOW_KIND_LABEL[data.kind].split(" (")[0]}
         </span>
@@ -250,7 +250,7 @@ function BendGrip({ edgeId, className }: { edgeId: string; className?: string })
         setBend(edgeId, null, true);
       }}
       className={cn(
-        "flex cursor-move touch-none items-center justify-center text-[#8b8f99] hover:text-[#8a6a2f]",
+        "flex cursor-move touch-none items-center justify-center text-muted-foreground/70 hover:text-foreground",
         className,
       )}
     >
@@ -276,7 +276,7 @@ function MoneyEdgeView({ id, sourceX, sourceY, targetX, targetY, sourcePosition,
         path={path}
         markerEnd={markerEnd}
         style={{
-          stroke: selected ? "#8a6a2f" : confirmed ? "#14171f" : "#8b8f99",
+          stroke: selected ? "var(--accent)" : confirmed ? "var(--text)" : "var(--muted)",
           strokeWidth: selected ? 2.5 : lines.length > 1 ? 2.25 : 1.75,
           strokeDasharray: confirmed ? undefined : "6 5",
         }}
@@ -296,7 +296,7 @@ function MoneyEdgeView({ id, sourceX, sourceY, targetX, targetY, sourcePosition,
           <div
             className={cn(
               "nodrag nopan pointer-events-auto absolute max-w-[200px] rounded-lg border bg-white/95 py-0.5 shadow-sm",
-              selected && "border-[#8a6a2f]",
+              selected && "border-brand",
               !confirmed && "border-dashed",
             )}
             style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
@@ -310,15 +310,15 @@ function MoneyEdgeView({ id, sourceX, sourceY, targetX, targetY, sourcePosition,
                   e.stopPropagation();
                   openLine(l.id);
                 }}
-                className="block w-full px-2 py-0.5 text-center hover:bg-[#f6efe2]"
+                className="block w-full px-2 py-0.5 text-center hover:bg-brand-soft"
               >
-                {edgeLabel(l) && <span className="block text-[11px] font-bold text-[#14171f] tabular-nums">{edgeLabel(l)}</span>}
-                {l.note && <span className="block text-[10px] leading-tight text-[#5b6170]">{l.note}</span>}
-                {!l.confirmed && <span className="block text-[9px] font-bold tracking-wide text-[#b4500b] uppercase">por confirmar</span>}
+                {edgeLabel(l) && <span className="block text-[11px] font-bold text-foreground tabular-nums">{edgeLabel(l)}</span>}
+                {l.note && <span className="block text-[10px] leading-tight text-muted-foreground">{l.note}</span>}
+                {!l.confirmed && <span className="block text-[9px] font-bold tracking-wide text-warning uppercase">por confirmar</span>}
               </button>
             ))}
             {lines.length > 1 && total !== null && (
-              <span className="block border-t px-2 pt-0.5 text-center text-[10px] font-bold text-[#14171f] tabular-nums">
+              <span className="block border-t px-2 pt-0.5 text-center text-[10px] font-bold text-foreground tabular-nums">
                 Total {formatAmount(total)}
               </span>
             )}
@@ -593,7 +593,7 @@ function Editor({ initial }: { initial: FlowData }) {
   return (
     <div className="space-y-4 lg:space-y-5">
       {state === "conflict" && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-card border border-warning/40 bg-[#fff4ea] p-4 text-sm">
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-card border border-warning/40 bg-warning/10 p-4 text-sm">
           <p className="min-w-0 flex-1">
             <strong>Alguien ha cambiado el diagrama mientras lo editabas.</strong> Tus últimos cambios no se han guardado
             para no pisar los suyos.
@@ -633,7 +633,7 @@ function Editor({ initial }: { initial: FlowData }) {
           maxZoom={2}
           proOptions={{ hideAttribution: true }}
         >
-          <Background gap={20} color="#e7e2d8" />
+          <Background gap={20} color="var(--border)" />
           <Controls showInteractive={false} position="bottom-right" />
           <Panel position="top-left" className="!m-2 flex flex-wrap items-center gap-2">
             <Button onClick={addAccount} className="h-10 rounded-xl px-3 shadow-sm">
@@ -1066,7 +1066,7 @@ function EdgeDialog({
             />
           </div>
           <label className="flex min-h-11 items-center gap-3 text-sm">
-            <input type="checkbox" checked={!confirmed} onChange={(e) => setConfirmed(!e.target.checked)} className="size-5 accent-[#8a6a2f]" />
+            <input type="checkbox" checked={!confirmed} onChange={(e) => setConfirmed(!e.target.checked)} className="size-5 accent-[var(--accent)]" />
             Por confirmar (se ve con línea discontinua)
           </label>
           <DialogFooter className="gap-2">
