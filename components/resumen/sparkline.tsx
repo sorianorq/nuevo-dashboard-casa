@@ -24,7 +24,7 @@ export function Sparkline({
             cursor={{ fill: "var(--track)", fillOpacity: 0.6 }}
             content={(props) => <SparkTooltip active={props.active} payload={props.payload} />}
           />
-          <Bar dataKey="total" radius={[3, 3, 0, 0]} minPointSize={2}>
+          <Bar dataKey="total" radius={[3, 3, 0, 0]} minPointSize={2} animationDuration={650} animationEasing="ease-out">
             {data.map((d) => (
               <Cell key={d.key} fill="var(--accent)" fillOpacity={d.key === lastKey ? 1 : 0.35} />
             ))}

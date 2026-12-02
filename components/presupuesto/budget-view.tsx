@@ -13,6 +13,7 @@ import { formatAmount, formatPercent } from "@/lib/format";
 import { round2, WARN_RATIO, type BudgetLine } from "@/lib/calc/budget";
 import type { BudgetData } from "@/lib/data/budget";
 import { createConceptInBudget, saveBudgets } from "@/app/(app)/contabilidad/presupuesto/actions";
+import { AnimatedNumber } from "@/components/resumen/animated-number";
 
 type Props = {
   tab: "casa" | "personal";
@@ -229,7 +230,7 @@ function Summary({
       {budgetTotal > 0 ? (
         <>
           <p className="mt-1 text-2xl font-extrabold tabular-nums">
-            {formatAmount(realTotal)}{" "}
+            <AnimatedNumber value={realTotal} kind="amount" />{" "}
             <span className="text-base font-semibold text-muted-foreground">de {formatAmount(budgetTotal)}</span>
           </p>
           {ratio !== null && (
@@ -612,7 +613,7 @@ function Bar({ ratio, warn, className, label }: { ratio: number; warn?: boolean;
       className={cn("overflow-hidden rounded-full bg-track", className)}
     >
       <div
-        className={cn("h-full rounded-full", warn ? "bg-warning" : "bg-brand")}
+        className={cn("fc-grow-x h-full rounded-full", warn ? "bg-warning" : "bg-brand")}
         style={{ width: `${Math.min(100, Math.max(0, ratio * 100))}%` }}
       />
     </div>

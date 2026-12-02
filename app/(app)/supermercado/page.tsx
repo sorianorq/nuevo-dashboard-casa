@@ -12,6 +12,7 @@ import { getDataContext, getSupermarket, listStores } from "@/lib/data";
 import { formatAmount, formatDate, formatSignedPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { compareYm, parseYm, todayIso, ymOf } from "@/lib/months";
+import { AnimatedNumber } from "@/components/resumen/animated-number";
 
 export const metadata: Metadata = { title: "Supermercado" };
 
@@ -54,11 +55,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/supermercad
           label="Gasto del mes"
           icon={ShoppingCart}
           tone="var(--series-expense)"
-          value={formatAmount(s.spent)}
+          value={<AnimatedNumber value={s.spent} kind="amount" />}
           footer={s.isCurrentMonth ? <span className="text-xs text-muted-foreground">Del día 1 a hoy</span> : undefined}
         />
-        <StatCard label="Nº de compras" icon={Receipt} tone="var(--accent)" value={String(data.count)} />
-        <StatCard label="Ticket medio" icon={Calculator} tone="var(--accent)" value={data.averageTicket === null ? "—" : formatAmount(data.averageTicket)} />
+        <StatCard label="Nº de compras" icon={Receipt} tone="var(--accent)" value={<AnimatedNumber value={data.count} kind="integer" />} />
+        <StatCard label="Ticket medio" icon={Calculator} tone="var(--accent)" value={data.averageTicket === null ? "—" : <AnimatedNumber value={data.averageTicket} kind="amount" />} />
         <StatCard
           label="vs mes anterior"
           icon={ArrowUpDown}

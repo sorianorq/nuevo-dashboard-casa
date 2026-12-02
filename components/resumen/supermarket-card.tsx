@@ -13,6 +13,7 @@ import { ymKey } from "@/lib/months";
 import { Delta } from "./delta";
 import { Sparkline } from "./sparkline";
 import { IconBubble } from "./stat-card";
+import { AnimatedNumber } from "./animated-number";
 
 export function SupermarketCard({ data }: { data: SupermarketSummary }) {
   const prevNote = data.isCurrentMonth
@@ -31,7 +32,7 @@ export function SupermarketCard({ data }: { data: SupermarketSummary }) {
         </Link>
       </div>
       <p className="mt-1 text-[22px] leading-tight font-extrabold tracking-tight tabular-nums">
-        {formatAmount(data.spent)}
+        <AnimatedNumber value={data.spent} kind="amount" />
       </p>
       {data.isCurrentMonth && <p className="text-xs text-muted-foreground">Del día 1 a hoy</p>}
 

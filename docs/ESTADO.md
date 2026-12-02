@@ -488,6 +488,17 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     conceptos de gasto, la hucha del Resumen y Apariencia. Con «reducir movimiento» no se
     mueve (comprobado). **Ojo:** el icono animado es un `<div>`: no ponerlo dentro de un `<p>`
     (error de hidratación #418, visto en Ajustes y corregido).
+  - **Cifras y gráficos animados (mismo día).** `AnimatedNumber` (`amount`, `percent`,
+    `integer`): la primera vez cuenta desde 0 al entrar en pantalla (IntersectionObserver);
+    si el valor cambia (otro mes o Balance) pasa del anterior al nuevo, sin volver a 0
+    (comprobado: Casa → Ricardo). Los cambios de estado van en `requestAnimationFrame`
+    (la regla de lint `set-state-in-effect` no deja hacerlo dentro del efecto). Ahora también
+    en Movimientos, Supermercado, Presupuesto y las tarjetas Súper/Amex/Presupuesto del
+    Resumen. `Delta` (▲/▼) aparece al acabar la cuenta (`.fc-fade-up`). Las barras
+    `.fc-grow-x` se deslizan a su nuevo ancho al cambiar de mes (transición de `width`);
+    también la barra del Presupuesto. Gráfico 12 meses: barras 0,7 s y después la línea de
+    ahorro se dibuja (empieza a 0,55 s); minigráficas 0,65 s. Recharts ya respeta
+    «reducir movimiento» (`isAnimationActive` = `auto`); las cifras y el CSS también.
   - Comprobado con la sesión de prueba: 7 pantallas a 390 y 1440 px sin errores ni
     desbordamiento; lint y build correctos.
 - **Hoja anual de Balances a lo ancho (18/11/2026):** la página de Balances usa hasta 1840 px

@@ -34,10 +34,11 @@ import { linkAmex } from "@/lib/amex/link";
 import { OWNER_LABEL } from "@/lib/balance";
 import { bankConfigured } from "@/lib/banking/enable-banking";
 import { MANUAL_ACCOUNT } from "@/lib/labels";
-import { formatAmount, formatMonth, formatMonthTitle } from "@/lib/format";
+import { formatMonth, formatMonthTitle } from "@/lib/format";
 import { ALL_MONTHS, compareYm, parseYm, todayIso, ymKey, ymOf, type YearMonth } from "@/lib/months";
 import { matchesWords, searchWords } from "@/lib/search";
 import { cn } from "@/lib/utils";
+import { AnimatedNumber } from "@/components/resumen/animated-number";
 
 export const metadata: Metadata = { title: "Movimientos" };
 
@@ -269,21 +270,21 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
             icon={ArrowDownToLine}
             tone="var(--series-income)"
             label="Ingresos"
-            value={formatAmount(income)}
+            value={<AnimatedNumber value={income} kind="amount" />}
             note={periodNote}
           />
           <StatCard
             icon={ArrowUpFromLine}
             tone="var(--series-expense)"
             label="Gastos"
-            value={formatAmount(expenses)}
+            value={<AnimatedNumber value={expenses} kind="amount" />}
             note={periodNote}
           />
           <StatCard
             icon={Scale}
             tone="var(--series-savings)"
             label="Saldo"
-            value={formatAmount(income - expenses)}
+            value={<AnimatedNumber value={income - expenses} kind="amount" />}
             valueClassName={income - expenses < 0 ? "text-warning" : undefined}
             note={periodNote}
           />
@@ -291,7 +292,7 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
             icon={missing > 0 ? AlertTriangle : CheckCircle2}
             tone={missing > 0 ? "var(--warning)" : "var(--positive)"}
             label="Sin concepto"
-            value={missing.toLocaleString("es-ES")}
+            value={<AnimatedNumber value={missing} kind="integer" />}
             note={
               missing > 0 ? (
                 <Link href={`/movimientos/revisar${balanceQs}`} className="font-semibold text-brand hover:underline">

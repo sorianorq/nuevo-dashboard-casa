@@ -3,6 +3,7 @@ import { ArrowRight, Target, TrendingUp } from "lucide-react";
 import { IconBubble } from "./stat-card";
 import { formatAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { AnimatedNumber } from "./animated-number";
 
 /**
  * Presupuesto del mes con marca de ritmo: cuánto del presupuesto de gastos se
@@ -62,7 +63,7 @@ export function BudgetPace({
       {budget > 0 && (
         <>
           <p className="mt-1 text-[22px] leading-tight font-extrabold tabular-nums">
-            {formatAmount(spent)} <span className="text-sm font-semibold text-muted-foreground">de {formatAmount(budget)}</span>
+            <AnimatedNumber value={spent} kind="amount" /> <span className="text-sm font-semibold text-muted-foreground">de {formatAmount(budget)}</span>
           </p>
           <div className="relative mt-3 h-3 rounded-full bg-track" role="img" aria-label={`Gastado ${formatAmount(spent)} de ${formatAmount(budget)}`}>
             <div

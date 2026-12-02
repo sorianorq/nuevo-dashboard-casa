@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CreditCard } from "lucide-react";
-import { formatAmount } from "@/lib/format";
 import { IconBubble } from "./stat-card";
+import { AnimatedNumber } from "./animated-number";
 
 /** Amex en 2 columnas: gastado en el mes | pendiente de traspaso (todas las fechas). */
 export function AmexCard({ monthSpent, pending }: { monthSpent: number; pending: number }) {
@@ -19,11 +19,11 @@ export function AmexCard({ monthSpent, pending }: { monthSpent: number; pending:
       <dl className="mt-1 grid grid-cols-2 divide-x">
         <div className="pr-3">
           <dt className="text-xs text-muted-foreground">Gastado en el mes</dt>
-          <dd className="mt-1 text-[18px] font-extrabold tabular-nums">{formatAmount(monthSpent)}</dd>
+          <dd className="mt-1 text-[18px] font-extrabold tabular-nums"><AnimatedNumber value={monthSpent} kind="amount" /></dd>
         </div>
         <div className="pl-3">
           <dt className="text-xs text-muted-foreground">Pendiente de traspaso</dt>
-          <dd className="mt-1 text-[18px] font-extrabold tabular-nums">{formatAmount(pending)}</dd>
+          <dd className="mt-1 text-[18px] font-extrabold tabular-nums"><AnimatedNumber value={pending} kind="amount" /></dd>
         </div>
       </dl>
     </section>

@@ -74,12 +74,12 @@ export function TrendChart({ data, highlight }: { data: TrendPoint[]; highlight?
               cursor={{ fill: "var(--track)", fillOpacity: 0.6 }}
               content={(props) => <TrendTooltip active={props.active} payload={props.payload} />}
             />
-            <Bar dataKey="ingresos" name="Ingresos" fill="var(--series-income)" radius={[4, 4, 0, 0]} maxBarSize={18}>
+            <Bar dataKey="ingresos" name="Ingresos" fill="var(--series-income)" radius={[4, 4, 0, 0]} maxBarSize={18} animationBegin={0} animationDuration={700} animationEasing="ease-out">
               {data.map((d) => (
                 <Cell key={d.key} fillOpacity={dim(d.key)} />
               ))}
             </Bar>
-            <Bar dataKey="gastos" name="Gastos" fill="var(--series-expense)" radius={[4, 4, 0, 0]} maxBarSize={18}>
+            <Bar dataKey="gastos" name="Gastos" fill="var(--series-expense)" radius={[4, 4, 0, 0]} maxBarSize={18} animationBegin={120} animationDuration={700} animationEasing="ease-out">
               {data.map((d) => (
                 <Cell key={d.key} fillOpacity={dim(d.key)} />
               ))}
@@ -90,6 +90,9 @@ export function TrendChart({ data, highlight }: { data: TrendPoint[]; highlight?
               type="linear"
               stroke="var(--series-savings)"
               strokeWidth={2.5}
+              animationBegin={550}
+              animationDuration={800}
+              animationEasing="ease-in-out"
               dot={{ r: 3.5, fill: "var(--series-savings)", stroke: "var(--surface)", strokeWidth: 2 }}
               activeDot={{ r: 5, fill: "var(--series-savings)", stroke: "var(--surface)", strokeWidth: 2 }}
             />

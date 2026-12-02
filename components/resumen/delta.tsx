@@ -29,7 +29,7 @@ export function Delta({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 text-xs font-bold tabular-nums",
+        "fc-fade-up inline-flex items-center gap-1 text-xs font-bold tabular-nums",
         tone === "positive" && "text-positive",
         tone === "warning" && "text-warning",
         tone === "neutral" && "text-muted-foreground",
