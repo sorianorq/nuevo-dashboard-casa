@@ -36,29 +36,32 @@ Pagos
   └─ Pagos (los del usuario)
 ```
 
-- **Ordenador:** menú lateral fijo (≈260 px). Secciones principales con icono, 15 px, negrita. Contabilidad y Pagos con flecha desplegable; abiertas muestran subsecciones sangradas con línea guía vertical; por defecto abierta la sección actual; varias pueden estar abiertas. Sección sin hijos activa = fondo acento y texto blanco. Arriba: logo + botón «+ Añadir gasto». Abajo: usuario + Ajustes.
-- **Móvil:** barra inferior `Resumen · Contabilidad · ➕ · Súper · Pagos`; el ➕ abre el alta rápida de gasto (hoja inferior) desde cualquier pantalla. Subsecciones = pestañas segmentadas arriba.
-- Cambio automático por ancho (breakpoint `lg` para el menú lateral).
+- **Barra superior en todos los anchos** (decisión de Ricardo, 02/12/2026; sustituye al menú lateral y a la barra inferior). Logo a la izquierda; secciones con icono (con nombre desde `lg`, solo icono por debajo); la sección activa con fondo `--accent-soft`; las secciones con subsecciones (Contabilidad) abren un desplegable. A la derecha: asistente, «+ Añadir gasto» (solo ordenador) y avatar del usuario, que lleva a Ajustes.
+- **Móvil:** el «+» de alta rápida de gasto (hoja inferior) es un botón flotante abajo a la derecha, desde cualquier pantalla. Subsecciones = pestañas segmentadas arriba.
 
-## 4. Diseño · estilo A (claro y cálido)
+## 4. Diseño · estilo A, paleta «Grafito y lima» (minimalista; 02/12/2026)
 
 Definir como tokens (CSS variables + tema Tailwind/shadcn), nunca colores sueltos en componentes:
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--bg` | `#F7F5F0` | Fondo app |
-| `--surface` | `#FFFFFF` | Tarjetas, menú, tablas |
-| `--border` | `#E7E2D8` | Bordes |
-| `--text` | `#14171F` | Texto principal, botón primario |
-| `--muted` | `#5B6170` | Texto secundario |
-| `--accent` | `#8A6A2F` | Activo, barras, destacados |
-| `--accent-soft` | `#F6EFE2` | Fondos activos |
-| `--positive` | `#0F766E` | Ingresos, mejoras |
-| `--warning` | `#B4500B` | Excesos, empeoramientos |
-| `--track` | `#EEEAE2` | Fondo de barras de progreso y pestañas |
+| `--bg` | `#F4F4F2` | Fondo app |
+| `--surface` | `#FFFFFF` | Tarjetas, barra superior, tablas |
+| `--border` | `#E8E8E6` | Bordes y separadores |
+| `--text` | `#0B0B0C` | Texto principal, botón primario |
+| `--muted` | `#5E6066` | Texto secundario |
+| `--accent` | `#0B0B0C` | Activo, barras, destacados |
+| `--accent-soft` | `#EFF7DC` | Fondos activos |
+| `--positive` | `#1A7F4B` | Ingresos, mejoras |
+| `--warning` | `#C2410C` | Excesos, empeoramientos |
+| `--track` | `#ECECEA` | Fondo de barras de progreso, pestañas e iconos |
+| `--hl` | `#C7F26B` | Campo de color: cifra principal del Resumen, logo |
+| `--on-hl` | `#0B0B0C` | Texto sobre `--hl` |
+
+Series de gráficos: ingresos `#0B0B0C`, gastos `#8E8E8A`, ahorro `#4E9F1F`. El juego oscuro ya está elegido (comentado en `globals.css`).
 
 - Tipografía **Manrope** (400–800) vía `next/font`. Título de página 28 px (móvil) / 32 px (ordenador); etiqueta de sección encima en mayúsculas 12 px acento; texto 14 px; mínimo 11 px.
-- Tarjetas radio 16 px, borde 1 px; botones ≥ 44 px de alto; pestañas segmentadas sobre `--track`.
+- Tarjetas planas: radio 20 px, sin borde ni sombra (se separan del fondo por color); iconos de sección dentro de una burbuja `--track`; botones ≥ 44 px de alto; pestañas segmentadas sobre `--track`.
 - Ingresos con «+» en `--positive`; gastos con «−». El color nunca es la única señal (▲/▼ o signo).
 - Accesibilidad: contraste ≥ 4,5:1, foco visible, `aria-label` en botones de solo icono.
 - Preparado para modo oscuro (otro juego de tokens), aunque no se implementa ahora.

@@ -3,14 +3,14 @@
 @import "shadcn/tailwind.css";
 
 /*
- * Finanzas Casa · Estilo A (claro y cálido) · especificación, apartado 4.
+ * Finanzas Casa · Estilo A, paleta «Grafito y lima» · especificación, apartado 4.
  *
  * Los colores SOLO se definen aquí. Los componentes usan utilidades de
  * Tailwind que apuntan a estos tokens; nunca valores sueltos.
  *
  * Variables CSS (nombres exactos de la especificación):
  *   --bg --surface --border --text --muted --accent --accent-soft
- *   --positive --warning --track
+ *   --positive --warning --track --hl --on-hl
  *
  * Ojo con dos nombres que en shadcn significan otra cosa:
  *   - shadcn usa `bg-muted` / `bg-accent` como FONDOS suaves (hover, menús).
@@ -25,24 +25,26 @@
 @custom-variant dark (&:is([data-theme="dark"] *));
 
 :root {
-  /* Tokens de la especificación */
-  --bg: #f7f5f0;
+  /* Tokens de la especificación (paleta «Grafito y lima», 02/12/2026) */
+  --bg: #f4f4f2;
   --surface: #ffffff;
-  --border: #e7e2d8;
-  --text: #14171f;
-  --muted: #5b6170;
-  --accent: #8a6a2f;
-  --accent-soft: #f6efe2;
-  --positive: #0f766e;
-  --warning: #b4500b;
-  --track: #eeeae2;
+  --border: #e8e8e6;
+  --text: #0b0b0c;
+  --muted: #5e6066;
+  --accent: #0b0b0c;
+  --accent-soft: #eff7dc;
+  --positive: #1a7f4b;
+  --warning: #c2410c;
+  --track: #ececea;
+  /* Campo de color (lima) y el texto que va encima: cifra principal, logo. */
+  --hl: #c7f26b;
+  --on-hl: #0b0b0c;
 
-  /* Series de los gráficos (validadas con la skill dataviz: luminosidad, croma,
-     daltonismo y contraste sobre blanco). El color sigue al concepto en todo el
-     Resumen: ingresos, gastos, ahorro. */
-  --series-income: #008a7b;
-  --series-expense: #b06a14;
-  --series-savings: #5a55c8;
+  /* Series de los gráficos (contraste ≥ 3:1 sobre --surface). El color sigue
+     al concepto en todo el Resumen: ingresos, gastos, ahorro. */
+  --series-income: #0b0b0c;
+  --series-expense: #8e8e8a;
+  --series-savings: #4e9f1f;
 
   /* Papeles de shadcn → tokens */
   --background: var(--bg);
@@ -79,11 +81,12 @@
   --radius: 0.625rem;
 }
 
-/* Modo oscuro: pendiente (fuera de alcance en la fase 1). Aquí irá el
-   segundo juego de valores de los mismos 10 tokens:
+/* Modo oscuro: pendiente (fuera de alcance). Valores ya elegidos con la paleta:
 [data-theme="dark"] {
-  --bg: …; --surface: …; --border: …; --text: …; --muted: …;
-  --accent: …; --accent-soft: …; --positive: …; --warning: …; --track: …;
+  --bg: #0b0b0c; --surface: #161618; --border: #26262a; --text: #f2f2f0;
+  --muted: #a0a2a8; --accent: #c7f26b; --accent-soft: #23291a; --positive: #6fd08c;
+  --warning: #ff8a5b; --track: #222225; --hl: #c7f26b; --on-hl: #0b0b0c;
+  --series-income: #f2f2f0; --series-expense: #6b6b70; --series-savings: #c7f26b;
 }
 */
 
@@ -115,6 +118,8 @@
   --color-track: var(--track);
   --color-brand: var(--accent);
   --color-brand-soft: var(--accent-soft);
+  --color-hl: var(--hl);
+  --color-on-hl: var(--on-hl);
   --color-positive: var(--positive);
   --color-warning: var(--warning);
   --color-series-income: var(--series-income);
@@ -143,8 +148,8 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  /* Tarjetas: 16 px (especificación) */
-  --radius-card: 16px;
+  /* Tarjetas: 20 px (especificación) */
+  --radius-card: 20px;
 }
 
 @layer base {
@@ -192,17 +197,12 @@
     color: var(--accent);
   }
   /*
-   * Tarjeta flotante: sin borde marcado, con un filo casi invisible y una
-   * sombra suave en capas (con desplazamiento hacia abajo, como luz real).
+   * Tarjeta: plana, sin borde ni sombra; se separa del fondo solo por el
+   * color de --surface sobre --bg (estilo minimalista, 02/12/2026).
    */
   .fc-float {
     background: var(--surface);
     border-radius: var(--radius-card);
-    box-shadow:
-      0 0 0 1px rgb(20 23 31 / 0.045),
-      0 1px 2px rgb(20 23 31 / 0.04),
-      0 4px 8px -4px rgb(20 23 31 / 0.06),
-      0 18px 36px -18px rgb(20 23 31 / 0.16);
   }
   /* Barra de scroll siempre visible (macOS la oculta si no se define). */
   .scrollbar-visible {
@@ -223,26 +223,6 @@
   }
   .scrollbar-visible::-webkit-scrollbar-corner {
     background: var(--track);
-  }
-}
-
-/*
- * Menú lateral oculto (ordenador): ver SidebarToggle y el script de
- * app/layout.tsx. Fuera de @layer para que mande sobre las utilidades
- * (lg:flex, lg:pl-[260px]).
- */
-.sidebar-open-button {
-  display: none;
-}
-@media (min-width: 64rem) {
-  html[data-sidebar="closed"] .app-sidebar {
-    display: none;
-  }
-  html[data-sidebar="closed"] .sidebar-offset {
-    padding-left: 3.5rem;
-  }
-  html[data-sidebar="closed"] .sidebar-open-button {
-    display: grid;
   }
 }
 

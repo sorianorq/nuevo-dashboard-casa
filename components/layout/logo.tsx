@@ -5,7 +5,7 @@ export function Logo({ className, compact = false }: { className?: string; compa
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <span
         aria-hidden
-        className="grid size-9 place-items-center rounded-xl bg-brand text-[15px] font-extrabold text-primary-foreground"
+        className="grid size-9 place-items-center rounded-xl bg-hl text-[14px] font-extrabold text-on-hl"
       >
         FC
       </span>
