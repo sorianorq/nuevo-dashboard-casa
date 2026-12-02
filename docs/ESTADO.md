@@ -777,8 +777,11 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     ENVIADO A SU BANCO») ya está en el banco y las devoluciones salen en el log para apuntarlas
     a mano (la app no tiene importes negativos en `amex_expenses`).
   - **Empieza el 01/12/2026** (`START`): hasta noviembre se apuntaban a mano, a veces juntos o
-    redondeados (p. ej. 2 × 8 € como 16 €), y saldrían repetidos. Noviembre: 31 cargos sin pareja
-    exacta, pendiente de que Ricardo diga cuáles añadir.
+    redondeados (p. ej. 2 × 8 € como 16 €), y saldrían repetidos. Noviembre: de 31 cargos sin
+    pareja exacta, Ricardo aprobó añadir 19 (995,71 €), guardados el 02/12/2026 como los
+    automáticos (`sz:<uuid>`). Los otros 12 ya estaban apuntados a mano con otro importe o juntos
+    (Supercor, Casa Barre, Tu Tienda Salud, Amazon, Aesop) o son dudosos (Amazon 22/11, Uber
+    28–29/11) y no se añadieron.
   - Usuario dueño de las filas: `SUMANZA_USER_EMAIL` o, si falta, `GMAIL_IMAP_USER`. Misma
     excepción sin sesión (clave de servicio) que los recibos, autorizada por Ricardo.
   - Visto al comparar: en noviembre hay 7 compras del Súper con Amex apuntadas **dos veces** en
