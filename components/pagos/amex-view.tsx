@@ -68,7 +68,7 @@ export function AmexView({ data, rows, live, monthLabel, monthNav, ...shared }: 
         <div className="contents lg:flex lg:flex-col lg:gap-5">
           <Kpis data={data} monthLabel={monthLabel} />
           <CycleCard cycle={data.cycle} />
-          <TransfersCard spent={data.byPayer} transfers={data.transfers} monthLabel={monthLabel} />
+          <TransfersCard cycle={data.cycle} transfers={data.transfers} />
         </div>
 
         {/* Registro de Sumanza: tabla central, a todo el ancho. */}
@@ -700,22 +700,15 @@ function CycleCard({ cycle }: { cycle: Props["data"]["cycle"] }) {
 }
 
 /**
- * Gastado con la Amex en el mes frente a lo que cada uno ha traspasado a la
- * cuenta de Casa ese mes (sin las transferencias periódicas). Petición de
- * Ricardo, 02/12/2026.
+ * Gastado con la Amex en el periodo (del 27 al 26) frente a lo que cada uno ha
+ * traspasado a la cuenta de Casa en ese mismo periodo (sin las transferencias
+ * periódicas). Petición de Ricardo, 02/12/2026.
  */
-function TransfersCard({
-  spent,
-  transfers,
-  monthLabel,
-}: {
-  spent: Props["data"]["byPayer"];
-  transfers: Props["data"]["transfers"];
-  monthLabel: string;
-}) {
+function TransfersCard({ cycle, transfers }: { cycle: Props["data"]["cycle"]; transfers: Props["data"]["transfers"] }) {
+  const short = (iso: string) => formatDate(iso).slice(0, 5);
   const people = [
-    ["Ricardo", spent.ricardo, transfers.ricardo],
-    ["Andrea", spent.andrea, transfers.andrea],
+    ["Ricardo", cycle.ricardo.total, transfers.ricardo],
+    ["Andrea", cycle.andrea.total, transfers.andrea],
   ] as const;
   const total = people.reduce((s, [, g, t]) => ({ g: s.g + g, t: s.t + t }), { g: 0, t: 0 });
   const diffClass = (d: number) => (Math.abs(d) < 0.005 ? "text-muted-foreground" : d < 0 ? "text-warning" : "text-positive");
@@ -727,7 +720,9 @@ function TransfersCard({
           <SectionIcon icon={ArrowLeftRight} />
           Gastado y traspasado a Casa
         </h2>
-        <p className="text-xs text-muted-foreground">{monthLabel} · sin transferencias periódicas</p>
+        <p className="text-xs text-muted-foreground">
+          {short(cycle.from)} – {short(cycle.to)} · sin transferencias periódicas
+        </p>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[20rem] text-sm">

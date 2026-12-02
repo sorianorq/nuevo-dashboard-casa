@@ -143,7 +143,8 @@ export type AmexData = {
   refs: Record<string, ConceptRef>;
   history: { description: string; conceptId: string; date: string }[];
   /**
-   * Traspasos de Ricardo y Andrea a la cuenta de Casa en el mes (movimientos de
+   * Traspasos de Ricardo y Andrea a la cuenta de Casa en el periodo de la Amex
+   * (del 27 al 26, como `cycle`; movimientos de
    * Casa con concepto «Traspaso Ricardo» / «Traspaso Andrea»; las
    * transferencias periódicas llevan otro concepto y no entran).
    */
@@ -153,7 +154,7 @@ export type AmexData = {
 /** Conceptos de Casa que son traspasos de cada persona (decisión de Ricardo, 02/12/2026). */
 const TRANSFER_CONCEPTS: Record<Person, string> = { ricardo: "Traspaso Ricardo", andrea: "Traspaso Andrea" };
 
-async function casaTransfers(ctx: DataContext, ym: YearMonth): Promise<Record<Person, number>> {
+async function casaTransfers(ctx: DataContext, period: { from: string; to: string }): Promise<Record<Person, number>> {
   assertOwner(ctx, "casa");
   const supabase = await createClient();
   const { data: concepts, error } = await supabase
@@ -176,8 +177,8 @@ async function casaTransfers(ctx: DataContext, ym: YearMonth): Promise<Record<Pe
       .eq("owner", "casa")
       .eq("flow", "normal")
       .in("concept_id", [...personOf.keys()])
-      .gte("transaction_date", monthStart(ym))
-      .lte("transaction_date", monthEnd(ym))
+      .gte("transaction_date", period.from)
+      .lte("transaction_date", period.to)
       .order("id")
       .range(a, b),
   );
@@ -219,7 +220,7 @@ export async function getAmex(ym: YearMonth): Promise<AmexData> {
     ),
     listPagosConcepts(ctx),
     suggestionHistory(),
-    casaTransfers(ctx, ym),
+    casaTransfers(ctx, period),
   ]);
 
   const byDate = (a: Payment, b: Payment) => b.date.localeCompare(a.date) || a.description.localeCompare(b.description, "es");

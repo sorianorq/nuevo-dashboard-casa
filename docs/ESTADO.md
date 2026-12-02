@@ -812,8 +812,8 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   - **Nuevo gasto** ya no ocupa un bloque: botón flotante «+ Amex» abajo a la derecha (en
     ordenador, encima del de Asistente) que abre el formulario en una ventana.
   - **Gastado y traspasado a Casa (02/12/2026, petición de Ricardo):** tarjeta en la pestaña
-    Amex, debajo del cuadre. Por persona y por **mes natural**: gastado con la Amex (lista de la
-    app, «Lo paga») frente a lo traspasado a la cuenta de Casa (movimientos de Casa, `flow =
+    Amex, debajo del cuadre. Por persona y por **periodo de la Amex (del 27 al 26)**, decisión de
+    Ricardo: gastado con la Amex (lista de la app, «Lo paga», igual que el cuadre) frente a lo traspasado a la cuenta de Casa (movimientos de Casa, `flow =
     'normal'`, con concepto **«Traspaso Ricardo» / «Traspaso Andrea»**; las «Transferencia
     periódica …» llevan otro concepto y quedan fuera). Diferencia = traspasado − gastado.
     Depende de los nombres de esos dos conceptos (`TRANSFER_CONCEPTS` en `lib/data/pagos.ts`)
