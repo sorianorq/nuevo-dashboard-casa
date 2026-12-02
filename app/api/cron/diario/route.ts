@@ -1,0 +1,79 @@
+import { importEmailReceipts } from "@/lib/supermarket/email-import";
+import { mailConfigured } from "@/lib/mail/receipts";
+import { importAmexFromSumanza } from "@/lib/amex/import";
+import { sumanzaConfigured } from "@/lib/amex/sumanza";
+
+/**
+ * Tarea diaria de Vercel (vercel.json), a las 21:00 de Madrid:
+ *  1. recibos nuevos del correo → compras de Supermercado (lib/supermarket/email-import.ts);
+ *  2. cargos nuevos de la Amex en Sumanza → lista de la Amex (lib/amex/import.ts).
+ * Va primero el correo: así una compra del Súper pagada con Amex ya tiene su
+ * gasto Amex y el cargo de Sumanza se reconoce como repetido.
+ *
+ * Sin sesión (autorizado por Ricardo, 02/12/2026): pública en el proxy, pero
+ * solo responde a Vercel, que manda `Authorization: Bearer <CRON_SECRET>`.
+ * Vercel programa en UTC y Madrid cambia de hora: hay dos avisos (19:00 y
+ * 20:00 UTC) y solo trabaja el que cae a las 21 en Madrid. `?ahora=1` lo
+ * fuerza; `?solo=recibos|amex` hace solo una parte.
+ */
+export const maxDuration = 300;
+
+/** Días hacia atrás: margen por si algún día falla o algo llega tarde. */
+const DAYS = 30;
+
+const madridHour = () =>
+  Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", hour12: false }).format(new Date()));
+
+async function receipts() {
+  if (!mailConfigured()) {
+    console.error("Recibos del correo (automático): falta GMAIL_IMAP_USER o GMAIL_IMAP_APP_PASSWORD.");
+    return { ok: false, error: "correo sin configurar" };
+  }
+  try {
+    const r = await importEmailReceipts(DAYS);
+    console.log(
+      `Recibos del correo (automático): ${r.found} encontrados, ${r.added.length} añadidos, ${r.already} ya estaban, ${r.failed.length} con problemas.`,
+    );
+    for (const f of r.failed) console.error(`Recibo del ${f.emailDate ?? "?"} no añadido: ${f.problem}`);
+    return { ok: true, found: r.found, added: r.added.length, already: r.already, failed: r.failed.length };
+  } catch (e) {
+    console.error("Recibos del correo (automático):", e);
+    return { ok: false, error: "no se pudo importar" };
+  }
+}
+
+async function amex() {
+  if (!sumanzaConfigured()) {
+    console.error("Amex desde Sumanza (automático): falta SUMANZA_API_KEY.");
+    return { ok: false, error: "Sumanza sin configurar" };
+  }
+  try {
+    const r = await importAmexFromSumanza(DAYS);
+    console.log(
+      `Amex desde Sumanza (automático): ${r.found} movimientos, ${r.added} añadidos, ${r.already} ya estaban, ${r.refunds.length} devoluciones sin añadir.`,
+    );
+    for (const f of r.refunds) console.warn(`Devolución de la Amex sin añadir (apúntala a mano): ${f.date} ${f.amount} €`);
+    for (const s of r.skipped) console.warn(`Movimiento de la Amex sin añadir: ${s}`);
+    return { ok: true, found: r.found, added: r.added, already: r.already, refunds: r.refunds.length };
+  } catch (e) {
+    console.error("Amex desde Sumanza (automático):", e);
+    return { ok: false, error: "no se pudo importar" };
+  }
+}
+
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+    return Response.json({ ok: false }, { status: 401 });
+  }
+  const params = new URL(request.url).searchParams;
+  if (params.get("ahora") !== "1" && madridHour() !== 21) {
+    return Response.json({ ok: true, skipped: "no son las 21 en Madrid" });
+  }
+  const only = params.get("solo");
+  const out: Record<string, unknown> = {};
+  if (only !== "amex") out.recibos = await receipts();
+  if (only !== "recibos") out.amex = await amex();
+  const ok = Object.values(out).every((r) => (r as { ok: boolean }).ok);
+  return Response.json({ ok, ...out }, { status: ok ? 200 : 500 });
+}

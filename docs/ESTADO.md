@@ -1,6 +1,6 @@
 # Estado del proyecto · traspaso entre sesiones
 
-Última actualización: 01/12/2026 (asistente con IA y archivos adjuntos).
+Última actualización: 02/12/2026 (Amex desde Sumanza).
 
 Este documento resume lo hecho, lo pendiente y las decisiones tomadas, para que
 cualquier sesión nueva pueda continuar sin el historial del chat. Léelo después
@@ -753,7 +753,7 @@ y el rol admin. La importación sí está probada contra la base de datos real (
 - **Recibos del correo automáticos (02/12/2026, petición de Ricardo):** se quita el botón (y la
   ruta `/api/supermercado/correo`); ahora una **tarea diaria de Vercel** (`vercel.json`, avisos a
   las 19:00 y 20:00 UTC; solo trabaja el que cae a las **21 en Madrid**) llama a
-  `/api/cron/recibos`, que busca los recibos de los **últimos 30 días**, los lee con Claude y
+  `/api/cron/recibos` (hoy `/api/cron/diario`, ver Amex desde Sumanza), que busca los recibos de los **últimos 30 días**, los lee con Claude y
   **guarda directamente** los que no estén (misma fecha ±1 día y total; decisión de Ricardo). No se
   guarda un recibo que no se lea bien o cuyas líneas no sumen el total (queda en el log de Vercel).
   Se guardan a nombre del usuario cuyo correo es `GMAIL_IMAP_USER`, forma de pago la leída (por
@@ -762,6 +762,29 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   `SUPABASE_SERVICE_ROLE_KEY` (`lib/supabase/admin.ts`, solo para esto; datos en
   `lib/data/email-receipts.ts`). `CRON_SECRET` puesto en Vercel por Ricardo (02/12/2026).
   **Pendiente:** comprobar la primera ejecución (02/12/2026, 21:00).
+- **Amex desde Sumanza (02/12/2026, petición de Ricardo):** Sumanza (Wealth Reader, S.L.; antes
+  ALL WR) agrega las dos Platinum (titular Andrea y Ricardo). API de solo lectura
+  `https://app.sumanza.com/api/v1/wealth/ext` (`GET /movements?kind=cards&from=…`, clave `wrk_…`
+  con permiso `wealth:read` en `SUMANZA_API_KEY`; documentación en
+  https://app.sumanza.com/es/docs/api/). Historial disponible desde el 05/09/2026.
+  - La tarea diaria pasa a `/api/cron/diario` (mismos avisos de `vercel.json`): primero los
+    recibos del correo y después la Amex (`lib/amex/import.ts`, cliente `lib/amex/sumanza.ts`,
+    datos `lib/data/amex-import.ts`). `?ahora=1` fuerza, `?solo=recibos|amex` hace una parte.
+  - Decisiones de Ricardo: automático cada día; **solo añade lo que falta** (mismo `import_hash`
+    `sz:<uuid>` o un gasto Amex con el mismo importe a ±3 días, incluidas las compras del Súper
+    con Amex); nunca cambia ni borra nada; **sin concepto**, `pending = true`, `paid_by` = titular
+    de la tarjeta, `wallet = 'amex'`. Los abonos no se guardan: el recibo mensual («RECIBO
+    ENVIADO A SU BANCO») ya está en el banco y las devoluciones salen en el log para apuntarlas
+    a mano (la app no tiene importes negativos en `amex_expenses`).
+  - **Empieza el 01/12/2026** (`START`): hasta noviembre se apuntaban a mano, a veces juntos o
+    redondeados (p. ej. 2 × 8 € como 16 €), y saldrían repetidos. Noviembre: 31 cargos sin pareja
+    exacta, pendiente de que Ricardo diga cuáles añadir.
+  - Usuario dueño de las filas: `SUMANZA_USER_EMAIL` o, si falta, `GMAIL_IMAP_USER`. Misma
+    excepción sin sesión (clave de servicio) que los recibos, autorizada por Ricardo.
+  - Visto al comparar: en noviembre hay 7 compras del Súper con Amex apuntadas **dos veces** en
+    la lista de la Amex (la de la compra y otra a mano): Aldi, Costco y Cobardes y Gallinas.
+    Pendiente de que Ricardo borre las de mano.
+  - **Pendiente:** `SUMANZA_API_KEY` en Vercel (Ricardo).
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
   movimientos, **no se borran**: pasan a otra cuenta del mismo Balance o, por defecto, a la

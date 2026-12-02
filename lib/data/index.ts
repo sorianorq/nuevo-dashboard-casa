@@ -84,6 +84,14 @@ export {
 } from "./supermarket-edit";
 export { receiptsOwnerId, purchasesBetweenForImport, addImportedPurchase, type ExistingPurchase } from "./email-receipts";
 export {
+  userIdByEmail,
+  amexExpensesBetween,
+  amexHashesPresent,
+  addAmexExpenses,
+  type ExistingAmex,
+  type NewAmexExpense,
+} from "./amex-import";
+export {
   getAmex,
   getQuickAddData,
   listManualPayments,

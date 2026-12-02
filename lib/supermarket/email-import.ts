@@ -8,7 +8,7 @@ import { addDaysIso } from "./receipt-match";
 
 /**
  * Importación automática de los recibos del correo (cada día a las 21:00,
- * app/api/cron/recibos): busca los recibos de los últimos días, los lee con
+ * app/api/cron/diario): busca los recibos de los últimos días, los lee con
  * Claude y guarda como compra los que aún no están (misma fecha ±1 día y
  * mismo total). Un recibo que no se lee bien, o cuyas líneas no suman el
  * total, no se guarda.
