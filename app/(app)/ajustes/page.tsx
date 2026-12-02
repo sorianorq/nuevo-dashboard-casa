@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { LogOut } from "lucide-react";
+import { Eye, LogOut, Mail, ShieldCheck, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { Button } from "@/components/ui/button";
+import { SectionIcon } from "@/components/resumen/stat-card";
 import { getSession } from "@/lib/data";
 import { ROLE_LABEL, allowedOwners, OWNER_LABEL } from "@/lib/balance";
 import { signOut } from "../actions";
@@ -26,14 +27,15 @@ async function Account() {
   return (
     <div className="max-w-lg fc-float">
       <dl className="divide-y">
-        <Row label="Usuario" value={session.email} />
-        <Row label="Rol" value={ROLE_LABEL[session.role]} />
+        <Row icon={Mail} label="Usuario" value={session.email} />
+        <Row icon={ShieldCheck} label="Rol" value={ROLE_LABEL[session.role]} />
         <Row
+          icon={Eye}
           label="Balances visibles"
           value={allowedOwners(session.role).map((o) => OWNER_LABEL[o]).join(" · ")}
         />
       </dl>
-      <form action={signOut} className="border-t p-5">
+      <form action={signOut} className="border-t px-5 py-4">
         <Button type="submit" variant="outline" className="w-full sm:w-auto">
           <LogOut aria-hidden />
           Cerrar sesión
@@ -43,10 +45,13 @@ async function Account() {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 px-5 py-4">
-      <dt className="text-muted-foreground">{label}</dt>
+    <div className="flex items-center justify-between gap-4 px-5 py-3.5">
+      <dt className="flex items-center gap-3 text-muted-foreground">
+        <SectionIcon icon={icon} />
+        {label}
+      </dt>
       <dd className="truncate font-semibold">{value}</dd>
     </div>
   );

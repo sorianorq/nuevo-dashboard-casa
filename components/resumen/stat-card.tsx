@@ -2,8 +2,21 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Tarjeta de cifra: etiqueta con su icono (en el color de la serie), valor
- * grande, minigráfica, línea de variación y nota pequeña (acumulado).
+ * Grupo de cifras en una sola tarjeta (estilo del Resumen): celdas separadas
+ * por una línea fina. 2 columnas en móvil y 4 desde `lg`.
+ */
+export function StatGroup({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-card bg-border lg:grid-cols-4", className)}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Cifra: icono en burbuja (en el color de la serie) con su etiqueta, valor
+ * grande, minigráfica opcional, línea de variación y nota pequeña. Va dentro
+ * de un StatGroup.
  */
 export function StatCard({
   label,
@@ -12,7 +25,7 @@ export function StatCard({
   footer,
   note,
   spark,
-  icon: Icon,
+  icon,
   tone,
 }: {
   label: string;
@@ -28,29 +41,28 @@ export function StatCard({
   tone?: string;
 }) {
   return (
-    <section className={"fc-float flex min-w-0 flex-col gap-1.5 p-4 lg:p-5"}>
-      <h2 className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
-        {Icon && <Icon aria-hidden className="size-4 shrink-0" strokeWidth={2.2} style={{ color: tone }} />}
-        {label}
+    <section className="flex min-w-0 flex-col gap-1 bg-surface p-4 lg:px-5 lg:py-4">
+      <h2 className="flex items-center gap-2.5 text-[13px] font-semibold text-muted-foreground">
+        {icon && <IconBubble icon={icon} tone={tone} />}
+        <span className="min-w-0 truncate">{label}</span>
       </h2>
-      <p
-        className={cn(
-          "truncate text-[20px] leading-tight font-extrabold tracking-tight tabular-nums lg:text-[24px]",
-          valueClassName,
-        )}
-      >
+      <p className={cn("mt-1 truncate text-[20px] leading-tight font-extrabold tracking-tight tabular-nums lg:text-[22px]", valueClassName)}>
         {value}
       </p>
       {spark && <div className="pt-1">{spark}</div>}
       {footer && <div className="min-h-4">{footer}</div>}
-      {note && <p className="mt-0.5 border-t pt-1.5 text-[11px] leading-snug text-muted-foreground tabular-nums lg:truncate">{note}</p>}
+      {note && <p className="text-xs leading-snug text-muted-foreground tabular-nums lg:truncate">{note}</p>}
     </section>
   );
 }
 
-/** Icono de cabecera de sección, en su color (sin recuadro). */
+/** Icono de cabecera de sección, en burbuja pequeña (--track), como en el Resumen. */
 export function SectionIcon({ icon: Icon, tone }: { icon: LucideIcon; tone?: string }) {
-  return <Icon aria-hidden className="size-4 shrink-0" strokeWidth={2.2} style={{ color: tone ?? "var(--accent)" }} />;
+  return (
+    <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-track text-foreground">
+      <Icon className="size-4" strokeWidth={2.2} style={tone && tone !== "var(--accent)" ? { color: tone } : undefined} />
+    </span>
+  );
 }
 
 /** Icono dentro de una burbuja suave (--track): cabeceras y cifras del Resumen. */

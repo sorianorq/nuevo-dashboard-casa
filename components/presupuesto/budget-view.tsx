@@ -663,8 +663,9 @@ function BudgetTable({
 
   return (
     <section aria-labelledby={`budget-${kind}`} className="overflow-hidden fc-float">
-      <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-1 lg:px-5">
-        <h2 id={`budget-${kind}`} className="text-base font-bold">
+      <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-1 lg:px-5">
+        <h2 id={`budget-${kind}`} className="flex items-center gap-2.5 text-base font-bold">
+          <SectionIcon icon={kind === "gastos" ? Wallet : PiggyBank} />
           {title}
         </h2>
         {canAdd && (

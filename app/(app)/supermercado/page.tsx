@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { MonthSelect } from "@/components/resumen/month-select";
-import { StatCard } from "@/components/resumen/stat-card";
+import { StatCard, StatGroup } from "@/components/resumen/stat-card";
 import { CategoryList, Evolution, StoreList } from "@/components/supermercado/breakdowns";
 import { PurchaseHistory } from "@/components/supermercado/purchase-history";
 import { NewPurchaseButton, PurchaseEditor, MobileQuickActions } from "@/components/supermercado/purchase-editor";
@@ -49,7 +49,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/supermercad
         <NewPurchaseButton />
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:mb-5 lg:grid-cols-4 lg:gap-4">
+      <StatGroup className="mb-4 lg:mb-5">
         <StatCard
           label="Gasto del mes"
           icon={ShoppingCart}
@@ -79,7 +79,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/supermercad
             </span>
           }
         />
-      </div>
+      </StatGroup>
 
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
         <CategoryList categories={data.categories} isCurrentMonth={s.isCurrentMonth} />

@@ -14,7 +14,7 @@ import { MovementsList } from "@/components/movimientos/movements-list";
 import { Pagination } from "@/components/movimientos/pagination";
 import { AmexView } from "@/components/pagos/amex-view";
 import { MonthSelect } from "@/components/resumen/month-select";
-import { SectionIcon, StatCard } from "@/components/resumen/stat-card";
+import { SectionIcon, StatCard, StatGroup } from "@/components/resumen/stat-card";
 import { buttonVariants } from "@/components/ui/button";
 import {
   countWithoutConcept,
@@ -264,7 +264,7 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
         </div>
 
         {/* Cifras del periodo, como las tarjetas de Resumen. */}
-        <div className="mb-4 grid grid-cols-2 gap-3 lg:mb-6 lg:grid-cols-4 lg:gap-4">
+        <StatGroup className="mb-4 lg:mb-6">
           <StatCard
             icon={ArrowDownToLine}
             tone="var(--series-income)"
@@ -302,7 +302,7 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
               )
             }
           />
-        </div>
+        </StatGroup>
 
         <section className="fc-float mb-4 p-4 lg:mb-6 lg:p-5" aria-labelledby="mov-title">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

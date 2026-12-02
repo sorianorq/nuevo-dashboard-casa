@@ -12,7 +12,7 @@ export function CategoryList({ categories, isCurrentMonth }: { categories: Categ
   const max = Math.max(1, ...categories.map((c) => Math.max(c.amount, c.reference ?? 0)));
   return (
     <section className="fc-float p-4 lg:p-5" aria-labelledby="cat-title">
-      <div className="mb-3 flex items-baseline justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h2 id="cat-title" className="flex items-center gap-2 text-base font-bold">
           <SectionIcon icon={ShoppingBasket} tone="var(--series-expense)" />
           Por categoría
