@@ -806,7 +806,9 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     todo el ancho debajo de los datos clave y enseña cada campo del listado de Sumanza tal cual
     (fecha, descripción, importe con signo, moneda, tarjeta, titular, entidad, categoría, título,
     nota, saldo, revisión, conciliación, adjuntos; «—» si viene vacío) y al final «En la app».
-    En el móvil sigue la lista por días.
+    En el móvil sigue la lista por días. Los gastos «solo en la app» (p. ej. los de diciembre
+    mientras Sumanza aún no trae cargos del mes) muestran su fecha, descripción, importe (en
+    negativo, como Sumanza) y moneda en vez de «—».
   - **Nuevo gasto** ya no ocupa un bloque: botón flotante «+ Amex» abajo a la derecha (en
     ordenador, encima del de Asistente) que abre el formulario en una ventana.
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde

@@ -265,6 +265,10 @@ const SUMANZA_COLUMNS: {
 /** Importe con signo y céntimos, como viene en el registro (cargo negativo). */
 const RAW = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" });
 
+/** Celdas de un gasto que solo está en la app (sin registro en Sumanza). */
+const appCell = (key: string, p: Payment): string | null =>
+  key === "bookingDate" ? p.date : key === "description" ? p.description : key === "amount" ? RAW.format(-p.amount) : key === "currency" ? "EUR" : null;
+
 const MISSING = "__missing";
 const CREDIT = "__credit";
 
@@ -474,7 +478,8 @@ function ExpenseList({
                   return (
                     <tr key={rowKey(r)} onClick={clickable ? () => open(r) : undefined} className={cn("align-top", clickable && "cursor-pointer hover:bg-accent")}>
                       {SUMANZA_COLUMNS.map((c) => {
-                        const value = rec ? c.get(rec, last4) : c.key === "bookingDate" ? r.kind === "app" ? r.payment.date : null : c.key === "description" && r.kind === "app" ? r.payment.description : null;
+                        // Gasto que solo está en la app: sus datos (importe con el signo de Sumanza: cargo en negativo).
+                        const value = rec ? c.get(rec, last4) : r.kind === "app" ? appCell(c.key, r.payment) : null;
                         return (
                           <td
                             key={c.key}
