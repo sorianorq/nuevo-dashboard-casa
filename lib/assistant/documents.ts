@@ -84,12 +84,15 @@ const MIME: Record<FileFormat, string> = {
 export const fileNameOf = (s: Pick<FileSpec, "nombre" | "formato">) =>
   `${s.nombre.replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "archivo"}.${s.formato}`;
 
-const BRAND = "8A6A2F";
-const HEAD_FILL = "F3EEE4";
+// Colores de la paleta «Grafito y lima» (tokens de globals.css): tinta, lima suave
+// para la cabecera de las tablas y lima para la marca bajo el título del PDF.
+const BRAND = "0B0B0C";
+const HEAD_FILL = "EFF7DC";
+const LIME = "C7F26B";
 
-/** Número de una celda de tabla (Word/PDF) en formato español. */
+/** Número de una celda de tabla (Word/PDF) en formato español, con punto de miles siempre (es-ES no lo pone en 4 cifras). */
 const cellText = (v: string | number | null) =>
-  v === null ? "" : typeof v === "number" ? v.toLocaleString("es-ES", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }) : v;
+  v === null ? "" : typeof v === "number" ? v.toLocaleString("es-ES", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2, useGrouping: "always" }) : v;
 
 /** «texto con **negrita**» → trozos. */
 const runsOf = (text: string) =>
@@ -141,7 +144,7 @@ function docxParagraph(text: string, opts: { heading?: (typeof HeadingLevel)[key
 
 function docxTable(rows: (string | number | null)[][]) {
   const cols = widthOf(rows);
-  const border = { style: BorderStyle.SINGLE, size: 4, color: "D9D2C3" };
+  const border = { style: BorderStyle.SINGLE, size: 4, color: "E8E8E6" };
   // A4 menos márgenes (en twips); columnas iguales para que Word, Pages y LibreOffice la pinten igual.
   const full = 9026;
   return new Table({
@@ -192,7 +195,7 @@ async function buildDocx(s: FileSpec): Promise<Uint8Array> {
       default: { document: { run: { font: "Calibri", size: 22 } } },
       paragraphStyles: [
         { id: "Title", name: "Title", basedOn: "Normal", next: "Normal", run: { size: 40, bold: true, color: BRAND }, paragraph: { spacing: { after: 240 } } },
-        { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", run: { size: 30, bold: true, color: "1F1B16" }, paragraph: { spacing: { before: 240, after: 120 } } },
+        { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", run: { size: 30, bold: true, color: "0B0B0C" }, paragraph: { spacing: { before: 240, after: 120 } } },
         { id: "Heading2", name: "Heading 2", basedOn: "Normal", next: "Normal", run: { size: 25, bold: true, color: BRAND }, paragraph: { spacing: { before: 200, after: 100 } } },
       ],
     },
@@ -247,7 +250,7 @@ function pdfTable(rows: (string | number | null)[][]): PdfNode {
     layout: {
       hLineWidth: () => 0.5,
       vLineWidth: () => 0,
-      hLineColor: () => "#D9D2C3",
+      hLineColor: () => "#E8E8E6",
       paddingTop: () => 3,
       paddingBottom: () => 3,
     },
@@ -256,7 +259,10 @@ function pdfTable(rows: (string | number | null)[][]): PdfNode {
 
 async function buildPdf(s: FileSpec): Promise<Uint8Array> {
   const content: PdfNode[] = [];
-  if (s.titulo) content.push({ text: s.titulo, style: "title" });
+  if (s.titulo) {
+    content.push({ text: s.titulo, style: "title" });
+    content.push({ canvas: [{ type: "rect", x: 0, y: 0, w: 36, h: 4, r: 2, color: `#${LIME}` }], margin: [0, 0, 0, 14] });
+  }
   for (const b of s.bloques ?? []) {
     if (b.tipo === "titulo") content.push({ text: pdfText(b.texto!), style: "h1" });
     else if (b.tipo === "subtitulo") content.push({ text: pdfText(b.texto!), style: "h2" });
@@ -268,13 +274,13 @@ async function buildPdf(s: FileSpec): Promise<Uint8Array> {
     info: { title: s.titulo ?? s.nombre, creator: "Finanzas Casa" },
     pageSize: "A4",
     pageMargins: [48, 48, 48, 56],
-    defaultStyle: { font: "Roboto", fontSize: 10, lineHeight: 1.25, color: "#1F1B16" },
+    defaultStyle: { font: "Roboto", fontSize: 10, lineHeight: 1.25, color: "#0B0B0C" },
     styles: {
-      title: { fontSize: 20, bold: true, color: `#${BRAND}`, margin: [0, 0, 0, 12] },
+      title: { fontSize: 20, bold: true, color: `#${BRAND}`, margin: [0, 0, 0, 8] },
       h1: { fontSize: 14, bold: true, margin: [0, 12, 0, 6] },
       h2: { fontSize: 12, bold: true, color: `#${BRAND}`, margin: [0, 10, 0, 4] },
     },
-    footer: (page: number, pages: number) => ({ text: `${page} / ${pages}`, alignment: "center", fontSize: 8, color: "#8C857A", margin: [0, 16, 0, 0] }),
+    footer: (page: number, pages: number) => ({ text: `${page} / ${pages}`, alignment: "center", fontSize: 8, color: "#5E6066", margin: [0, 16, 0, 0] }),
     content,
   } as never);
   return new Uint8Array(await doc.getBuffer());
