@@ -750,8 +750,8 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   defecto tarjeta). **Excepción autorizada por Ricardo:** la ruta no tiene sesión (pública en el
   proxy, solo responde con `Authorization: Bearer CRON_SECRET`) y escribe con
   `SUPABASE_SERVICE_ROLE_KEY` (`lib/supabase/admin.ts`, solo para esto; datos en
-  `lib/data/email-receipts.ts`). **Pendiente de Ricardo:** añadir `CRON_SECRET` en Vercel
-  (Production) y volver a desplegar; sin él la tarea no hace nada.
+  `lib/data/email-receipts.ts`). `CRON_SECRET` puesto en Vercel por Ricardo (02/12/2026).
+  **Pendiente:** comprobar la primera ejecución (02/12/2026, 21:00).
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
   movimientos, **no se borran**: pasan a otra cuenta del mismo Balance o, por defecto, a la
