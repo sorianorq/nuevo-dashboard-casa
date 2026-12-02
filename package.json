@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@animateicons/react": "^0.13.0",
     "@anthropic-ai/sdk": "^1.11.0",
     "@base-ui/react": "^1.9.0",
     "@supabase/ssr": "^0.12.7",

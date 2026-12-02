@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUp, Check, Download, FileSpreadsheet, FileText, History, ImageIcon, Loader2, Paperclip, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { AnimatedIcon } from "@/components/ui/animated-icon";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -95,7 +96,9 @@ export function AssistantHeaderButton() {
       aria-label="Asistente"
       className="grid size-11 place-items-center rounded-xl text-brand hover:bg-accent"
     >
-      <Sparkles className="size-5" aria-hidden />
+      <AnimatedIcon name={Sparkles.displayName} className="size-5">
+        <Sparkles className="size-5" aria-hidden />
+      </AnimatedIcon>
     </button>
   );
 }

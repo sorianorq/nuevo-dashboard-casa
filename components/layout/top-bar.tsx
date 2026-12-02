@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { ChevronDown, Plus } from "lucide-react";
+import { AnimatedIcon } from "@/components/ui/animated-icon";
 import { AssistantHeaderButton } from "@/components/asistente/assistant";
 import { cn } from "@/lib/utils";
 import { NAV, isActive, type NavSection } from "@/lib/nav";
@@ -57,7 +58,9 @@ export function TopBar({ user }: { user: React.ReactNode }) {
             onClick={quickAdd.open}
             className="hidden h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition-transform active:scale-95 lg:flex"
           >
-            <Plus className="size-4" aria-hidden />
+            <AnimatedIcon name={Plus.displayName} className="size-4">
+              <Plus className="size-4" aria-hidden />
+            </AnimatedIcon>
             Añadir gasto
           </button>
           <Link
@@ -143,7 +146,9 @@ export function AddFab() {
       aria-label="Añadir gasto"
       className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg ring-4 ring-background transition-transform active:scale-95 lg:hidden"
     >
-      <Plus className="size-6" aria-hidden />
+      <AnimatedIcon name={Plus.displayName} className="size-6">
+        <Plus className="size-6" aria-hidden />
+      </AnimatedIcon>
     </button>
   );
 }

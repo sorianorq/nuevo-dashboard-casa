@@ -1,6 +1,7 @@
 import { PiggyBank } from "lucide-react";
 import { formatAmount, formatPercent, formatPoints } from "@/lib/format";
 import { AnimatedNumber } from "./animated-number";
+import { AnimatedIcon } from "@/components/ui/animated-icon";
 
 /**
  * Cifra principal del Resumen: el ahorro del mes (ingresos − gastos) sobre el
@@ -41,7 +42,9 @@ export function SavingsHero({
     >
       <div className="min-w-0">
         <h2 id="hero-title" className="flex items-center gap-2 text-[13px] font-bold">
-          <PiggyBank className="size-[18px]" strokeWidth={2.2} aria-hidden />
+          <AnimatedIcon name={PiggyBank.displayName} className="size-[18px]">
+            <PiggyBank className="size-[18px]" strokeWidth={2.2} aria-hidden />
+          </AnimatedIcon>
           Ahorro de {monthName}
         </h2>
         <p className="mt-2 truncate text-[40px] leading-none font-extrabold tracking-[-0.03em] tabular-nums lg:text-[56px]">

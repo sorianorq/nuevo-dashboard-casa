@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AnimatedIcon } from "@/components/ui/animated-icon";
 import { THEME_KEY, type ThemePref } from "@/lib/theme";
 
 const OPTIONS: { value: ThemePref; label: string; icon: typeof Sun }[] = [
@@ -59,7 +60,9 @@ export function ThemePicker() {
               active ? "bg-surface font-bold text-foreground shadow-sm" : "font-semibold text-muted-foreground hover:text-foreground",
             )}
           >
-            <Icon className="size-4 shrink-0" aria-hidden />
+            <AnimatedIcon name={Icon.displayName} className="size-4">
+              <Icon className="size-4 shrink-0" aria-hidden />
+            </AnimatedIcon>
             {label}
           </button>
         );
@@ -81,8 +84,12 @@ export function ThemeToggle() {
       title="Modo claro / oscuro"
       className="grid size-11 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
     >
-      <Moon className="size-5 dark:hidden" aria-hidden />
-      <Sun className="hidden size-5 dark:block" aria-hidden />
+      <AnimatedIcon name={Moon.displayName} className="size-5 dark:hidden">
+        <Moon className="size-5 dark:hidden" aria-hidden />
+      </AnimatedIcon>
+      <AnimatedIcon name={Sun.displayName} className="hidden size-5 dark:inline-flex">
+        <Sun className="hidden size-5 dark:block" aria-hidden />
+      </AnimatedIcon>
       <span className="sr-only dark:hidden">Activar modo oscuro</span>
       <span className="sr-only hidden dark:inline">Activar modo claro</span>
     </button>

@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AnimatedIcon } from "@/components/ui/animated-icon";
 
 /**
  * Grupo de cifras en una sola tarjeta (estilo del Resumen): celdas separadas
@@ -60,7 +61,9 @@ export function StatCard({
 export function SectionIcon({ icon: Icon, tone }: { icon: LucideIcon; tone?: string }) {
   return (
     <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-track text-foreground">
-      <Icon className="size-4" strokeWidth={2.2} style={tone && tone !== "var(--accent)" ? { color: tone } : undefined} />
+      <AnimatedIcon name={Icon.displayName} className="size-4" style={tone && tone !== "var(--accent)" ? { color: tone } : undefined}>
+        <Icon className="size-4" strokeWidth={2.2} style={tone && tone !== "var(--accent)" ? { color: tone } : undefined} />
+      </AnimatedIcon>
     </span>
   );
 }
@@ -69,7 +72,9 @@ export function SectionIcon({ icon: Icon, tone }: { icon: LucideIcon; tone?: str
 export function IconBubble({ icon: Icon, tone, className }: { icon: LucideIcon; tone?: string; className?: string }) {
   return (
     <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-xl bg-track text-foreground", className)}>
-      <Icon className="size-[18px]" strokeWidth={2.2} style={tone ? { color: tone } : undefined} />
+      <AnimatedIcon name={Icon.displayName} className="size-[18px]" style={tone ? { color: tone } : undefined}>
+        <Icon className="size-[18px]" strokeWidth={2.2} style={tone ? { color: tone } : undefined} />
+      </AnimatedIcon>
     </span>
   );
 }

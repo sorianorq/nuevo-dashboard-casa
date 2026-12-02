@@ -37,10 +37,10 @@ async function Account() {
         />
       </dl>
       <div className="border-t px-5 py-4">
-        <p className="mb-3 flex items-center gap-3 text-muted-foreground">
+        <div className="mb-3 flex items-center gap-3 text-muted-foreground">
           <SectionIcon icon={Palette} />
           Apariencia
-        </p>
+        </div>
         <ThemePicker />
       </div>
       <form action={signOut} className="border-t px-5 py-4">

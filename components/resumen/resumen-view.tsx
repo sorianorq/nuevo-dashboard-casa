@@ -220,7 +220,7 @@ function Kpi({
   footer: React.ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-3.5 py-3.5 sm:px-5 sm:py-3 lg:px-6">
+    <div data-anim-scope className="flex min-w-0 items-center gap-3.5 py-3.5 sm:px-5 sm:py-3 lg:px-6">
       <IconBubble icon={icon} tone={tone} className="size-11 rounded-2xl" />
       <div className="min-w-0">
         <h3 className="text-[13px] font-semibold text-muted-foreground">

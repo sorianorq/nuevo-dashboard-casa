@@ -2,6 +2,7 @@ import type { ConceptSpendRow } from "@/lib/data";
 import { formatAmount, formatPercent, formatSignedAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { conceptIcon } from "./concept-icon";
+import { AnimatedIcon } from "@/components/ui/animated-icon";
 
 /**
  * Gasto por concepto: barras horizontales (color de la serie Gastos).
@@ -27,7 +28,9 @@ export function ConceptSpend({ rows, total }: { rows: ConceptSpendRow[]; total: 
                 aria-hidden
                 className="grid size-9 shrink-0 place-items-center rounded-xl bg-track text-foreground"
               >
-                <Icon className="size-4" strokeWidth={2.2} />
+                <AnimatedIcon name={Icon.displayName} className="size-4">
+                  <Icon className="size-4" strokeWidth={2.2} />
+                </AnimatedIcon>
               </span>
               <p className="min-w-0 flex-1 truncate font-semibold">
                 {r.name}

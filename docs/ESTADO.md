@@ -477,6 +477,17 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     en claro, sol en oscuro; alterna y guarda Claro u Oscuro (para volver a seguir al sistema,
     Ajustes › Apariencia › Sistema). El icono se elige con la variante `dark:` (sin leer nada
     en el servidor). Cabe en la barra del móvil a 390 px.
+  - **Iconos animados (AnimateIcons, `@animateicons/react` 0.13.0):** `components/ui/animated-icon.tsx`
+    elige la versión animada por el `displayName` del icono de lucide (cada icono importado
+    de su propio fichero, nunca del índice, que cargaría los 999) y, si no la hay (`Bus`,
+    `Scale`), deja el estático. Alias: `TriangleExclamationPoint` → triangle-alert y
+    `RotateCcwClock` → history (nombres actuales de lucide-react para TriangleAlert y
+    History). Se anima al pasar el ratón, enfocar o tocar el enlace, botón, fila o tarjeta
+    que lo contiene (`[data-anim-scope]`, `a`, `button`, `li`, `section`). Puesto en el menú,
+    los botones de la barra, las burbujas (`IconBubble`, `SectionIcon`, `StatCard`), los
+    conceptos de gasto, la hucha del Resumen y Apariencia. Con «reducir movimiento» no se
+    mueve (comprobado). **Ojo:** el icono animado es un `<div>`: no ponerlo dentro de un `<p>`
+    (error de hidratación #418, visto en Ajustes y corregido).
   - Comprobado con la sesión de prueba: 7 pantallas a 390 y 1440 px sin errores ni
     desbordamiento; lint y build correctos.
 - **Hoja anual de Balances a lo ancho (18/11/2026):** la página de Balances usa hasta 1840 px

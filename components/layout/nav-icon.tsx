@@ -5,6 +5,7 @@ import {
   ShoppingBasket,
   type LucideProps,
 } from "lucide-react";
+import { AnimatedIcon } from "@/components/ui/animated-icon";
 import type { NavIconName } from "@/lib/nav";
 
 const ICONS = {
@@ -14,7 +15,12 @@ const ICONS = {
   movimientos: ArrowLeftRight,
 } satisfies Record<NavIconName, unknown>;
 
-export function NavIcon({ name, ...props }: { name: NavIconName } & LucideProps) {
+/** Icono de una sección del menú, animado al pasar por encima del enlace. */
+export function NavIcon({ name, className, ...props }: { name: NavIconName } & LucideProps) {
   const Icon = ICONS[name];
-  return <Icon aria-hidden {...props} />;
+  return (
+    <AnimatedIcon name={Icon.displayName} className={className}>
+      <Icon aria-hidden className={className} {...props} />
+    </AnimatedIcon>
+  );
 }
