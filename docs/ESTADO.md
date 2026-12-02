@@ -803,7 +803,7 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     («During prerendering, `connection()` rejects…»). Ahora llama a `unstable_rethrow` primero.
     En `next dev` no se ve: probar con `npm run build && npx next start`.
   - **Tabla central del registro (02/12/2026, petición de Ricardo):** en ordenador, la lista ocupa
-    todo el ancho debajo de los datos clave. Columnas (Ricardo, 02/12/2026): **Fecha,
+    todo el ancho debajo de los datos clave. Columnas (Ricardo, 02/12/2026): **Fecha (dd/mm/aaaa),
     Descripción, Importe (con signo, como Sumanza) y Titular (solo el nombre: Ricardo, Andrea; en los gastos solo en la app, quién paga)**; el resto de campos de Sumanza se
     quitó (casi todos venían vacíos). Lo de la app (quién paga, concepto, SIN APUNTAR,
     PENDIENTE…) va en pequeño debajo de la descripción. En el móvil sigue la lista por días. Los gastos «solo en la app» (p. ej. los de diciembre

@@ -238,6 +238,9 @@ function PendingCard({
   );
 }
 
+/** «2026-11-30» → «30/11/2026». */
+const dmy = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
+
 /** Solo el nombre de pila del titular: «RICARDO …» → «Ricardo». */
 const firstName = (name: string | null) => {
   const first = name?.trim().split(/\s+/)[0]?.toLowerCase();
@@ -255,7 +258,7 @@ const SUMANZA_COLUMNS: {
   mono?: boolean;
   get: (r: SumanzaRecord) => string | null;
 }[] = [
-  { key: "bookingDate", label: "Fecha", mono: true, get: (r) => r.bookingDate },
+  { key: "bookingDate", label: "Fecha", mono: true, get: (r) => dmy(r.bookingDate) },
   { key: "description", label: "Descripción", get: (r) => r.description },
   { key: "amount", label: "Importe", right: true, mono: true, get: (r) => (r.amount ? RAW.format(Number(r.amount)) : null) },
   { key: "holder", label: "Titular", get: (r) => firstName(r.holderName) },
@@ -266,7 +269,7 @@ const RAW = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFr
 
 /** Celdas de un gasto que solo está en la app (sin registro en Sumanza). */
 const appCell = (key: string, p: Payment): string | null =>
-  key === "bookingDate" ? p.date : key === "description" ? p.description : key === "amount" ? RAW.format(-p.amount) : key === "holder" ? (p.paidBy ? PAID_BY_LABEL[p.paidBy] : null) : null;
+  key === "bookingDate" ? dmy(p.date) : key === "description" ? p.description : key === "amount" ? RAW.format(-p.amount) : key === "holder" ? (p.paidBy ? PAID_BY_LABEL[p.paidBy] : null) : null;
 
 const MISSING = "__missing";
 const CREDIT = "__credit";
