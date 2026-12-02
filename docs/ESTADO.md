@@ -473,6 +473,10 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     `themeColor` del navegador según el sistema. Comprobado con el sistema en oscuro: las
     11 pantallas a 390 y 1440 px sin errores ni desbordamiento; selector probado (cambia,
     se recuerda al recargar, «Sistema» sigue al sistema).
+  - **Botón de modo oscuro en la barra superior** (`ThemeToggle` en `theme-picker.tsx`): luna
+    en claro, sol en oscuro; alterna y guarda Claro u Oscuro (para volver a seguir al sistema,
+    Ajustes › Apariencia › Sistema). El icono se elige con la variante `dark:` (sin leer nada
+    en el servidor). Cabe en la barra del móvil a 390 px.
   - Comprobado con la sesión de prueba: 7 pantallas a 390 y 1440 px sin errores ni
     desbordamiento; lint y build correctos.
 - **Hoja anual de Balances a lo ancho (18/11/2026):** la página de Balances usa hasta 1840 px

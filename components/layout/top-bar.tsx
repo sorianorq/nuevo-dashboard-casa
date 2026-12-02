@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { NAV, isActive, type NavSection } from "@/lib/nav";
 import { Logo } from "./logo";
 import { NavIcon } from "./nav-icon";
+import { ThemeToggle } from "./theme-picker";
 import { useQuickAdd } from "./quick-add";
 
 const LINK =
@@ -35,7 +36,7 @@ export function TopBar({ user }: { user: React.ReactNode }) {
         </Link>
 
         <nav aria-label="Principal" className="min-w-0 flex-1 lg:flex lg:justify-center">
-          <ul className="flex items-center gap-0.5 lg:gap-1">
+          <ul className="flex items-center lg:gap-1">
             {NAV.map((section) => (
               <li key={section.id}>
                 {section.children ? (
@@ -48,7 +49,8 @@ export function TopBar({ user }: { user: React.ReactNode }) {
           </ul>
         </nav>
 
-        <div className="flex shrink-0 items-center gap-1 lg:gap-2">
+        <div className="flex shrink-0 items-center gap-0.5 lg:gap-2">
+          <ThemeToggle />
           <AssistantHeaderButton />
           <button
             type="button"

@@ -36,7 +36,7 @@ Pagos
   └─ Pagos (los del usuario)
 ```
 
-- **Barra superior en todos los anchos** (decisión de Ricardo, 02/12/2026; sustituye al menú lateral y a la barra inferior). Logo a la izquierda; secciones con icono (con nombre desde `lg`, solo icono por debajo); la sección activa con fondo `--accent-soft`; las secciones con subsecciones (Contabilidad) abren un desplegable. A la derecha: asistente, «+ Añadir gasto» (solo ordenador) y avatar del usuario, que lleva a Ajustes.
+- **Barra superior en todos los anchos** (decisión de Ricardo, 02/12/2026; sustituye al menú lateral y a la barra inferior). Logo a la izquierda; secciones con icono (con nombre desde `lg`, solo icono por debajo); la sección activa con fondo `--accent-soft`; las secciones con subsecciones (Contabilidad) abren un desplegable. A la derecha: botón de modo claro/oscuro (luna/sol), asistente, «+ Añadir gasto» (solo ordenador) y avatar del usuario, que lleva a Ajustes.
 - **Móvil:** el «+» de alta rápida de gasto (hoja inferior) es un botón flotante abajo a la derecha, desde cualquier pantalla. Subsecciones = pestañas segmentadas arriba.
 
 ## 4. Diseño · estilo A, paleta «Grafito y lima» (minimalista; 02/12/2026)

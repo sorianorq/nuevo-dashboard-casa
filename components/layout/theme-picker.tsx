@@ -22,7 +22,7 @@ function read(): ThemePref {
   }
 }
 
-function write(pref: ThemePref) {
+export function setThemePref(pref: ThemePref) {
   try {
     if (pref === "system") localStorage.removeItem(THEME_KEY);
     else localStorage.setItem(THEME_KEY, pref);
@@ -53,7 +53,7 @@ export function ThemePicker() {
             type="button"
             role="radio"
             aria-checked={active}
-            onClick={() => write(value)}
+            onClick={() => setThemePref(value)}
             className={cn(
               "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-sm transition-colors",
               active ? "bg-surface font-bold text-foreground shadow-sm" : "font-semibold text-muted-foreground hover:text-foreground",
@@ -65,5 +65,26 @@ export function ThemePicker() {
         );
       })}
     </div>
+  );
+}
+
+/**
+ * Botón de la barra superior: cambia entre claro y oscuro (guarda la elección,
+ * como en Ajustes). El icono sale del tema aplicado en <html> con la variante
+ * `dark:`, así coincide desde el primer pintado sin leer nada en el servidor.
+ */
+export function ThemeToggle() {
+  return (
+    <button
+      type="button"
+      onClick={() => setThemePref(document.documentElement.dataset.theme === "dark" ? "light" : "dark")}
+      title="Modo claro / oscuro"
+      className="grid size-11 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+    >
+      <Moon className="size-5 dark:hidden" aria-hidden />
+      <Sun className="hidden size-5 dark:block" aria-hidden />
+      <span className="sr-only dark:hidden">Activar modo oscuro</span>
+      <span className="sr-only hidden dark:inline">Activar modo claro</span>
+    </button>
   );
 }
