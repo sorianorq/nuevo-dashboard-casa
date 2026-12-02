@@ -818,6 +818,9 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     periódica …» llevan otro concepto y quedan fuera). Diseño (rehecho a petición de Ricardo):
     un bloque por persona con barras de gastado y traspasado a la misma escala y una etiqueta
     «▲ … de más» / «▼ … por traspasar» / «✓ Cuadrado»; abajo, «Entre los dos».
+  - **Disposición de la pestaña Amex en ordenador (02/12/2026, Ricardo):** dos columnas iguales;
+    arriba «Gastado en el mes» | «Gastado y traspasado a Casa»; debajo «Pendiente de traspaso» |
+    «Cuadre del periodo»; y la tabla de Sumanza a todo el ancho. En el móvil, el mismo orden.
     Depende de los nombres de esos dos conceptos (`TRANSFER_CONCEPTS` en `lib/data/pagos.ts`)
     y de que los traspasos del extracto tengan el concepto puesto. Comprobado con noviembre.
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde

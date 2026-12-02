@@ -53,23 +53,22 @@ export function AmexView({ data, rows, live, monthLabel, monthNav, ...shared }: 
     <>
       {monthNav && <div className="mb-5 lg:mb-6">{monthNav}</div>}
 
-      {/* Móvil: datos clave, pendientes, lista. Ordenador: pendientes a la izquierda. */}
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-5">
-        <div className="contents lg:flex lg:flex-col lg:gap-5">
-          <PendingCard
-            pending={data.pending}
-            total={data.pendingTotal}
-            describe={describe}
-            balance={balance}
-            onOpen={(p) => setEditing({ payment: p, key: Date.now() })}
-          />
-        </div>
-
-        <div className="contents lg:flex lg:flex-col lg:gap-5">
-          <Kpis data={data} monthLabel={monthLabel} />
-          <CycleCard cycle={data.cycle} />
-          <TransfersCard cycle={data.cycle} transfers={data.transfers} />
-        </div>
+      {/*
+        Ordenador, dos columnas (Ricardo, 02/12/2026): gastado en el mes | gastado y
+        traspasado a Casa; debajo, pendientes | cuadre; y la lista a todo el ancho.
+        Móvil: el mismo orden, una tarjeta debajo de otra.
+      */}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-5">
+        <Kpis data={data} monthLabel={monthLabel} />
+        <TransfersCard cycle={data.cycle} transfers={data.transfers} />
+        <PendingCard
+          pending={data.pending}
+          total={data.pendingTotal}
+          describe={describe}
+          balance={balance}
+          onOpen={(p) => setEditing({ payment: p, key: Date.now() })}
+        />
+        <CycleCard cycle={data.cycle} />
 
         {/* Registro de Sumanza: tabla central, a todo el ancho. */}
         <div className="order-3 lg:order-none lg:col-span-2">
@@ -111,7 +110,7 @@ export function AmexView({ data, rows, live, monthLabel, monthNav, ...shared }: 
 function Kpis({ data, monthLabel }: { data: Props["data"]; monthLabel: string }) {
   const owners: Owner[] = ["casa", "ricardo", "andrea"];
   return (
-    <section aria-label={`Datos clave de ${monthLabel}`} className="order-1 fc-float p-4 lg:order-none lg:p-5">
+    <section aria-label={`Datos clave de ${monthLabel}`} className="order-1 fc-float p-4 lg:order-none lg:flex lg:flex-col lg:justify-between lg:p-5">
       <div className="grid grid-cols-2 gap-3">
         <div className="min-w-0">
           <h2 className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
