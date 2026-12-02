@@ -462,6 +462,17 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   - **PDF y Word del asistente** (`lib/assistant/documents.ts`): títulos en tinta, cabecera
     de tablas en lima suave, líneas y pie en los grises de la paleta y, en el PDF, una barra
     lima bajo el título. Las cifras de las tablas llevan siempre punto de miles («1.150»).
+  - **Modo oscuro activado (mismo día, petición de Ricardo).** Tokens oscuros en
+    `[data-theme="dark"]` de `globals.css`. `THEME_SCRIPT` (`lib/theme.ts`, en el `<head>` de
+    `app/layout.tsx`) pone `data-theme` antes de pintar: por defecto según el sistema (y
+    cambia en vivo si cambia el sistema); en Ajustes › Apariencia (`theme-picker.tsx`) se
+    elige Sistema / Claro / Oscuro, guardado en `localStorage` `fc-theme` (por navegador, no
+    en la base de datos). No se usa `next-themes` (inyecta un `<script>` en un componente,
+    que React 19 avisa por consola). Flujo de dinero: lienzo de React Flow con variables
+    `--xy-*` enlazadas a los tokens y chips de Ricardo/Andrea con variante oscura.
+    `themeColor` del navegador según el sistema. Comprobado con el sistema en oscuro: las
+    11 pantallas a 390 y 1440 px sin errores ni desbordamiento; selector probado (cambia,
+    se recuerda al recargar, «Sistema» sigue al sistema).
   - Comprobado con la sesión de prueba: 7 pantallas a 390 y 1440 px sin errores ni
     desbordamiento; lint y build correctos.
 - **Hoja anual de Balances a lo ancho (18/11/2026):** la página de Balances usa hasta 1840 px

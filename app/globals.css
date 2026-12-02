@@ -18,8 +18,7 @@
  *   - El dorado (--accent) se usa con `bg-brand`, `text-brand`, `border-brand`.
  *   - El gris de texto (--muted) se usa con `text-muted-foreground`.
  *
- * Modo oscuro: preparado (otro juego de tokens en [data-theme="dark"]),
- * no implementado todavía.
+ * Modo oscuro: otro juego de los mismos tokens en [data-theme="dark"].
  */
 
 @custom-variant dark (&:is([data-theme="dark"] *));
@@ -81,14 +80,45 @@
   --radius: 0.625rem;
 }
 
-/* Modo oscuro: pendiente (fuera de alcance). Valores ya elegidos con la paleta:
-[data-theme="dark"] {
-  --bg: #0b0b0c; --surface: #161618; --border: #26262a; --text: #f2f2f0;
-  --muted: #a0a2a8; --accent: #c7f26b; --accent-soft: #23291a; --positive: #6fd08c;
-  --warning: #ff8a5b; --track: #222225; --hl: #c7f26b; --on-hl: #0b0b0c;
-  --series-income: #f2f2f0; --series-expense: #6b6b70; --series-savings: #c7f26b;
+/*
+ * Modo oscuro (activado el 02/12/2026): el mismo juego de tokens con otros
+ * valores. Lo aplica el script de app/layout.tsx poniendo data-theme en <html>
+ * (según el sistema o lo elegido en Ajustes).
+ */
+:root {
+  color-scheme: light;
 }
-*/
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0b0c;
+  --surface: #161618;
+  --border: #26262a;
+  --text: #f2f2f0;
+  --muted: #a0a2a8;
+  --accent: #c7f26b;
+  --accent-soft: #23291a;
+  --positive: #6fd08c;
+  --warning: #ff8a5b;
+  --track: #222225;
+  --hl: #c7f26b;
+  --on-hl: #0b0b0c;
+  --series-income: #f2f2f0;
+  --series-expense: #6b6b70;
+  --series-savings: #c7f26b;
+}
+
+/* Lienzo de Flujo de dinero (React Flow) con los tokens, en claro y oscuro. */
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-label-background-color: var(--surface);
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-background-color-hover: var(--track);
+  --xy-controls-button-color: var(--text);
+  --xy-controls-button-color-hover: var(--text);
+  --xy-controls-button-border-color: var(--border);
+  --xy-controls-box-shadow: 0 0 0 1px var(--border);
+  --xy-minimap-background-color: var(--surface);
+}
 
 @theme inline {
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;

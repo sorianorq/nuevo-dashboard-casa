@@ -57,10 +57,10 @@ type MoneyEdge = Edge<MoneyData, "money">;
 
 const KIND_STYLE: Record<FlowKind, { bar: string; chip: string }> = {
   casa: { bar: "bg-hl", chip: "bg-brand-soft text-foreground" },
-  ricardo: { bar: "bg-sky-600", chip: "bg-sky-50 text-sky-800" },
-  andrea: { bar: "bg-fuchsia-600", chip: "bg-fuchsia-50 text-fuchsia-800" },
-  tarjeta: { bar: "bg-amber-500", chip: "bg-amber-50 text-amber-800" },
-  externo: { bar: "bg-slate-500", chip: "bg-slate-100 text-slate-700" },
+  ricardo: { bar: "bg-sky-600", chip: "bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-200" },
+  andrea: { bar: "bg-fuchsia-600", chip: "bg-fuchsia-50 text-fuchsia-800 dark:bg-fuchsia-950 dark:text-fuchsia-200" },
+  tarjeta: { bar: "bg-amber-500", chip: "bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200" },
+  externo: { bar: "bg-slate-500", chip: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200" },
 };
 
 const toInput = (v: number | null) =>
@@ -125,14 +125,14 @@ function toDoc(nodes: AccountNode[], edges: MoneyEdge[]): FlowDoc {
 
 // --- Nodo (cuenta) y flecha -------------------------------------------------
 
-const HANDLE_CLASS = "!size-4 !border-2 !border-white !bg-foreground opacity-60 transition-opacity group-hover:opacity-100";
+const HANDLE_CLASS = "!size-4 !border-2 !border-surface !bg-foreground opacity-60 transition-opacity group-hover:opacity-100";
 
 function AccountNodeView({ data, selected }: NodeProps<AccountNode>) {
   const style = KIND_STYLE[data.kind];
   return (
     <div
       className={cn(
-        "group relative w-[200px] overflow-hidden rounded-xl border bg-white text-left shadow-sm",
+        "group relative w-[200px] overflow-hidden rounded-xl border bg-surface text-left shadow-sm",
         selected && "ring-2 ring-brand",
       )}
     >
@@ -284,7 +284,7 @@ function MoneyEdgeView({ id, sourceX, sourceY, targetX, targetY, sourcePosition,
       {shown.length === 0 && (
         <EdgeLabelRenderer>
           <div
-            className="nodrag nopan pointer-events-auto absolute rounded-full border bg-white p-1 shadow-sm"
+            className="nodrag nopan pointer-events-auto absolute rounded-full border bg-surface p-1 shadow-sm"
             style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
           >
             <BendGrip edgeId={id} />
@@ -295,7 +295,7 @@ function MoneyEdgeView({ id, sourceX, sourceY, targetX, targetY, sourcePosition,
         <EdgeLabelRenderer>
           <div
             className={cn(
-              "nodrag nopan pointer-events-auto absolute max-w-[200px] rounded-lg border bg-white/95 py-0.5 shadow-sm",
+              "nodrag nopan pointer-events-auto absolute max-w-[200px] rounded-lg border bg-surface/95 py-0.5 shadow-sm",
               selected && "border-brand",
               !confirmed && "border-dashed",
             )}
@@ -639,7 +639,7 @@ function Editor({ initial }: { initial: FlowData }) {
             <Button onClick={addAccount} className="h-10 rounded-xl px-3 shadow-sm">
               <Plus aria-hidden /> Cuenta
             </Button>
-            <Button variant="outline" onClick={() => fitView({ padding: 0.15, duration: 300 })} className="h-10 rounded-xl bg-white px-3 shadow-sm">
+            <Button variant="outline" onClick={() => fitView({ padding: 0.15, duration: 300 })} className="h-10 rounded-xl bg-surface px-3 shadow-sm">
               <Maximize aria-hidden /> Ver todo
             </Button>
           </Panel>
@@ -722,7 +722,7 @@ function SaveBadge({ state }: { state: SaveState }) {
   };
   const s = map[state];
   return (
-    <span role="status" className={cn("flex items-center gap-1 rounded-full border bg-white px-3 py-1.5 text-xs font-bold shadow-sm", s.className)}>
+    <span role="status" className={cn("flex items-center gap-1 rounded-full border bg-surface px-3 py-1.5 text-xs font-bold shadow-sm", s.className)}>
       {s.icon}
       {s.text}
     </span>

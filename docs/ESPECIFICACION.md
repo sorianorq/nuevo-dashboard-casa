@@ -58,13 +58,13 @@ Definir como tokens (CSS variables + tema Tailwind/shadcn), nunca colores suelto
 | `--hl` | `#C7F26B` | Campo de color: cifra principal del Resumen, logo |
 | `--on-hl` | `#0B0B0C` | Texto sobre `--hl` |
 
-Series de gráficos: ingresos `#0B0B0C`, gastos `#8E8E8A`, ahorro `#4E9F1F`. El juego oscuro ya está elegido (comentado en `globals.css`).
+Series de gráficos: ingresos `#0B0B0C`, gastos `#8E8E8A`, ahorro `#4E9F1F`.
 
 - Tipografía **Manrope** (400–800) vía `next/font`. Título de página 28 px (móvil) / 32 px (ordenador); etiqueta de sección encima en mayúsculas 12 px acento; texto 14 px; mínimo 11 px.
 - Tarjetas planas: radio 20 px, sin borde ni sombra (se separan del fondo por color); iconos de sección dentro de una burbuja `--track`; botones ≥ 44 px de alto; pestañas segmentadas sobre `--track`.
 - Ingresos con «+» en `--positive`; gastos con «−». El color nunca es la única señal (▲/▼ o signo).
 - Accesibilidad: contraste ≥ 4,5:1, foco visible, `aria-label` en botones de solo icono.
-- Preparado para modo oscuro (otro juego de tokens), aunque no se implementa ahora.
+- **Modo oscuro** (activado el 02/12/2026): los mismos tokens con otros valores en `[data-theme="dark"]` — `--bg #0B0B0C`, `--surface #161618`, `--border #26262A`, `--text #F2F2F0`, `--muted #A0A2A8`, `--accent #C7F26B`, `--accent-soft #23291A`, `--positive #6FD08C`, `--warning #FF8A5B`, `--track #222225`, `--hl #C7F26B`, `--on-hl #0B0B0C`; series: ingresos `#F2F2F0`, gastos `#6B6B70`, ahorro `#C7F26B`. Por defecto sigue al sistema; en Ajustes › Apariencia se elige Sistema, Claro u Oscuro (se guarda en el navegador).
 
 ## 5. Base de datos (existente, ya preparada con los scripts 01 y 03)
 
@@ -125,4 +125,4 @@ Pestañas Casa / usuario. Buscador y filtros (mes, cuenta, concepto, tipo). Avis
 Balances (hoja anual Real/Presupuesto/Desvío), Presupuesto, Supermercado, American Express y Pagos personales: en la fase 1 solo existen sus rutas con una pantalla «Próximamente» dentro del layout, para validar navegación y permisos.
 
 ## 8. Fuera de alcance por ahora
-Alertas (email/WhatsApp), lectura de tickets por foto, análisis avanzado de extractos, modo oscuro.
+Alertas (email/WhatsApp), lectura de tickets por foto, análisis avanzado de extractos.

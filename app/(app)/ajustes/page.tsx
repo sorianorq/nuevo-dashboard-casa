@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Eye, LogOut, Mail, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Eye, LogOut, Mail, Palette, ShieldCheck, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
+import { ThemePicker } from "@/components/layout/theme-picker";
 import { Button } from "@/components/ui/button";
 import { SectionIcon } from "@/components/resumen/stat-card";
 import { getSession } from "@/lib/data";
@@ -35,6 +36,13 @@ async function Account() {
           value={allowedOwners(session.role).map((o) => OWNER_LABEL[o]).join(" · ")}
         />
       </dl>
+      <div className="border-t px-5 py-4">
+        <p className="mb-3 flex items-center gap-3 text-muted-foreground">
+          <SectionIcon icon={Palette} />
+          Apariencia
+        </p>
+        <ThemePicker />
+      </div>
       <form action={signOut} className="border-t px-5 py-4">
         <Button type="submit" variant="outline" className="w-full sm:w-auto">
           <LogOut aria-hidden />
