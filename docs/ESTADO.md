@@ -738,8 +738,20 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   del correo»). Sin cambios de esquema. Probado en local con un recibo inventado reenviado (fecha,
   tarjeta, categorías y total bien), la ventana con un recibo y un error, el editor relleno, guardar
   sin foto, el aviso de «sin configurar» y la marca «Ya está». La compra de prueba se borró
-  el 02/12/2026. Contraseña de aplicación puesta en Vercel y búsqueda real comprobada (02/12/2026).
-  Botón «Buscar desde <año pasado>» (desde el 1 de enero del año anterior; tope 800 días y 60 correos).
+  el 02/12/2026. Contraseña de aplicación puesta en Vercel y búsqueda real comprobada (02/12/2026);
+  importados los recibos de 2025 y 2026 que faltaban (24 en total, todos en compras).
+- **Recibos del correo automáticos (02/12/2026, petición de Ricardo):** se quita el botón (y la
+  ruta `/api/supermercado/correo`); ahora una **tarea diaria de Vercel** (`vercel.json`, avisos a
+  las 19:00 y 20:00 UTC; solo trabaja el que cae a las **21 en Madrid**) llama a
+  `/api/cron/recibos`, que busca los recibos de los **últimos 30 días**, los lee con Claude y
+  **guarda directamente** los que no estén (misma fecha ±1 día y total; decisión de Ricardo). No se
+  guarda un recibo que no se lea bien o cuyas líneas no sumen el total (queda en el log de Vercel).
+  Se guardan a nombre del usuario cuyo correo es `GMAIL_IMAP_USER`, forma de pago la leída (por
+  defecto tarjeta). **Excepción autorizada por Ricardo:** la ruta no tiene sesión (pública en el
+  proxy, solo responde con `Authorization: Bearer CRON_SECRET`) y escribe con
+  `SUPABASE_SERVICE_ROLE_KEY` (`lib/supabase/admin.ts`, solo para esto; datos en
+  `lib/data/email-receipts.ts`). **Pendiente de Ricardo:** añadir `CRON_SECRET` en Vercel
+  (Production) y volver a desplegar; sin él la tarea no hace nada.
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
   movimientos, **no se borran**: pasan a otra cuenta del mismo Balance o, por defecto, a la

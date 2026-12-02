@@ -1,4 +1,5 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { SUPER_CATEGORY_NAME, PAYMENT_TYPES, type PaymentType } from "@/lib/labels";
 import { getSession } from "./session";
@@ -148,8 +149,7 @@ async function placeTicket(purchaseId: string, path: string): Promise<string> {
 }
 
 /** Concepto Casa › Compra (el de Casa con origen Supermercado). */
-async function compraConceptId(): Promise<string | null> {
-  const supabase = await createClient();
+async function compraConceptId(supabase: SupabaseClient): Promise<string | null> {
   const { data, error } = await supabase
     .from("andrea_concepts")
     .select("id")
@@ -163,12 +163,12 @@ async function compraConceptId(): Promise<string | null> {
 
 /** Crea, actualiza o borra el gasto de Amex enlazado a la compra. */
 async function syncAmex(
+  supabase: SupabaseClient,
   userId: string,
   purchaseId: string,
   input: PurchaseInput,
   c: { store: string; total: number },
 ) {
-  const supabase = await createClient();
   const { data: linked, error } = await supabase.from("amex_expenses").select("id").eq("purchase_id", purchaseId);
   if (error) throw dbError(error);
   const ids = (linked ?? []).map((r) => String(r.id));
@@ -188,7 +188,7 @@ async function syncAmex(
     paid_by: "otros",
     pending: false,
     wallet: "amex",
-    concept_id: await compraConceptId(),
+    concept_id: await compraConceptId(supabase),
   };
   if (ids.length) {
     const { error: upError } = await supabase.from("amex_expenses").update(fields).in("id", ids);
@@ -203,12 +203,20 @@ async function syncAmex(
 
 export async function createPurchase(input: PurchaseInput): Promise<{ id: string }> {
   const session = await getSession();
+  return insertPurchase(await createClient(), session.userId, input);
+}
+
+/**
+ * Alta de una compra con el cliente dado. La app usa el de la sesión
+ * (createPurchase); la importación automática de recibos del correo
+ * (lib/data/email-receipts.ts) usa el de servicio, sin foto.
+ */
+export async function insertPurchase(supabase: SupabaseClient, userId: string, input: PurchaseInput): Promise<{ id: string }> {
   const c = clean(input);
-  const supabase = await createClient();
   const { data, error } = await supabase
     .from("supermarket_purchases")
     .insert({
-      user_id: session.userId,
+      user_id: userId,
       purchase_date: input.date,
       store_name: c.store,
       payment_type: input.payment,
@@ -226,7 +234,7 @@ export async function createPurchase(input: PurchaseInput): Promise<{ id: string
       const { error: tErr } = await supabase.from("supermarket_purchases").update({ ticket_path: path }).eq("id", id);
       if (tErr) throw dbError(tErr);
     }
-    await syncAmex(session.userId, id, input, c);
+    await syncAmex(supabase, userId, id, input, c);
   } catch (e) {
     // Sin gasto de Amex no se deja la compra a medias.
     await supabase.from("supermarket_purchases").delete().eq("id", id);
@@ -264,7 +272,7 @@ export async function updatePurchase(id: string, input: PurchaseInput) {
   if (error) throw ticketColumnError(error);
   if (!data?.length) throw new Error("No se encontró la compra (o no hay permiso para cambiarla).");
   if (oldPath && oldPath !== ticketPath) await removeTicketPhoto(oldPath);
-  await syncAmex(session.userId, id, input, c);
+  await syncAmex(supabase, session.userId, id, input, c);
 }
 
 export async function deletePurchase(id: string) {

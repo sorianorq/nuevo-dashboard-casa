@@ -47,7 +47,7 @@ type TicketRow = { key: number; text: string; amount: string; catId: string };
 /** path/photo null = recibo leído del correo (sin foto). */
 type Ticket = { path: string | null; total: number | null; photo: string | null; rows: TicketRow[] };
 /** Lo leído de un ticket (foto) o de un recibo del correo. */
-export type ReceiptRead = {
+type ReceiptRead = {
   store: string | null;
   date: string | null;
   total: number | null;
@@ -77,8 +77,6 @@ type Ctx = {
   openNew: () => void;
   openEdit: (p: Purchase) => void;
   openWithPhoto: (file: File) => void;
-  /** Compra nueva ya rellena con un recibo leído del correo. */
-  openWithReceipt: (r: ReceiptRead) => void;
 };
 const EditorContext = createContext<Ctx | null>(null);
 
@@ -101,14 +99,13 @@ export function PurchaseEditor({
   me: Person;
   children: React.ReactNode;
 }) {
-  const [state, setState] = useState<{ purchase: Purchase | null; key: number; photo?: File; receipt?: ReceiptRead } | null>(null);
+  const [state, setState] = useState<{ purchase: Purchase | null; key: number; photo?: File } | null>(null);
   return (
     <EditorContext.Provider
       value={{
         openNew: () => setState({ purchase: null, key: Date.now() }),
         openEdit: (purchase) => setState({ purchase, key: Date.now() }),
         openWithPhoto: (photo) => setState({ purchase: null, key: Date.now(), photo }),
-        openWithReceipt: (receipt) => setState({ purchase: null, key: Date.now(), receipt }),
       }}
     >
       {children}
@@ -117,7 +114,6 @@ export function PurchaseEditor({
           key={state.key}
           purchase={state.purchase}
           initialPhoto={state.photo}
-          initialReceipt={state.receipt}
           stores={stores}
           today={today}
           me={me}
@@ -182,7 +178,6 @@ export function NewPurchaseButton() {
 function PurchaseForm({
   purchase,
   initialPhoto,
-  initialReceipt,
   stores,
   today,
   me,
@@ -191,8 +186,6 @@ function PurchaseForm({
   purchase: Purchase | null;
   /** Foto hecha con el botón «Ticket»: se lee al abrir. */
   initialPhoto?: File;
-  /** Recibo del correo: se rellena al abrir. */
-  initialReceipt?: ReceiptRead;
   stores: string[];
   today: string;
   me: Person;
@@ -200,19 +193,14 @@ function PurchaseForm({
 }) {
   const editing = purchase !== null;
   const usual = stores.slice(0, 5);
-  const receiptStore = initialReceipt?.store
-    ? (stores.find((x) => x.toLowerCase() === initialReceipt.store!.toLowerCase()) ?? initialReceipt.store)
-    : null;
-  const receiptDate =
-    initialReceipt?.date && /^\d{4}-\d{2}-\d{2}$/.test(initialReceipt.date) && initialReceipt.date <= today ? initialReceipt.date : null;
-  const initialStore = purchase?.store?.trim() ?? receiptStore ?? usual[0] ?? "";
-  const [date, setDate] = useState(purchase?.date ?? receiptDate ?? today);
+  const initialStore = purchase?.store?.trim() ?? usual[0] ?? "";
+  const [date, setDate] = useState(purchase?.date ?? today);
   const [store, setStore] = useState(initialStore);
   const [otherStore, setOtherStore] = useState(!usual.includes(initialStore) && initialStore !== "");
   const [payment, setPayment] = useState<PaymentType>(
     purchase?.payment && (PAYMENTS as string[]).includes(purchase.payment)
       ? (purchase.payment as PaymentType)
-      : (initialReceipt?.payment ?? "tarjeta"),
+      : "tarjeta",
   );
   // Sin selector: quien apunta (las compras antiguas conservan el suyo).
   const [paidBy] = useState<PaidBy>(purchase?.amexPaidBy === "andrea" || purchase?.amexPaidBy === "ricardo" ? purchase.amexPaidBy : me);
@@ -229,9 +217,7 @@ function PurchaseForm({
           photo: null,
           rows: purchase.ticketLines.map((l) => ({ key: ++rowKey, text: l.text, amount: toText(l.amount), catId: l.catId })),
         }
-      : initialReceipt
-        ? ticketFromRead(initialReceipt, null, null)
-        : null,
+      : null,
   );
   const [reading, setReading] = useState(Boolean(initialPhoto));
   const fileRef = useRef<HTMLInputElement>(null);

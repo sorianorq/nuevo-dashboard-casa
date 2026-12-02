@@ -1,0 +1,15 @@
+import "server-only";
+import { createClient } from "@supabase/supabase-js";
+
+/**
+ * Cliente de Supabase con la clave de servicio: se salta RLS. SOLO para la
+ * importación automática de recibos del correo (tarea diaria de Vercel,
+ * app/api/cron/recibos), que no tiene sesión de usuario (autorizado por
+ * Ricardo, 02/12/2026). Nunca se usa desde pantallas ni acciones de la app.
+ */
+export function createAdminClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error("Falta SUPABASE_SERVICE_ROLE_KEY para la importación de recibos del correo.");
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}

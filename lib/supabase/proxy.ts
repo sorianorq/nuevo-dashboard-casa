@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/privacidad", "/condiciones"];
+// /api/cron: tareas de Vercel, sin sesión; la propia ruta exige CRON_SECRET.
+const PUBLIC_PATHS = ["/login", "/privacidad", "/condiciones", "/api/cron"];
 
 /**
  * Refresca la sesión de Supabase en cada petición y redirige a /login si no

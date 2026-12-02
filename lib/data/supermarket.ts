@@ -111,27 +111,3 @@ export async function getSupermarket(ym: YearMonth, today: string): Promise<Supe
     firstDate,
   };
 }
-
-/** Compras entre dos fechas (incluidas), para no importar dos veces un recibo. */
-export async function listPurchasesBetween(
-  from: string,
-  to: string,
-): Promise<{ id: string; date: string; total: number; store: string | null }[]> {
-  await getSession();
-  const supabase = await createClient();
-  const rows = await fetchAll((a, b) =>
-    supabase
-      .from("supermarket_purchases")
-      .select("id, purchase_date, total, store_name")
-      .gte("purchase_date", from)
-      .lte("purchase_date", to)
-      .order("id")
-      .range(a, b),
-  );
-  return rows.map((r) => ({
-    id: String(r.id),
-    date: String(r.purchase_date),
-    total: num(r.total),
-    store: typeof r.store_name === "string" ? r.store_name : null,
-  }));
-}

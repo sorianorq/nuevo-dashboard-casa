@@ -69,7 +69,7 @@ export {
   setConceptHidden,
   type NewConceptInput,
 } from "./balance-edit";
-export { getSupermarket, listPurchasesBetween, type SupermarketData } from "./supermarket";
+export { getSupermarket, type SupermarketData } from "./supermarket";
 export {
   createPurchase,
   updatePurchase,
@@ -82,6 +82,7 @@ export {
   type PaidBy,
   type TicketLine,
 } from "./supermarket-edit";
+export { receiptsOwnerId, purchasesBetweenForImport, addImportedPurchase, type ExistingPurchase } from "./email-receipts";
 export {
   getAmex,
   getQuickAddData,
