@@ -740,6 +740,16 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   sin foto, el aviso de «sin configurar» y la marca «Ya está». La compra de prueba se borró
   el 02/12/2026. Contraseña de aplicación puesta en Vercel y búsqueda real comprobada (02/12/2026);
   importados los recibos de 2025 y 2026 que faltaban (24 en total, todos en compras).
+- **Asistente: crea Excel, Word y PDF (02/12/2026, petición de Ricardo):** herramienta
+  `crear_archivo` (`lib/assistant/documents.ts`): Claude manda el contenido (Excel: hojas de filas,
+  importes como número con formato `#,##0.00`; Word/PDF: título, subtítulos, párrafos, listas y
+  tablas, `**negrita**`) y el servidor construye el archivo con SheetJS, `docx` 9.15.4 y `pdfmake`
+  0.3.14 (fuentes Roboto desde su copia incluida; sin acceso a disco ni URLs; en
+  `serverExternalPackages`). **No se guarda el archivo:** en el chat sale una tarjeta «Descargar»
+  que llama a `/api/asistente/descarga?c=<conversación>&t=<id de la llamada>`, que lo vuelve a
+  construir con lo que quedó en la conversación (solo su dueño, por RLS). Sin cambios de esquema.
+  Probado en local (Excel, PDF y Word del gasto por concepto, reabrir la conversación, id
+  inexistente 404, sin sesión → login; 390 y 1440 px); conversación de prueba borrada.
 - **Recibos del correo automáticos (02/12/2026, petición de Ricardo):** se quita el botón (y la
   ruta `/api/supermercado/correo`); ahora una **tarea diaria de Vercel** (`vercel.json`, avisos a
   las 19:00 y 20:00 UTC; solo trabaja el que cae a las **21 en Madrid**) llama a

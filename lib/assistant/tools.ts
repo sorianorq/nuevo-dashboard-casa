@@ -17,6 +17,7 @@ import { FLOWS } from "@/lib/labels";
 import { round2 } from "@/lib/calc/balance";
 import { ymOf } from "@/lib/months";
 import type { BudgetProposal } from "./types";
+import { buildFile, FileSpec } from "./documents";
 
 /**
  * Herramientas del asistente. Todas leen con el DataContext de la sesión
@@ -265,6 +266,21 @@ export function buildTools(scope: AssistantScope, onProposal: (p: BudgetProposal
         };
       },
     },
+    {
+      name: "crear_archivo",
+      description:
+        "Crea un archivo para que la persona lo descargue: Excel (xlsx, con «hojas» de filas), Word (docx) o PDF (pdf), estos dos con «bloques» (títulos, párrafos, listas y tablas). Úsala solo cuando la persona pida un archivo, Excel, Word, PDF, informe o documento para descargar. Las cifras tienen que salir antes de las otras herramientas. En Excel pon los importes como números (sin «€» ni puntos de miles) para que se puedan sumar. En tablas de Word y PDF puedes poner los importes como número o como texto («1.234,56 €»); para destacar una fila (subtotales, total) escribe sus celdas como **texto**. La persona verá un botón para descargarlo.",
+      schema: FileSpec,
+      run: async (input: FileSpec) => {
+        const f = await buildFile(input);
+        return {
+          creado: true,
+          archivo: f.name,
+          formato: f.format,
+          aviso: "La persona ya ve el botón para descargarlo en el chat. No pongas enlaces ni digas que lo has enviado por otro medio.",
+        };
+      },
+    },
   ];
 
   const api: Anthropic.Beta.BetaTool[] = defs.map((d) => {
@@ -304,4 +320,5 @@ export const TOOL_STATUS: Record<string, string> = {
   buscar_movimientos: "Buscando movimientos…",
   supermercado_mes: "Mirando Supermercado…",
   proponer_presupuesto: "Preparando la propuesta…",
+  crear_archivo: "Creando el archivo…",
 };

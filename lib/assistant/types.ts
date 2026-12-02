@@ -26,16 +26,21 @@ export type Attachment = { id: string; name: string; kind: "image" | "pdf" | "sh
 /** Texto que precede a cada adjunto en el mensaje (y con el que se reconoce al pintarlo). */
 export const ATTACHMENT_MARKER = "(Archivo adjunto: ";
 
+/** Archivo creado por el asistente (se descarga con /api/asistente/descarga?c=…&t=toolId). */
+export type GeneratedFile = { toolId: string; name: string; format: "xlsx" | "docx" | "pdf" };
+
 /** Lo que se pinta en el chat. */
 export type ChatItem =
   | { kind: "user"; text: string; files?: { name: string; kind: Attachment["kind"] }[] }
   | { kind: "assistant"; text: string }
-  | { kind: "proposal"; proposal: BudgetProposal };
+  | { kind: "proposal"; proposal: BudgetProposal }
+  | { kind: "file"; file: GeneratedFile };
 
 /** Eventos que el servidor manda mientras responde (una línea JSON cada uno). */
 export type ChatEvent =
   | { t: "text"; v: string }
   | { t: "status"; v: string }
   | { t: "proposal"; proposal: BudgetProposal }
+  | { t: "file"; file: GeneratedFile }
   | { t: "done"; conversationId: string | null; saved: boolean; history: unknown[] | null }
   | { t: "error"; message: string };

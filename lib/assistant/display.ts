@@ -1,8 +1,9 @@
-import { ATTACHMENT_MARKER, type Attachment, type BudgetProposal, type ChatItem } from "./types";
+import { ATTACHMENT_MARKER, type Attachment, type BudgetProposal, type ChatItem, type GeneratedFile } from "./types";
 
 /**
  * Convierte los mensajes guardados (formato de la API de Claude) en lo que
- * se pinta en el chat: preguntas, respuestas y propuestas de presupuesto.
+ * se pinta en el chat: preguntas, respuestas, propuestas de presupuesto y
+ * archivos creados.
  * Ignora el pensamiento, las llamadas a herramientas y sus resultados.
  */
 
@@ -16,6 +17,7 @@ const CONTEXT_PREFIX = "(Contexto:";
 export function toChatItems(messages: unknown[]): ChatItem[] {
   const items: ChatItem[] = [];
   const proposalTools = new Set<string>();
+  const fileTools = new Set<string>();
   let assistant: { kind: "assistant"; text: string } | null = null;
 
   const appendAssistant = (text: string) => {
@@ -33,6 +35,7 @@ export function toChatItems(messages: unknown[]): ChatItem[] {
       for (const b of blocks) {
         if (b.type === "text" && b.text) appendAssistant(b.text);
         if (b.type === "tool_use" && b.name === "proponer_presupuesto" && b.id) proposalTools.add(b.id);
+        if (b.type === "tool_use" && b.name === "crear_archivo" && b.id) fileTools.add(b.id);
       }
     } else if (m.role === "user") {
       const texts = blocks.filter(
@@ -50,8 +53,21 @@ export function toChatItems(messages: unknown[]): ChatItem[] {
         items.push({ kind: "user", text: texts.map((b) => b.text).join("\n"), ...(files.length ? { files } : {}) });
       }
       for (const b of blocks) {
-        if (b.type !== "tool_result" || !b.tool_use_id || !proposalTools.has(b.tool_use_id)) continue;
+        if (b.type !== "tool_result" || !b.tool_use_id) continue;
         const text = typeof b.content === "string" ? b.content : blocksOf(b.content).map((x) => x.text ?? "").join("");
+        if (fileTools.has(b.tool_use_id)) {
+          try {
+            const out = JSON.parse(text) as { creado?: boolean; archivo?: string; formato?: GeneratedFile["format"] };
+            if (out.creado && out.archivo && out.formato) {
+              assistant = null;
+              items.push({ kind: "file", file: { toolId: b.tool_use_id, name: out.archivo, format: out.formato } });
+            }
+          } catch {
+            // Resultado con error: no hay archivo.
+          }
+          continue;
+        }
+        if (!proposalTools.has(b.tool_use_id)) continue;
         try {
           const out = JSON.parse(text) as { mostrada?: boolean; propuesta?: BudgetProposal };
           if (out.mostrada && out.propuesta) {

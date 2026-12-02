@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
       { source: "/pagos", destination: "/movimientos?balance=personal", permanent: false },
     ];
   },
+  // pdfmake (PDF del asistente) con require de Node, sin empaquetar.
+  serverExternalPackages: ["pdfmake"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

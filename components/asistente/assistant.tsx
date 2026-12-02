@@ -2,15 +2,15 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowUp, Check, FileSpreadsheet, FileText, History, ImageIcon, Loader2, Paperclip, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowUp, Check, Download, FileSpreadsheet, FileText, History, ImageIcon, Loader2, Paperclip, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { formatAmount, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { applyBudgetProposal } from "@/lib/assistant/actions";
 import { compressPhoto } from "@/lib/image";
-import type { Attachment, BudgetProposal, ChatEvent, ChatItem } from "@/lib/assistant/types";
+import type { Attachment, BudgetProposal, ChatEvent, ChatItem, GeneratedFile } from "@/lib/assistant/types";
 import { Markdown } from "./markdown";
 
 /**
@@ -261,6 +261,7 @@ function useChat() {
             appendText(e.v);
           } else if (e.t === "status") setStatus(e.v);
           else if (e.t === "proposal") setItems((it) => [...it, { kind: "proposal", proposal: e.proposal }]);
+          else if (e.t === "file") setItems((it) => [...it, { kind: "file", file: e.file }]);
           else if (e.t === "error") toast.error(e.message);
           else if (e.t === "done") {
             setConversationId(e.conversationId);
@@ -444,6 +445,8 @@ function AssistantPanel({ chat, onClose }: { chat: Chat; onClose: () => void }) 
                     <div className="text-sm leading-relaxed">
                       <Markdown text={it.text} />
                     </div>
+                  ) : it.kind === "file" ? (
+                    <FileCard file={it.file} conversationId={conversationId} />
                   ) : (
                     <ProposalCard proposal={it.proposal} />
                   )}
@@ -527,6 +530,36 @@ function AssistantPanel({ chat, onClose }: { chat: Chat; onClose: () => void }) 
         )}
       </form>
     </div>
+  );
+}
+
+const FORMAT_LABEL: Record<GeneratedFile["format"], string> = { xlsx: "Excel", docx: "Word", pdf: "PDF" };
+
+/** Archivo creado por el asistente, con su botón de descarga. */
+function FileCard({ file, conversationId }: { file: GeneratedFile; conversationId: string | null }) {
+  const Icon = file.format === "xlsx" ? FileSpreadsheet : FileText;
+  const href = conversationId
+    ? `/api/asistente/descarga?c=${encodeURIComponent(conversationId)}&t=${encodeURIComponent(file.toolId)}`
+    : null;
+  return (
+    <section className="fc-float flex items-center gap-3 rounded-2xl border p-3" aria-label={`Archivo ${file.name}`}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-brand">
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold">{file.name}</span>
+        <span className="block text-xs text-muted-foreground">{FORMAT_LABEL[file.format]}</span>
+      </span>
+      {href ? (
+        <a href={href} download={file.name} className={cn(buttonVariants(), "h-11 rounded-xl px-4")}>
+          <Download aria-hidden /> Descargar
+        </a>
+      ) : (
+        <span className="flex min-h-11 items-center gap-1.5 text-xs text-muted-foreground">
+          <Loader2 className="size-3.5 animate-spin" aria-hidden /> Preparando…
+        </span>
+      )}
+    </section>
   );
 }
 
