@@ -707,54 +707,94 @@ function CycleCard({ cycle }: { cycle: Props["data"]["cycle"] }) {
 function TransfersCard({ cycle, transfers }: { cycle: Props["data"]["cycle"]; transfers: Props["data"]["transfers"] }) {
   const short = (iso: string) => formatDate(iso).slice(0, 5);
   const people = [
-    ["Ricardo", cycle.ricardo.total, transfers.ricardo],
-    ["Andrea", cycle.andrea.total, transfers.andrea],
-  ] as const;
-  const total = people.reduce((s, [, g, t]) => ({ g: s.g + g, t: s.t + t }), { g: 0, t: 0 });
-  const diffClass = (d: number) => (Math.abs(d) < 0.005 ? "text-muted-foreground" : d < 0 ? "text-warning" : "text-positive");
-  const signed = (d: number) => (d > 0.005 ? "+" : "") + formatAmount(d);
+    { name: "Ricardo", spent: cycle.ricardo.total, sent: transfers.ricardo },
+    { name: "Andrea", spent: cycle.andrea.total, sent: transfers.andrea },
+  ];
+  const total = people.reduce((s, p) => s + (p.sent - p.spent), 0);
   return (
     <section aria-labelledby="transfers-title" className="order-2 fc-float p-4 lg:order-none lg:p-5">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 id="transfers-title" className="flex items-center gap-2 text-base font-bold">
           <SectionIcon icon={ArrowLeftRight} />
           Gastado y traspasado a Casa
         </h2>
         <p className="text-xs text-muted-foreground">
-          {short(cycle.from)} – {short(cycle.to)} · sin transferencias periódicas
+          {short(cycle.from)} – {short(cycle.to)} · sin periódicas
         </p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[20rem] text-sm">
-          <thead>
-            <tr className="text-left text-xs text-muted-foreground">
-              <th scope="col" className="pb-2 font-semibold">Persona</th>
-              <th scope="col" className="pb-2 text-right font-semibold">Gastado Amex</th>
-              <th scope="col" className="pb-2 text-right font-semibold">Traspasado</th>
-              <th scope="col" className="pb-2 text-right font-semibold">Diferencia</th>
-            </tr>
-          </thead>
-          <tbody>
-            {people.map(([name, g, t]) => (
-              <tr key={name} className="border-t">
-                <th scope="row" className="py-2 text-left font-semibold">{name}</th>
-                <td className="py-2 text-right tabular-nums">{formatAmount(g)}</td>
-                <td className="py-2 text-right tabular-nums">{formatAmount(t)}</td>
-                <td className={cn("py-2 text-right font-bold tabular-nums", diffClass(t - g))}>{signed(t - g)}</td>
-              </tr>
-            ))}
-            <tr className="border-t text-muted-foreground">
-              <th scope="row" className="py-2 text-left font-semibold">Total</th>
-              <td className="py-2 text-right tabular-nums">{formatAmount(total.g)}</td>
-              <td className="py-2 text-right tabular-nums">{formatAmount(total.t)}</td>
-              <td className={cn("py-2 text-right font-bold tabular-nums", diffClass(total.t - total.g))}>{signed(total.t - total.g)}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p className="mt-2 text-xs text-muted-foreground">Diferencia = traspasado − gastado (en negativo, falta por traspasar).</p>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {people.map((p) => (
+          <TransferPerson key={p.name} {...p} />
+        ))}
+      </ul>
+      <p className="mt-3 flex items-center justify-between gap-3 border-t pt-3 text-sm">
+        <span className="text-muted-foreground">Entre los dos</span>
+        <DiffLabel diff={total} />
+      </p>
     </section>
   );
+}
+
+/** Una persona: barras de gastado y traspasado a la misma escala, y la diferencia. */
+function TransferPerson({ name, spent, sent }: { name: string; spent: number; sent: number }) {
+  const max = Math.max(spent, sent, 0.01);
+  const bars = [
+    { label: "Gastado con la Amex", value: spent, color: "bg-series-expense" },
+    { label: "Traspasado a Casa", value: sent, color: "bg-series-income" },
+  ];
+  return (
+    <li className="rounded-[12px] bg-brand-soft/60 p-3.5">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <span className="font-bold">{name}</span>
+        <DiffBadge diff={sent - spent} />
+      </div>
+      <dl className="space-y-2.5">
+        {bars.map((b) => (
+          <div key={b.label}>
+            <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
+              <dt className="text-muted-foreground">{b.label}</dt>
+              <dd className="text-sm font-bold tabular-nums">{formatAmount(b.value)}</dd>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-track" aria-hidden="true">
+              <div className={cn("h-full rounded-full", b.color)} style={{ width: `${(Math.max(b.value, 0) / max) * 100}%` }} />
+            </div>
+          </div>
+        ))}
+      </dl>
+    </li>
+  );
+}
+
+const diffTone = (d: number) => (Math.abs(d) < 0.05 ? "even" : d < 0 ? "short" : "over");
+
+/** Etiqueta de la diferencia: ✓ cuadrado, ▲ de más o ▼ por traspasar (no solo color). */
+function DiffBadge({ diff }: { diff: number }) {
+  const tone = diffTone(diff);
+  return (
+    <span
+      className={cn(
+        "rounded-full bg-surface px-2.5 py-1 text-xs font-bold tabular-nums",
+        tone === "even" ? "text-muted-foreground" : tone === "short" ? "text-warning" : "text-positive",
+      )}
+    >
+      <DiffText diff={diff} />
+    </span>
+  );
+}
+
+function DiffLabel({ diff }: { diff: number }) {
+  const tone = diffTone(diff);
+  return (
+    <span className={cn("font-bold tabular-nums", tone === "even" ? "text-muted-foreground" : tone === "short" ? "text-warning" : "text-positive")}>
+      <DiffText diff={diff} />
+    </span>
+  );
+}
+
+function DiffText({ diff }: { diff: number }) {
+  const tone = diffTone(diff);
+  if (tone === "even") return <>✓ Cuadrado</>;
+  return tone === "short" ? <>▼ {formatAmount(-diff)} por traspasar</> : <>▲ {formatAmount(diff)} de más</>;
 }
 
 /**

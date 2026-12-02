@@ -815,7 +815,9 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     Amex, debajo del cuadre. Por persona y por **periodo de la Amex (del 27 al 26)**, decisión de
     Ricardo: gastado con la Amex (lista de la app, «Lo paga», igual que el cuadre) frente a lo traspasado a la cuenta de Casa (movimientos de Casa, `flow =
     'normal'`, con concepto **«Traspaso Ricardo» / «Traspaso Andrea»**; las «Transferencia
-    periódica …» llevan otro concepto y quedan fuera). Diferencia = traspasado − gastado.
+    periódica …» llevan otro concepto y quedan fuera). Diseño (rehecho a petición de Ricardo):
+    un bloque por persona con barras de gastado y traspasado a la misma escala y una etiqueta
+    «▲ … de más» / «▼ … por traspasar» / «✓ Cuadrado»; abajo, «Entre los dos».
     Depende de los nombres de esos dos conceptos (`TRANSFER_CONCEPTS` en `lib/data/pagos.ts`)
     y de que los traspasos del extracto tengan el concepto puesto. Comprobado con noviembre.
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
