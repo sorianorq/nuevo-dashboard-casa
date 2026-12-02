@@ -786,7 +786,8 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     excepción sin sesión (clave de servicio) que los recibos, autorizada por Ricardo.
   - Visto al comparar: en noviembre hay 7 compras del Súper con Amex apuntadas **dos veces** en
     la lista de la Amex (la de la compra y otra a mano): Aldi, Costco y Cobardes y Gallinas.
-    Pendiente de que Ricardo borre las de mano.
+    Borradas las 7 de mano el 02/12/2026 a petición de Ricardo (315,74 €); quedan las de la
+    compra, con concepto. La del 28/11 (57,14 €) estaba pendiente; la de la compra no.
   - **Pendiente:** `SUMANZA_API_KEY` en Vercel (Ricardo).
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
