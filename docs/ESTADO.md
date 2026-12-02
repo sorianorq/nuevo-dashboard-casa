@@ -811,6 +811,13 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     negativo, como Sumanza) y moneda en vez de «—».
   - **Nuevo gasto** ya no ocupa un bloque: botón flotante «+ Amex» abajo a la derecha (en
     ordenador, encima del de Asistente) que abre el formulario en una ventana.
+  - **Gastado y traspasado a Casa (02/12/2026, petición de Ricardo):** tarjeta en la pestaña
+    Amex, debajo del cuadre. Por persona y por **mes natural**: gastado con la Amex (lista de la
+    app, «Lo paga») frente a lo traspasado a la cuenta de Casa (movimientos de Casa, `flow =
+    'normal'`, con concepto **«Traspaso Ricardo» / «Traspaso Andrea»**; las «Transferencia
+    periódica …» llevan otro concepto y quedan fuera). Diferencia = traspasado − gastado.
+    Depende de los nombres de esos dos conceptos (`TRANSFER_CONCEPTS` en `lib/data/pagos.ts`)
+    y de que los traspasos del extracto tengan el concepto puesto. Comprobado con noviembre.
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
   movimientos, **no se borran**: pasan a otra cuenta del mismo Balance o, por defecto, a la

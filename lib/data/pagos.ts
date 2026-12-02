@@ -14,7 +14,7 @@ import {
   type PaymentMethod,
 } from "@/lib/calc/pagos";
 import { monthEnd, monthStart, type YearMonth } from "@/lib/months";
-import { getDataContext, type DataContext } from "./session";
+import { assertOwner, getDataContext, type DataContext } from "./session";
 import { fetchAll, num } from "./query";
 
 /**
@@ -142,14 +142,58 @@ export type AmexData = {
   conceptsComplete: boolean;
   refs: Record<string, ConceptRef>;
   history: { description: string; conceptId: string; date: string }[];
+  /**
+   * Traspasos de Ricardo y Andrea a la cuenta de Casa en el mes (movimientos de
+   * Casa con concepto «Traspaso Ricardo» / «Traspaso Andrea»; las
+   * transferencias periódicas llevan otro concepto y no entran).
+   */
+  transfers: Record<Person, number>;
 };
+
+/** Conceptos de Casa que son traspasos de cada persona (decisión de Ricardo, 02/12/2026). */
+const TRANSFER_CONCEPTS: Record<Person, string> = { ricardo: "Traspaso Ricardo", andrea: "Traspaso Andrea" };
+
+async function casaTransfers(ctx: DataContext, ym: YearMonth): Promise<Record<Person, number>> {
+  assertOwner(ctx, "casa");
+  const supabase = await createClient();
+  const { data: concepts, error } = await supabase
+    .from("andrea_concepts")
+    .select("id, concept")
+    .eq("owner", "casa")
+    .in("concept", Object.values(TRANSFER_CONCEPTS));
+  if (error) throw dbError(error);
+  const personOf = new Map<string, Person>();
+  for (const c of concepts ?? []) {
+    const person = (Object.keys(TRANSFER_CONCEPTS) as Person[]).find((p) => TRANSFER_CONCEPTS[p] === c.concept);
+    if (person) personOf.set(String(c.id), person);
+  }
+  const out: Record<Person, number> = { ricardo: 0, andrea: 0 };
+  if (!personOf.size) return out;
+  const rows = await fetchAll((a, b) =>
+    supabase
+      .from("transactions")
+      .select("id, amount, concept_id")
+      .eq("owner", "casa")
+      .eq("flow", "normal")
+      .in("concept_id", [...personOf.keys()])
+      .gte("transaction_date", monthStart(ym))
+      .lte("transaction_date", monthEnd(ym))
+      .order("id")
+      .range(a, b),
+  );
+  for (const r of rows) {
+    const person = personOf.get(String(r.concept_id));
+    if (person) out[person] = round2(out[person] + num(r.amount));
+  }
+  return out;
+}
 
 /** American Express del mes (sección compartida, cualquier rol). */
 export async function getAmex(ym: YearMonth): Promise<AmexData> {
   const ctx = await getDataContext();
   const supabase = await createClient();
   const period = amexPeriod(ym);
-  const [monthRows, pendingRows, periodRows, { concepts, complete }, history] = await Promise.all([
+  const [monthRows, pendingRows, periodRows, { concepts, complete }, history, transfers] = await Promise.all([
     fetchAll((a, b) =>
       supabase
         .from("amex_expenses")
@@ -175,6 +219,7 @@ export async function getAmex(ym: YearMonth): Promise<AmexData> {
     ),
     listPagosConcepts(ctx),
     suggestionHistory(),
+    casaTransfers(ctx, ym),
   ]);
 
   const byDate = (a: Payment, b: Payment) => b.date.localeCompare(a.date) || a.description.localeCompare(b.description, "es");
@@ -199,6 +244,7 @@ export async function getAmex(ym: YearMonth): Promise<AmexData> {
     conceptsComplete: complete,
     refs,
     history,
+    transfers,
   };
 }
 

@@ -68,6 +68,7 @@ export function AmexView({ data, rows, live, monthLabel, monthNav, ...shared }: 
         <div className="contents lg:flex lg:flex-col lg:gap-5">
           <Kpis data={data} monthLabel={monthLabel} />
           <CycleCard cycle={data.cycle} />
+          <TransfersCard spent={data.byPayer} transfers={data.transfers} monthLabel={monthLabel} />
         </div>
 
         {/* Registro de Sumanza: tabla central, a todo el ancho. */}
@@ -694,6 +695,69 @@ function CycleCard({ cycle }: { cycle: Props["data"]["cycle"] }) {
           </tbody>
         </table>
       </div>
+    </section>
+  );
+}
+
+/**
+ * Gastado con la Amex en el mes frente a lo que cada uno ha traspasado a la
+ * cuenta de Casa ese mes (sin las transferencias periódicas). Petición de
+ * Ricardo, 02/12/2026.
+ */
+function TransfersCard({
+  spent,
+  transfers,
+  monthLabel,
+}: {
+  spent: Props["data"]["byPayer"];
+  transfers: Props["data"]["transfers"];
+  monthLabel: string;
+}) {
+  const people = [
+    ["Ricardo", spent.ricardo, transfers.ricardo],
+    ["Andrea", spent.andrea, transfers.andrea],
+  ] as const;
+  const total = people.reduce((s, [, g, t]) => ({ g: s.g + g, t: s.t + t }), { g: 0, t: 0 });
+  const diffClass = (d: number) => (Math.abs(d) < 0.005 ? "text-muted-foreground" : d < 0 ? "text-warning" : "text-positive");
+  const signed = (d: number) => (d > 0.005 ? "+" : "") + formatAmount(d);
+  return (
+    <section aria-labelledby="transfers-title" className="order-2 fc-float p-4 lg:order-none lg:p-5">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id="transfers-title" className="flex items-center gap-2 text-base font-bold">
+          <SectionIcon icon={ArrowLeftRight} />
+          Gastado y traspasado a Casa
+        </h2>
+        <p className="text-xs text-muted-foreground">{monthLabel} · sin transferencias periódicas</p>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[20rem] text-sm">
+          <thead>
+            <tr className="text-left text-xs text-muted-foreground">
+              <th scope="col" className="pb-2 font-semibold">Persona</th>
+              <th scope="col" className="pb-2 text-right font-semibold">Gastado Amex</th>
+              <th scope="col" className="pb-2 text-right font-semibold">Traspasado</th>
+              <th scope="col" className="pb-2 text-right font-semibold">Diferencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            {people.map(([name, g, t]) => (
+              <tr key={name} className="border-t">
+                <th scope="row" className="py-2 text-left font-semibold">{name}</th>
+                <td className="py-2 text-right tabular-nums">{formatAmount(g)}</td>
+                <td className="py-2 text-right tabular-nums">{formatAmount(t)}</td>
+                <td className={cn("py-2 text-right font-bold tabular-nums", diffClass(t - g))}>{signed(t - g)}</td>
+              </tr>
+            ))}
+            <tr className="border-t text-muted-foreground">
+              <th scope="row" className="py-2 text-left font-semibold">Total</th>
+              <td className="py-2 text-right tabular-nums">{formatAmount(total.g)}</td>
+              <td className="py-2 text-right tabular-nums">{formatAmount(total.t)}</td>
+              <td className={cn("py-2 text-right font-bold tabular-nums", diffClass(total.t - total.g))}>{signed(total.t - total.g)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">Diferencia = traspasado − gastado (en negativo, falta por traspasar).</p>
     </section>
   );
 }
