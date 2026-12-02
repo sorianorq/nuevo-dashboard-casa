@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import {
+  addSumanzaCharge,
   createPaymentMethod,
   deletePayment,
   getDataContext,
@@ -80,6 +81,16 @@ export async function markTransferredAction(ids: string[]) {
     const count = await markTransferred(ids);
     refresh();
     return { count };
+  });
+}
+
+/** Añade a la app un cargo de la Amex que está en Sumanza y faltaba. */
+export async function addSumanzaChargeAction(id: string) {
+  return run(async () => {
+    if (!isId(id)) throw new Error("Datos no válidos.");
+    const result = await addSumanzaCharge(id);
+    refresh();
+    return result;
   });
 }
 

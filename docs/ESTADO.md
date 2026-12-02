@@ -788,7 +788,18 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     la lista de la Amex (la de la compra y otra a mano): Aldi, Costco y Cobardes y Gallinas.
     Borradas las 7 de mano el 02/12/2026 a petición de Ricardo (315,74 €); quedan las de la
     compra, con concepto. La del 28/11 (57,14 €) estaba pendiente; la de la compra no.
-  - **Pendiente:** `SUMANZA_API_KEY` en Vercel (Ricardo).
+  - `SUMANZA_API_KEY` puesta en Vercel por Ricardo (02/12/2026).
+  - **Pestaña Amex en directo (02/12/2026, petición de Ricardo):** la lista del mes sale de la
+    API de Sumanza (`getAmexLive` en `lib/data/amex-live.ts`) y cada cargo se enlaza con su gasto
+    guardado (`linkAmex` en `lib/amex/link.ts`: primero `sz:<uuid>`, si no mismo importe a ±3
+    días, mirando también los 3 días de los meses vecinos). Cada fila: descripción del banco,
+    tarjeta («Andrea ····1020»), quién paga, concepto y estado. Estados nuevos: **SIN APUNTAR**
+    (está en Sumanza y no en la app: al pulsarlo se puede añadir, `addSumanzaCharge`, que lo
+    vuelve a leer de Sumanza en el servidor), **SOLO EN LA APP** (apuntado a mano y sin cargo
+    igual) y **ABONO** (recibo mensual, solo informativo). Datos clave, pendientes y cuadre
+    siguen saliendo de lo guardado. Si Sumanza falla, aviso y lista de lo guardado.
+  - **Nuevo gasto** ya no ocupa un bloque: botón flotante «+ Amex» abajo a la derecha (en
+    ordenador, encima del de Asistente) que abre el formulario en una ventana.
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde
   Extractos) para añadir y quitar cuentas de Casa y de la persona. Al quitar una cuenta con
   movimientos, **no se borran**: pasan a otra cuenta del mismo Balance o, por defecto, a la

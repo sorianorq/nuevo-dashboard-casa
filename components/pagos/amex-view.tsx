@@ -1,7 +1,7 @@
 "use client";
 
 import { SectionIcon } from "@/components/resumen/stat-card";
-import { ArrowLeftRight, CreditCard, Scale } from "lucide-react";
+import { ArrowLeftRight, CreditCard, RefreshCw, Scale } from "lucide-react";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight, Plus, Search } from "lucide-react";
@@ -17,13 +17,17 @@ import { todayIso } from "@/lib/months";
 import { amexPayer, type Payment } from "@/lib/calc/pagos";
 import { OWNER_LABEL, type Owner } from "@/lib/balance";
 import type { AmexData } from "@/lib/data/pagos";
-import { markTransferredAction } from "@/app/(app)/movimientos/pagos-actions";
+import { addSumanzaChargeAction, markTransferredAction } from "@/app/(app)/movimientos/pagos-actions";
+import type { LiveMovement, LiveRow } from "@/lib/amex/link";
 import { PaymentForm, type PaymentFormProps } from "./payment-form";
 
 type Shared = Omit<PaymentFormProps, "payment" | "onDone" | "onCancel" | "idPrefix">;
 
 type Props = Shared & {
   data: Omit<AmexData, "concepts" | "conceptsComplete" | "history">;
+  /** Lista del mes: movimientos de Sumanza enlazados con los gastos guardados. */
+  rows: LiveRow[];
+  live: { ok: true; updatedAt: string | null } | { ok: false; error: string };
   /** Mes en pantalla, para el título del formulario. */
   monthLabel: string;
   /** Selector de mes (servidor); null si la página lo pone junto a las pestañas. */
@@ -34,9 +38,9 @@ const NO_CONCEPT = "__none";
 const SUPER = "__super";
 
 /** Pagos · American Express (compartida). */
-export function AmexView({ data, monthLabel, monthNav, ...shared }: Props) {
+export function AmexView({ data, rows, live, monthLabel, monthNav, ...shared }: Props) {
   const [editing, setEditing] = useState<{ payment: Payment | null; key: number } | null>(null);
-  const [formKey, setFormKey] = useState(0);
+  const [adding, setAdding] = useState<LiveMovement | null>(null);
 
   const describe = (p: Payment) =>
     p.purchaseId && !p.conceptId ? "Supermercado" : ((p.conceptId && data.refs[p.conceptId]?.name) || "Sin concepto");
@@ -46,28 +50,11 @@ export function AmexView({ data, monthLabel, monthNav, ...shared }: Props) {
 
   return (
     <>
-      <div className={cn("mb-5 flex flex-wrap items-center justify-between gap-3 lg:mb-6", !monthNav && "lg:hidden")}>
-        {monthNav}
-        <Button onClick={() => setEditing({ payment: null, key: Date.now() })} className="h-11 rounded-xl px-4 lg:hidden">
-          <Plus aria-hidden /> Nuevo gasto
-        </Button>
-      </div>
+      {monthNav && <div className="mb-5 lg:mb-6">{monthNav}</div>}
 
-      {/* Móvil: datos clave, pendientes, lista. Ordenador: alta + pendientes a la izquierda. */}
+      {/* Móvil: datos clave, pendientes, lista. Ordenador: pendientes a la izquierda. */}
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-5">
         <div className="contents lg:flex lg:flex-col lg:gap-5">
-          <section aria-labelledby="new-title" className="hidden fc-float p-5 lg:block">
-            <h2 id="new-title" className="mb-4 text-[17px] font-bold">
-              Nuevo gasto
-            </h2>
-            <PaymentForm
-              key={formKey}
-              {...shared}
-              payment={null}
-              idPrefix="desk"
-              onDone={() => setFormKey((k) => k + 1)}
-            />
-          </section>
           <PendingCard
             pending={data.pending}
             total={data.pendingTotal}
@@ -81,13 +68,27 @@ export function AmexView({ data, monthLabel, monthNav, ...shared }: Props) {
           <Kpis data={data} monthLabel={monthLabel} />
           <CycleCard cycle={data.cycle} />
           <ExpenseList
-            rows={data.month}
+            rows={rows}
+            live={live}
             describe={describe}
             balance={balance}
             onOpen={(p) => setEditing({ payment: p, key: Date.now() })}
+            onAdd={setAdding}
           />
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setEditing({ payment: null, key: Date.now() })}
+        aria-label="Nuevo gasto de la Amex"
+        className="fixed right-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 flex h-12 items-center gap-1.5 rounded-full bg-brand pr-5 pl-4 text-[15px] font-bold text-primary-foreground shadow-lg ring-4 ring-background transition-transform hover:scale-[1.03] active:scale-95 lg:right-6 lg:bottom-22 lg:text-sm"
+      >
+        <Plus className="size-5" aria-hidden />
+        Amex
+      </button>
+
+      {adding && <AddMissingDialog movement={adding} onClose={() => setAdding(null)} />}
 
       {editing && (
         <EditDialog
@@ -232,57 +233,108 @@ function PendingCard({
   );
 }
 
+const MISSING = "__missing";
+const CREDIT = "__credit";
+
 function ExpenseList({
   rows,
+  live,
   describe,
   balance,
   onOpen,
+  onAdd,
 }: {
-  rows: Payment[];
+  rows: LiveRow[];
+  live: Props["live"];
   describe: (p: Payment) => string;
   balance: (p: Payment) => string;
   onOpen: (p: Payment) => void;
+  onAdd: (m: LiveMovement) => void;
 }) {
   const [query, setQuery] = useState("");
   const [who, setWho] = useState<Owner | "">("");
   const [concept, setConcept] = useState("");
   const [onlyPending, setOnlyPending] = useState(false);
 
-  const keyOf = (p: Payment) => (p.purchaseId && !p.conceptId ? SUPER : (p.conceptId ?? NO_CONCEPT));
+  const paymentOf = (r: LiveRow) => (r.kind === "linked" || r.kind === "app" ? r.payment : null);
+  const keyOf = (r: LiveRow) => {
+    const p = paymentOf(r);
+    if (!p) return r.kind === "credit" ? CREDIT : MISSING;
+    return p.purchaseId && !p.conceptId ? SUPER : (p.conceptId ?? NO_CONCEPT);
+  };
+  const labelOf = (r: LiveRow) => {
+    const p = paymentOf(r);
+    if (p) return describe(p);
+    return r.kind === "credit" ? "Abono" : "Sin apuntar";
+  };
+  /** Quién lo paga: el del gasto guardado o, si falta, el titular de la tarjeta. */
+  const whoOf = (r: LiveRow) => {
+    const p = paymentOf(r);
+    if (p) return balance(p);
+    return r.kind !== "app" && r.movement.holder ? OWNER_LABEL[r.movement.holder] : "";
+  };
+  const dateOf = (r: LiveRow) => (r.kind === "app" ? r.payment.date : r.movement.date);
+  const amountOf = (r: LiveRow) => (r.kind === "app" ? r.payment.amount : r.movement.amount);
+  const textOf = (r: LiveRow) => (r.kind === "app" ? r.payment.description : r.movement.description);
+  const cardOf = (r: LiveRow) => (r.kind === "app" ? null : r.movement.card);
+
   const conceptOptions = useMemo(() => {
     const m = new Map<string, string>();
-    for (const p of rows) m.set(keyOf(p), keyOf(p) === NO_CONCEPT ? "Sin concepto" : describe(p));
+    for (const r of rows) m.set(keyOf(r), keyOf(r) === NO_CONCEPT ? "Sin concepto" : labelOf(r));
     return [...m].sort((a, b) => a[1].localeCompare(b[1], "es"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, describe]);
 
   const q = query.trim().toLowerCase();
-  const shown = rows.filter(
-    (p) =>
-      (!q || p.description.toLowerCase().includes(q) || (p.comment ?? "").toLowerCase().includes(q)) &&
-      (!who || balance(p) === OWNER_LABEL[who]) &&
-      (!concept || keyOf(p) === concept) &&
-      (!onlyPending || p.pending),
-  );
-  const shownTotal = Math.round(shown.reduce((s, p) => s + p.amount, 0) * 100) / 100;
+  const shown = rows.filter((r) => {
+    const p = paymentOf(r);
+    const text = [textOf(r), p?.description, p?.comment, cardOf(r)].filter(Boolean).join(" ").toLowerCase();
+    return (
+      (!q || text.includes(q)) &&
+      (!who || whoOf(r) === OWNER_LABEL[who]) &&
+      (!concept || keyOf(r) === concept) &&
+      (!onlyPending || !!p?.pending)
+    );
+  });
+  // Cargos de la tarjeta (Sumanza) y, aparte, lo que solo está en la app: sumarlos juntos
+  // contaría dos veces lo apuntado a mano con otro importe. Los abonos no restan.
+  const sum = (list: LiveRow[]) => Math.round(list.reduce((s, r) => s + amountOf(r), 0) * 100) / 100;
+  const cardRows = shown.filter((r) => r.kind === "linked" || r.kind === "missing");
+  const appRows = shown.filter((r) => r.kind === "app");
+  const missing = rows.filter((r) => r.kind === "missing").length;
   const filtered = shown.length !== rows.length;
 
-  const days = new Map<string, Payment[]>();
-  for (const p of shown) days.set(p.date, [...(days.get(p.date) ?? []), p]);
+  const days = new Map<string, LiveRow[]>();
+  for (const r of shown) days.set(dateOf(r), [...(days.get(dateOf(r)) ?? []), r]);
+
+  const open = (r: LiveRow) => {
+    const p = paymentOf(r);
+    if (p) onOpen(p);
+    else if (r.kind === "missing") onAdd(r.movement);
+  };
+  const rowKey = (r: LiveRow) => (r.kind === "app" ? `p-${r.payment.id}` : `m-${r.movement.id}`);
+  /** Segunda línea: quién paga · concepto (o el estado si no está en la app). */
+  const subline = (r: LiveRow) => [whoOf(r), labelOf(r)].filter(Boolean).join(" · ");
+  const warn = (r: LiveRow) => {
+    const p = paymentOf(r);
+    return r.kind === "missing" || (!!p && !p.conceptId && !p.purchaseId);
+  };
 
   const select = "h-11 rounded-xl border bg-surface px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
   return (
     <section aria-labelledby="list-title" className="order-3 space-y-3 lg:order-none">
       <h2 id="list-title" className="sr-only">
-        Gastos del mes
+        Movimientos del mes
       </h2>
+      <SourceNote live={live} missing={missing} />
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <label className="col-span-2 flex h-11 min-w-0 items-center sm:flex-[1_1_12rem] gap-2 rounded-xl border bg-surface px-3 text-muted-foreground">
           <Search className="size-4 shrink-0" aria-hidden />
           <Input
             type="search"
             placeholder="Buscar"
-            aria-label="Buscar gastos"
+            aria-label="Buscar movimientos"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="h-9 min-w-0 border-0 bg-transparent px-0 text-foreground shadow-none focus-visible:ring-0"
@@ -307,13 +359,22 @@ function ExpenseList({
         </Chip>
       </div>
       <p className="text-xs text-muted-foreground" aria-live="polite">
-        {shown.length === 1 ? "1 gasto" : `${shown.length} gastos`} · {formatAmount(shownTotal)}
+        {live.ok ? (
+          <>
+            {cardRows.length === 1 ? "1 cargo" : `${cardRows.length} cargos`} en la tarjeta · {formatAmount(sum(cardRows))}
+            {appRows.length > 0 && ` · ${appRows.length} solo en la app (${formatAmount(sum(appRows))})`}
+          </>
+        ) : (
+          <>
+            {appRows.length === 1 ? "1 gasto" : `${appRows.length} gastos`} · {formatAmount(sum(appRows))}
+          </>
+        )}
         {filtered && " (con filtros)"}
       </p>
 
       {shown.length === 0 ? (
         <p className="fc-float p-4 text-sm text-muted-foreground">
-          {rows.length ? "Ningún gasto con estos filtros." : "Sin gastos de la Amex este mes."}
+          {rows.length ? "Ningún movimiento con estos filtros." : "Sin movimientos de la Amex este mes."}
         </p>
       ) : (
         <>
@@ -323,23 +384,38 @@ function ExpenseList({
               <div key={day}>
                 <h3 className="pt-3 pb-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">{formatDayHeading(day)}</h3>
                 <ul>
-                  {list.map((p) => (
-                    <li key={p.id} className="border-b last:border-b-0">
-                      <button type="button" onClick={() => onOpen(p)} className="flex min-h-14 w-full items-center gap-3 py-1.5 text-left hover:bg-accent">
+                  {list.map((r) => {
+                    const clickable = r.kind !== "credit";
+                    const inner = (
+                      <>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold">{p.description || "Sin descripción"}</span>
-                          <span className={cn("block truncate text-xs", p.conceptId || p.purchaseId ? "text-muted-foreground" : "text-warning")}>
-                            {balance(p)} · {describe(p)}
+                          <span className="block truncate text-sm font-semibold">{textOf(r) || "Sin descripción"}</span>
+                          <span className={cn("block truncate text-xs", warn(r) ? "text-warning" : "text-muted-foreground")}>
+                            {subline(r)}
                           </span>
+                          {cardOf(r) && <span className="block truncate text-[11px] text-muted-foreground tabular-nums">{cardOf(r)}</span>}
                         </span>
                         <span className="flex shrink-0 flex-col items-end gap-0.5">
-                          <span className="text-[15px] font-bold tabular-nums">{formatAmount(p.amount)}</span>
-                          <Tag p={p} />
+                          <span className={cn("text-[15px] font-bold tabular-nums", r.kind === "credit" && "text-positive")}>
+                            {formatAmount(r.kind === "credit" ? -amountOf(r) : amountOf(r))}
+                          </span>
+                          <Tag row={r} />
                         </span>
-                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                      </button>
-                    </li>
-                  ))}
+                        {clickable && <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
+                      </>
+                    );
+                    return (
+                      <li key={rowKey(r)} className="border-b last:border-b-0">
+                        {clickable ? (
+                          <button type="button" onClick={() => open(r)} className="flex min-h-14 w-full items-center gap-3 py-1.5 text-left hover:bg-accent">
+                            {inner}
+                          </button>
+                        ) : (
+                          <div className="flex min-h-14 w-full items-center gap-3 py-1.5">{inner}</div>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             ))}
@@ -359,24 +435,36 @@ function ExpenseList({
                 </tr>
               </thead>
               <tbody>
-                {shown.map((p) => (
-                  <tr key={p.id} onClick={() => onOpen(p)} className="cursor-pointer hover:bg-accent">
-                    <td className="border-b px-3.5 py-2.5 text-muted-foreground tabular-nums">{formatDate(p.date).slice(0, 5)}</td>
-                    <td className="max-w-64 border-b px-3.5 py-2.5 font-semibold">
-                      <button type="button" onClick={(e) => (e.stopPropagation(), onOpen(p))} className="block max-w-full truncate text-left hover:underline">
-                        {p.description || "Sin descripción"}
-                      </button>
-                    </td>
-                    <td className="border-b px-3.5 py-2.5">{balance(p)}</td>
-                    <td className={cn("border-b px-3.5 py-2.5", p.conceptId || p.purchaseId ? "text-muted-foreground" : "text-warning")}>
-                      {describe(p)}
-                    </td>
-                    <td className="border-b px-3.5 py-2.5">
-                      <Tag p={p} />
-                    </td>
-                    <td className="border-b px-3.5 py-2.5 text-right font-bold tabular-nums">{formatAmount(p.amount)}</td>
-                  </tr>
-                ))}
+                {shown.map((r) => {
+                  const clickable = r.kind !== "credit";
+                  return (
+                    <tr key={rowKey(r)} onClick={clickable ? () => open(r) : undefined} className={cn(clickable && "cursor-pointer hover:bg-accent")}>
+                      <td className="border-b px-3.5 py-2.5 text-muted-foreground tabular-nums">{formatDate(dateOf(r)).slice(0, 5)}</td>
+                      <td className="max-w-72 border-b px-3.5 py-2 font-semibold">
+                        {clickable ? (
+                          <button type="button" onClick={(e) => (e.stopPropagation(), open(r))} className="block max-w-full truncate text-left hover:underline">
+                            {textOf(r) || "Sin descripción"}
+                          </button>
+                        ) : (
+                          <span className="block max-w-full truncate">{textOf(r)}</span>
+                        )}
+                        <span className="block truncate text-xs font-normal text-muted-foreground tabular-nums">
+                          {cardOf(r) ?? "Apuntado en la app"}
+                        </span>
+                      </td>
+                      <td className="border-b px-3.5 py-2.5 whitespace-nowrap">{whoOf(r) || "—"}</td>
+                      <td className={cn("max-w-44 truncate border-b px-3.5 py-2.5 whitespace-nowrap", warn(r) ? "text-warning" : "text-muted-foreground")}>
+                        {labelOf(r)}
+                      </td>
+                      <td className="border-b px-3.5 py-2.5 whitespace-nowrap">
+                        <Tag row={r} />
+                      </td>
+                      <td className={cn("border-b px-3.5 py-2.5 text-right font-bold tabular-nums", r.kind === "credit" && "text-positive")}>
+                        {formatAmount(r.kind === "credit" ? -amountOf(r) : amountOf(r))}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -386,10 +474,90 @@ function ExpenseList({
   );
 }
 
-function Tag({ p }: { p: Payment }) {
+/** De dónde sale la lista: Sumanza en directo (y cuándo se actualizó) o, si falla, lo guardado. */
+function SourceNote({ live, missing }: { live: Props["live"]; missing: number }) {
+  if (!live.ok) {
+    return (
+      <p role="status" className="rounded-xl border border-warning/40 px-3 py-2 text-xs text-warning">
+        {live.error} Se muestran los gastos guardados en la app.
+      </p>
+    );
+  }
+  const when = live.updatedAt
+    ? new Intl.DateTimeFormat("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" }).format(
+        new Date(live.updatedAt),
+      )
+    : null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+      <RefreshCw className="size-3.5 shrink-0" aria-hidden />
+      <span>En directo desde Sumanza{when ? ` · actualizado el ${when}` : ""}</span>
+      {missing > 0 && (
+        <span className="font-semibold text-warning">
+          · {missing === 1 ? "1 cargo sin apuntar" : `${missing} cargos sin apuntar`}
+        </span>
+      )}
+    </p>
+  );
+}
+
+function Tag({ row }: { row: LiveRow }) {
+  if (row.kind === "missing") return <span className="text-[11px] font-bold text-warning">SIN APUNTAR</span>;
+  if (row.kind === "credit") return <span className="text-[11px] font-bold text-positive">ABONO</span>;
+  const p = row.payment;
   if (p.pending) return <span className="text-[11px] font-bold text-warning">PENDIENTE</span>;
   if (p.purchaseId) return <span className="text-[11px] font-bold text-brand">SUPERMERCADO</span>;
+  if (row.kind === "app") return <span className="text-[11px] font-bold text-muted-foreground">SOLO EN LA APP</span>;
   return null;
+}
+
+/** Importe exacto del banco (con céntimos), para compararlo con lo apuntado. */
+const EXACT = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", minimumFractionDigits: 2 });
+
+/** Cargo de Sumanza que no está en la app: se añade como los de la importación diaria. */
+function AddMissingDialog({ movement, onClose }: { movement: LiveMovement; onClose: () => void }) {
+  const [busy, start] = useTransition();
+  const add = () =>
+    start(async () => {
+      const res = await addSumanzaChargeAction(movement.id);
+      if (!res.ok) return void toast.error(res.error);
+      start(() => {
+        toast.success("Cargo añadido. Ponle concepto desde la lista.");
+        onClose();
+      });
+    });
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Cargo sin apuntar</DialogTitle>
+          <DialogDescription>Está en Sumanza pero no en la app.</DialogDescription>
+        </DialogHeader>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+          <dt className="text-muted-foreground">Fecha</dt>
+          <dd className="tabular-nums">{formatDate(movement.date)}</dd>
+          <dt className="text-muted-foreground">Descripción</dt>
+          <dd className="break-words">{movement.description}</dd>
+          <dt className="text-muted-foreground">Tarjeta</dt>
+          <dd className="tabular-nums">{movement.card}</dd>
+          <dt className="text-muted-foreground">Importe</dt>
+          <dd className="font-bold tabular-nums">{EXACT.format(movement.amount)}</dd>
+        </dl>
+        <p className="text-sm text-muted-foreground">
+          Se añade sin concepto, pendiente de traspaso y pagado por {movement.holder ? OWNER_LABEL[movement.holder] : "«otros»"}. Si ya lo
+          apuntaste con otro importe, no lo añadas.
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose} className="h-11">
+            Cancelar
+          </Button>
+          <Button onClick={add} disabled={busy} className="h-11 px-4">
+            {busy ? "Añadiendo…" : "Añadir a la Amex"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 function EditDialog({ payment, shared, onClose }: { payment: Payment | null; shared: Shared; onClose: () => void }) {

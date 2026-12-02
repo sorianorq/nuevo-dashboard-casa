@@ -30,6 +30,8 @@ export type Payment = {
   purchaseId: string | null;
   wallet: string;
   paymentMethodId: string | null;
+  /** Id del movimiento de Sumanza del que se trajo (Amex), si viene de allí. */
+  sumanzaId?: string | null;
 };
 
 export type PaymentMethodKind = "tarjeta" | "efectivo" | "otro";

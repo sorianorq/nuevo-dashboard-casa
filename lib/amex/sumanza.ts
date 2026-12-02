@@ -40,7 +40,7 @@ type RawMovement = {
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
-async function get(path: string): Promise<{ data?: unknown[]; has_more?: boolean }> {
+async function get(path: string): Promise<{ data?: unknown; has_more?: boolean }> {
   const key = process.env.SUMANZA_API_KEY?.trim();
   if (!key) throw new Error("Falta SUMANZA_API_KEY.");
   for (let attempt = 0; ; attempt++) {
@@ -55,7 +55,7 @@ async function get(path: string): Promise<{ data?: unknown[]; has_more?: boolean
       continue;
     }
     const body = (await res.json().catch(() => null)) as
-      | { ok?: boolean; data?: unknown[]; has_more?: boolean; error?: { code?: string; message?: string } }
+      | { ok?: boolean; data?: unknown; has_more?: boolean; error?: { code?: string; message?: string } }
       | null;
     if (!res.ok || !body || body.ok === false) {
       const code = body?.error?.code ?? res.status;
@@ -65,28 +65,63 @@ async function get(path: string): Promise<{ data?: unknown[]; has_more?: boolean
   }
 }
 
-/** Movimientos de las tarjetas (todas las de la clave) desde una fecha (AAAA-MM-DD). */
-export async function cardMovementsSince(from: string): Promise<CardMovement[]> {
+function toMovement(m: RawMovement): CardMovement | null {
+  const id = str(m.uuid);
+  const date = str(m.booking_date);
+  const amount = Number(m.amount);
+  if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(amount)) return null;
+  return {
+    id,
+    date,
+    amount,
+    currency: str(m.currency) || "EUR",
+    description: (str(m.display_title) || str(m.description)).trim().replace(/\s+/g, " "),
+    cardId: str(m.product?.uuid),
+    cardName: str(m.product?.name),
+    holder: str(m.product?.holder_name) || null,
+  };
+}
+
+/** Movimientos de las tarjetas (todas las de la clave) entre dos fechas (AAAA-MM-DD, `to` opcional). */
+export async function cardMovementsBetween(from: string, to?: string): Promise<CardMovement[]> {
   const out: CardMovement[] = [];
+  const range = `from=${from}${to ? `&to=${to}` : ""}`;
   for (let page = 0; page < MAX_PAGES; page++) {
-    const body = await get(`/movements?kind=cards&from=${from}&limit=${PAGE}&offset=${page * PAGE}`);
+    const body = await get(`/movements?kind=cards&${range}&limit=${PAGE}&offset=${page * PAGE}`);
     for (const m of (body.data ?? []) as RawMovement[]) {
-      const id = str(m.uuid);
-      const date = str(m.booking_date);
-      const amount = Number(m.amount);
-      if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(amount)) continue;
-      out.push({
-        id,
-        date,
-        amount,
-        currency: str(m.currency) || "EUR",
-        description: (str(m.display_title) || str(m.description)).trim().replace(/\s+/g, " "),
-        cardId: str(m.product?.uuid),
-        cardName: str(m.product?.name),
-        holder: str(m.product?.holder_name) || null,
-      });
+      const mv = toMovement(m);
+      if (mv) out.push(mv);
     }
     if (!body.has_more) return out;
   }
   throw new Error("Sumanza devolvió demasiados movimientos: revisa el periodo.");
+}
+
+export const cardMovementsSince = (from: string) => cardMovementsBetween(from);
+
+/** Un movimiento por su id de Sumanza (null si no existe o no es de una tarjeta). */
+export async function cardMovement(id: string): Promise<CardMovement | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  try {
+    const body = (await get(`/movements/${id}`)) as { data?: unknown };
+    const raw = body.data as RawMovement | undefined;
+    if (!raw || raw.product?.type !== "card") return null;
+    return toMovement(raw);
+  } catch (e) {
+    if (e instanceof Error && /not_found|404/.test(e.message)) return null;
+    throw e;
+  }
+}
+
+export type SumanzaCard = { id: string; last4: string | null; holder: string | null; updatedAt: string | null };
+
+/** Tarjetas de la clave: últimos 4 dígitos y hora de la última actualización. */
+export async function listCards(): Promise<SumanzaCard[]> {
+  const body = await get(`/products?type=cards&limit=100`);
+  return ((body.data ?? []) as { uuid?: unknown; last4?: unknown; holder_name?: unknown; last_refresh_at?: unknown }[]).map((c) => ({
+    id: str(c.uuid),
+    last4: str(c.last4) || null,
+    holder: str(c.holder_name) || null,
+    updatedAt: str(c.last_refresh_at) || null,
+  }));
 }

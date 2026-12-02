@@ -91,6 +91,7 @@ export {
   type ExistingAmex,
   type NewAmexExpense,
 } from "./amex-import";
+export { getAmexLive, addSumanzaCharge } from "./amex-live";
 export {
   getAmex,
   getQuickAddData,

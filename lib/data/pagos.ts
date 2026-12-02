@@ -29,7 +29,7 @@ import { fetchAll, num } from "./query";
 const dbError = (e: { message: string }) => new Error(`Error de base de datos: ${e.message}`);
 
 const COLUMNS =
-  "id, expense_date, concept, amount, paid_by, pending, comments, concept_id, purchase_id, wallet, payment_method_id";
+  "id, expense_date, concept, amount, paid_by, pending, comments, concept_id, purchase_id, wallet, payment_method_id, import_hash";
 
 export function toPayment(r: Record<string, unknown>): Payment {
   return {
@@ -44,6 +44,7 @@ export function toPayment(r: Record<string, unknown>): Payment {
     purchaseId: r.purchase_id ? String(r.purchase_id) : null,
     wallet: String(r.wallet ?? ""),
     paymentMethodId: r.payment_method_id ? String(r.payment_method_id) : null,
+    sumanzaId: typeof r.import_hash === "string" && r.import_hash.startsWith("sz:") ? r.import_hash.slice(3) : null,
   };
 }
 

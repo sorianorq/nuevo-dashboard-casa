@@ -19,6 +19,7 @@ import { buttonVariants } from "@/components/ui/button";
 import {
   countWithoutConcept,
   getAmex,
+  getAmexLive,
   getDataContext,
   getQuickAddData,
   listAccounts,
@@ -29,6 +30,7 @@ import {
   type DataContext,
   type TxType,
 } from "@/lib/data";
+import { linkAmex } from "@/lib/amex/link";
 import { OWNER_LABEL } from "@/lib/balance";
 import { bankConfigured } from "@/lib/banking/enable-banking";
 import { MANUAL_ACCOUNT } from "@/lib/labels";
@@ -150,7 +152,9 @@ async function Content({ searchParams }: { searchParams: PageProps<"/movimientos
 type TabProps = { ctx: DataContext; ym: YearMonth; currentYm: YearMonth; today: string; tabs: React.ReactNode };
 
 async function AmexTab({ ctx, ym, currentYm, today, tabs }: TabProps) {
-  const { concepts, conceptsComplete, history, ...data } = await getAmex(ym);
+  const [{ concepts, conceptsComplete, history, ...data }, live] = await Promise.all([getAmex(ym), getAmexLive(ym)]);
+  // Lista en directo desde Sumanza, enlazada con los gastos guardados; sin Sumanza, lo guardado.
+  const rows = live.ok ? linkAmex(live.movements, data.month, live.edge) : data.month.map((payment) => ({ kind: "app" as const, payment }));
   return (
     <>
       {/* Pestañas y mes en la misma fila, como en Casa y en Resumen. */}
@@ -167,6 +171,8 @@ async function AmexTab({ ctx, ym, currentYm, today, tabs }: TabProps) {
       </div>
       <AmexView
         data={data}
+        rows={rows}
+        live={live.ok ? { ok: true, updatedAt: live.updatedAt } : { ok: false, error: live.error }}
         monthLabel={formatMonth(ym.year, ym.month)}
         monthNav={null}
         concepts={concepts}
