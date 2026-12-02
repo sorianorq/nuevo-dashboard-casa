@@ -15,7 +15,7 @@ export function ConceptSpend({ rows, total }: { rows: ConceptSpendRow[]; total: 
   const max = Math.max(...rows.map((r) => Math.max(r.amount, r.budget ?? 0)), 1);
 
   return (
-    <ul className="grid gap-x-8 gap-y-3 lg:grid-cols-2">
+    <ul className="grid gap-x-10 gap-y-4 lg:grid-cols-2">
       {rows.map((r, i) => {
         const Icon = conceptIcon(r.name, r.parentName);
         const over = r.budget !== null && r.amount > r.budget;
@@ -25,8 +25,7 @@ export function ConceptSpend({ rows, total }: { rows: ConceptSpendRow[]; total: 
             <div className="flex items-center justify-between gap-3">
               <span
                 aria-hidden
-                className="grid size-8 shrink-0 place-items-center rounded-xl"
-                style={{ background: "color-mix(in oklab, var(--series-expense) 12%, transparent)", color: "var(--series-expense)" }}
+                className="grid size-9 shrink-0 place-items-center rounded-xl bg-track text-foreground"
               >
                 <Icon className="size-4" strokeWidth={2.2} />
               </span>
@@ -39,7 +38,7 @@ export function ConceptSpend({ rows, total }: { rows: ConceptSpendRow[]; total: 
               </p>
               <p className="amount font-bold">{formatAmount(r.amount)}</p>
             </div>
-            <div className="relative mt-1.5 ml-11 flex h-2 gap-0.5 rounded-full bg-track" aria-hidden>
+            <div className="relative mt-1.5 ml-12 flex h-2 gap-0.5 rounded-full bg-track" aria-hidden>
               <div
                 className={cn("fc-grow-x h-2 rounded-full", r.conceptId === null ? "bg-muted-foreground" : "bg-series-expense")}
                 style={{ width: `${Math.max(((over ? (r.budget as number) : r.amount) / max) * 100, r.amount > 0 ? 1.5 : 0)}%`, "--i": i } as React.CSSProperties}
@@ -61,7 +60,7 @@ export function ConceptSpend({ rows, total }: { rows: ConceptSpendRow[]; total: 
                 />
               )}
             </div>
-            <p className="mt-1 ml-11 flex flex-wrap justify-between gap-x-3 text-[11px] text-muted-foreground tabular-nums">
+            <p className="mt-1 ml-12 flex flex-wrap justify-between gap-x-3 text-[11px] text-muted-foreground tabular-nums">
               <span>{formatPercent(share)} del gasto</span>
               {r.budget !== null && (
                 <span className={cn(over && "font-bold text-warning")}>

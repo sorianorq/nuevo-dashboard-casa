@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Target, TrendingUp } from "lucide-react";
-import { SectionIcon } from "./stat-card";
+import { IconBubble } from "./stat-card";
 import { formatAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -29,9 +29,9 @@ export function BudgetPace({
 }) {
   if (budget <= 0 && investBudget <= 0) {
     return (
-      <section aria-labelledby="pace-title" className="h-full fc-float p-4 lg:p-5">
+      <section aria-labelledby="pace-title" className="py-4 first:pt-0 last:pb-0">
         <h2 id="pace-title" className="flex items-center gap-2 text-sm font-bold">
-          <SectionIcon icon={Target} tone="var(--series-expense)" />
+          <IconBubble icon={Target} />
           Presupuesto del mes
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">Aún no hay presupuesto para este Balance.</p>
@@ -49,10 +49,10 @@ export function BudgetPace({
   const pct = (v: number) => `${(v / scale) * 100}%`;
 
   return (
-    <section aria-labelledby="pace-title" className="h-full fc-float p-4 lg:p-5">
+    <section aria-labelledby="pace-title" className="py-4 first:pt-0 last:pb-0">
       <div className="flex items-center justify-between gap-2">
         <h2 id="pace-title" className="flex items-center gap-2 text-sm font-bold">
-          <SectionIcon icon={Target} tone="var(--series-expense)" />
+          <IconBubble icon={Target} />
           Presupuesto del mes
         </h2>
         <Link href={href} className="inline-flex min-h-8 items-center gap-0.5 text-xs font-bold text-brand hover:underline">

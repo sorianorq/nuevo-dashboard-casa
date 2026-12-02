@@ -1,6 +1,6 @@
 # Estado del proyecto · traspaso entre sesiones
 
-Última actualización: 02/12/2026 (Amex desde Sumanza).
+Última actualización: 02/12/2026 (rediseño minimalista: paleta «Grafito y lima» y barra superior).
 
 Este documento resume lo hecho, lo pendiente y las decisiones tomadas, para que
 cualquier sesión nueva pueda continuar sin el historial del chat. Léelo después
@@ -285,14 +285,14 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   admin en la cookie `fc_admin_view`. Ambas se validan contra el rol en `lib/data/session.ts`.
   Las Server Actions reciben la pestaña, nunca un owner ni un userId.
 - **Tokens:** se usan los nombres exactos de la especificación como variables CSS. En
-  Tailwind, el dorado es `brand` / `brand-soft`, porque `muted` y `accent` son fondos en shadcn.
+  Tailwind, `--accent` es `brand` / `brand-soft`, porque `muted` y `accent` son fondos en shadcn.
 - **Resumen:**
   - el selector de admin también aparece en el Resumen;
   - el gasto por concepto sale solo de movimientos;
   - la media de 12 meses de Supermercado cuenta solo desde la primera compra registrada;
   - cualquier importe negativo es gasto, incluidos los traspasos a ahorro (regla literal).
-- **Paleta del gráfico:** el verde y el dorado de los tokens dan ΔE 14,2 con visión normal
-  (mínimo recomendado: 15). Se compensa con orden fijo, leyenda, tooltip y tabla.
+- **Paleta del gráfico (Grafito y lima):** ingresos tinta, gastos gris, ahorro verde; se
+  distinguen además por forma (barras / línea), orden fijo, leyenda, tooltip y tabla.
 - **Balances (fase 2), decidido por Ricardo el 18/11/2026:**
   - el Real de un concepto enlazado sale **solo de su origen** (`link_source`): movimientos
     (`flow = normal`), Pagos (`amex_expenses`) o Supermercado (`supermarket_purchases`).
@@ -436,12 +436,26 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   al euro y sin «€») y los ejes de gráficos; porcentajes con 1 decimal; recuentos, enteros.
   Todo sale de `lib/format.ts` (`formatAmount`, `formatSignedAmount`, `formatCellRounded`…).
   Las casillas de edición siguen admitiendo y mostrando céntimos exactos.
-- **Menú lateral plegable (ordenador, 18/11/2026):** icono en la cabecera del menú para
-  ocultarlo y botón arriba a la izquierda para mostrarlo. Se recuerda en el navegador
-  (`localStorage` `fc-sidebar`) y se aplica antes de pintar con un script en `app/layout.tsx`
-  que pone `data-sidebar="closed"` en `<html>`; las reglas están en `globals.css` **fuera de
-  `@layer`** (si no, `lg:flex` / `lg:pl-[260px]` mandan). Ojo: tras cambiar `globals.css`,
-  una compilación local puede reutilizar CSS antiguo; `rm -rf .next` lo arregla.
+- **Rediseño minimalista (02/12/2026, petición de Ricardo):** propuesta con 3 paletas en
+  https://claude.ai/artifact/C9VN4XvRSVhhc33gcynY3q; Ricardo eligió **«Grafito y lima»**.
+  - Tokens nuevos en `globals.css` (y en la especificación, apartado 4): neutros grafito,
+    `--accent` = tinta, más `--hl` (lima) y `--on-hl` para el campo de color (utilidades
+    `bg-hl`, `text-on-hl`). El juego oscuro queda comentado, elegido pero sin activar.
+    Contrastes comprobados: texto ≥ 4,5:1 y series ≥ 3:1. Dentro del campo lima no se usa
+    verde/rojo (no llega a 4,5:1): la señal va en ▲/▼ y texto.
+  - `.fc-float` ahora es plana (radio 20 px, sin borde ni sombra) en toda la app.
+  - **Barra superior** (`components/layout/top-bar.tsx`) en lugar del menú lateral, la barra
+    inferior y la cabecera del móvil (borrados; también el menú plegable y su script). En
+    móvil, solo iconos y el «+» flotante (`AddFab`); el botón «Gasto» de Resumen/Súper se quitó
+    por duplicado (queda «Ticket», encima del «+»). El asistente pasa a icono de la barra.
+    El avatar (`user-avatar.tsx`) lleva a Ajustes.
+  - **Resumen:** ahorro del mes en el campo lima (`savings-hero.tsx`, sustituye a
+    «Adónde fue el dinero»), tira de 3 cifras (ingresos, gastos, ahorro del año), gráfico
+    12 meses con el mes elegido resaltado ⅔ + «Este mes» ⅓ (presupuesto, Súper y Amex en una
+    tarjeta), gasto por concepto con iconos en burbuja. Borrados `money-split` y `mini-bars`.
+  - Iconos de la PWA regenerados (FC negro sobre lima).
+  - Comprobado con la sesión de prueba: 7 pantallas a 390 y 1440 px sin errores ni
+    desbordamiento; lint y build correctos.
 - **Hoja anual de Balances a lo ancho (18/11/2026):** la página de Balances usa hasta 1840 px
   (`data-wide` + `has-[[data-wide]]` en `app-shell.tsx`; el resto sigue en 1240 px). Tabla más
   compacta: en 1440 px caben los 12 meses y el Total (también Andrea con Notas); en modo manual
@@ -854,7 +868,7 @@ y el rol admin. La importación sí está probada contra la base de datos real (
 
 ```
 app/login, app/sin-acceso              públicas / sin rol
-app/(app)/layout.tsx                   carcasa (menú y barra inferior)
+app/(app)/layout.tsx                   carcasa (barra superior y «+» flotante)
 app/(app)/resumen                      Paso 2
 app/(app)/movimientos                  banco + gastos a mano + Amex (+ bancos/, cuentas/, revisar/,
                                        actions.ts, pagos-actions.ts)

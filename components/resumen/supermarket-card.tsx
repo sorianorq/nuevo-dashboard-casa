@@ -12,6 +12,7 @@ import {
 import { ymKey } from "@/lib/months";
 import { Delta } from "./delta";
 import { Sparkline } from "./sparkline";
+import { IconBubble } from "./stat-card";
 
 export function SupermarketCard({ data }: { data: SupermarketSummary }) {
   const prevNote = data.isCurrentMonth
@@ -19,17 +20,17 @@ export function SupermarketCard({ data }: { data: SupermarketSummary }) {
     : "mes completo";
 
   return (
-    <section className="fc-float p-4 lg:p-5" aria-labelledby="super-title">
+    <section className="py-4 first:pt-0 last:pb-0" aria-labelledby="super-title">
       <div className="flex items-center justify-between gap-2">
         <h2 id="super-title" className="inline-flex items-center gap-2 text-sm font-bold">
-          <ShoppingBasket className="size-4 text-brand" aria-hidden />
+          <IconBubble icon={ShoppingBasket} />
           Supermercado
         </h2>
         <Link href="/supermercado" className="inline-flex min-h-11 items-center text-xs font-semibold text-brand hover:underline">
           Ver
         </Link>
       </div>
-      <p className="text-[24px] leading-tight font-extrabold tracking-tight tabular-nums">
+      <p className="mt-1 text-[22px] leading-tight font-extrabold tracking-tight tabular-nums">
         {formatAmount(data.spent)}
       </p>
       {data.isCurrentMonth && <p className="text-xs text-muted-foreground">Del día 1 a hoy</p>}

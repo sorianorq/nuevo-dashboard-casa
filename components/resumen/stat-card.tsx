@@ -52,3 +52,12 @@ export function StatCard({
 export function SectionIcon({ icon: Icon, tone }: { icon: LucideIcon; tone?: string }) {
   return <Icon aria-hidden className="size-4 shrink-0" strokeWidth={2.2} style={{ color: tone ?? "var(--accent)" }} />;
 }
+
+/** Icono dentro de una burbuja suave (--track): cabeceras y cifras del Resumen. */
+export function IconBubble({ icon: Icon, tone, className }: { icon: LucideIcon; tone?: string; className?: string }) {
+  return (
+    <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-xl bg-track text-foreground", className)}>
+      <Icon className="size-[18px]" strokeWidth={2.2} style={tone ? { color: tone } : undefined} />
+    </span>
+  );
+}

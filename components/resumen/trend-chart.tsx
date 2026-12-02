@@ -3,6 +3,7 @@
 import {
   Bar,
   CartesianGrid,
+  Cell,
   ComposedChart,
   Line,
   ReferenceLine,
@@ -29,10 +30,14 @@ const SERIES = [
   { key: "ahorro", label: "Ahorro", color: "var(--series-savings)", kind: "line" },
 ] as const;
 
-/** Gráfico 12 meses: barras ingresos/gastos + línea de ahorro (un solo eje, €). */
-export function TrendChart({ data }: { data: TrendPoint[] }) {
+/**
+ * Gráfico 12 meses: barras ingresos/gastos + línea de ahorro (un solo eje, €).
+ * El mes elegido (`highlight`) va en color pleno; el resto, atenuado.
+ */
+export function TrendChart({ data, highlight }: { data: TrendPoint[]; highlight?: string }) {
+  const dim = (key: string) => (highlight && key !== highlight ? 0.35 : 1);
   return (
-    <div>
+    <div className="flex h-full flex-col">
       <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-muted-foreground" aria-label="Leyenda">
         {SERIES.map((s) => (
           <li key={s.key} className="inline-flex items-center gap-1.5">
@@ -45,7 +50,7 @@ export function TrendChart({ data }: { data: TrendPoint[] }) {
           </li>
         ))}
       </ul>
-      <div className="h-[240px] lg:h-[280px]" role="img" aria-label="Ingresos, gastos y ahorro de los últimos 12 meses. Detalle en la tabla siguiente.">
+      <div className="h-[240px] lg:h-auto lg:min-h-[280px] lg:flex-1" role="img" aria-label="Ingresos, gastos y ahorro de los últimos 12 meses. Detalle en la tabla siguiente.">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} barGap={2} barCategoryGap="22%">
             <CartesianGrid vertical={false} stroke="var(--border)" />
@@ -69,15 +74,23 @@ export function TrendChart({ data }: { data: TrendPoint[] }) {
               cursor={{ fill: "var(--track)", fillOpacity: 0.6 }}
               content={(props) => <TrendTooltip active={props.active} payload={props.payload} />}
             />
-            <Bar dataKey="ingresos" name="Ingresos" fill="var(--series-income)" radius={[4, 4, 0, 0]} maxBarSize={22} />
-            <Bar dataKey="gastos" name="Gastos" fill="var(--series-expense)" radius={[4, 4, 0, 0]} maxBarSize={22} />
+            <Bar dataKey="ingresos" name="Ingresos" fill="var(--series-income)" radius={[4, 4, 0, 0]} maxBarSize={18}>
+              {data.map((d) => (
+                <Cell key={d.key} fillOpacity={dim(d.key)} />
+              ))}
+            </Bar>
+            <Bar dataKey="gastos" name="Gastos" fill="var(--series-expense)" radius={[4, 4, 0, 0]} maxBarSize={18}>
+              {data.map((d) => (
+                <Cell key={d.key} fillOpacity={dim(d.key)} />
+              ))}
+            </Bar>
             <Line
               dataKey="ahorro"
               name="Ahorro"
               type="linear"
               stroke="var(--series-savings)"
-              strokeWidth={2}
-              dot={{ r: 4, fill: "var(--series-savings)", stroke: "var(--surface)", strokeWidth: 2 }}
+              strokeWidth={2.5}
+              dot={{ r: 3.5, fill: "var(--series-savings)", stroke: "var(--surface)", strokeWidth: 2 }}
               activeDot={{ r: 5, fill: "var(--series-savings)", stroke: "var(--surface)", strokeWidth: 2 }}
             />
           </ComposedChart>
