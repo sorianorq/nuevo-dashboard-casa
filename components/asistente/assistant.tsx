@@ -85,22 +85,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Botón flotante (solo ordenador). */
-export function AssistantFab() {
-  const { open } = useAssistant();
-  return (
-    <button
-      type="button"
-      onClick={open}
-      className="fixed right-6 bottom-6 z-30 hidden h-12 items-center gap-2 rounded-full bg-brand pr-5 pl-4 text-sm font-semibold text-primary-foreground shadow-lg transition-transform hover:scale-[1.03] active:scale-95 lg:flex"
-    >
-      <Sparkles className="size-5" aria-hidden />
-      Asistente
-    </button>
-  );
-}
-
-/** Icono de la cabecera del móvil. */
+/** Icono del asistente en la barra superior. */
 export function AssistantHeaderButton() {
   const { open } = useAssistant();
   return (
