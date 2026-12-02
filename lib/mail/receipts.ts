@@ -15,7 +15,7 @@ import { simpleParser } from "mailparser";
 /** Búsquedas de Gmail de los recibos que se importan. */
 const RECEIPT_SEARCHES = ['subject:"Recibo de Cobardes y Gallinas"'];
 
-const MAX_EMAILS = 25;
+const MAX_EMAILS = 60;
 
 export type ReceiptEmail = {
   /** Message-ID del correo (o el UID si no tiene). */

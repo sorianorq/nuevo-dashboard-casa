@@ -11,7 +11,7 @@ import { addDaysIso } from "@/lib/supermarket/receipt-match";
  */
 export const maxDuration = 300;
 
-const CONCURRENCY = 4;
+const CONCURRENCY = 6;
 
 export async function GET(request: Request) {
   try {
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   }
   if (!mailConfigured()) return Response.json({ ok: false, configured: false, error: new MailNotConfigured().message });
 
-  const days = Math.min(400, Math.max(7, Number(new URL(request.url).searchParams.get("dias")) || 90));
+  const days = Math.min(800, Math.max(7, Number(new URL(request.url).searchParams.get("dias")) || 90));
   try {
     const emails = await fetchReceiptEmails(days);
     const reads = new Array<Awaited<ReturnType<typeof readReceiptText>> | null>(emails.length).fill(null);

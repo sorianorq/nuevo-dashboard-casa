@@ -29,7 +29,16 @@ type State =
   | { status: "error"; message: string; configured: boolean }
   | { status: "done"; days: number; receipts: Receipt[] };
 
+/** Días desde el 1 de enero del año pasado hasta hoy (para «Buscar desde …»). */
+function daysSinceLastYear() {
+  const now = new Date();
+  const year = now.getFullYear() - 1;
+  const days = Math.ceil((now.getTime() - new Date(year, 0, 1).getTime()) / 86_400_000) + 1;
+  return { year, days };
+}
+
 export function EmailReceiptsButton() {
+  const [sinceLastYear] = useState(daysSinceLastYear);
   const { openWithReceipt } = usePurchaseEditor();
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<State>({ status: "idle" });
@@ -151,6 +160,11 @@ export function EmailReceiptsButton() {
             {state.status === "done" && state.days < 400 && (
               <Button variant="outline" onClick={() => void search(400)}>
                 Buscar en el último año
+              </Button>
+            )}
+            {state.status === "done" && state.days < sinceLastYear.days && (
+              <Button variant="outline" onClick={() => void search(sinceLastYear.days)}>
+                Buscar desde {sinceLastYear.year}
               </Button>
             )}
             {state.status === "error" && state.configured && (
