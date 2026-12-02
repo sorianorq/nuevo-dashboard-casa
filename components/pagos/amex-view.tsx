@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from "@/lib/utils";
 import { formatAmount, formatDate, formatDayHeading } from "@/lib/format";
 import { todayIso } from "@/lib/months";
-import { amexPayer, type Payment } from "@/lib/calc/pagos";
+import { amexPayer, PAID_BY_LABEL, type Payment } from "@/lib/calc/pagos";
 import { OWNER_LABEL, type Owner } from "@/lib/balance";
 import type { AmexData } from "@/lib/data/pagos";
 import { addSumanzaChargeAction, markTransferredAction } from "@/app/(app)/movimientos/pagos-actions";
@@ -266,7 +266,7 @@ const RAW = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFr
 
 /** Celdas de un gasto que solo está en la app (sin registro en Sumanza). */
 const appCell = (key: string, p: Payment): string | null =>
-  key === "bookingDate" ? p.date : key === "description" ? p.description : key === "amount" ? RAW.format(-p.amount) : null;
+  key === "bookingDate" ? p.date : key === "description" ? p.description : key === "amount" ? RAW.format(-p.amount) : key === "holder" ? (p.paidBy ? PAID_BY_LABEL[p.paidBy] : null) : null;
 
 const MISSING = "__missing";
 const CREDIT = "__credit";
