@@ -798,6 +798,15 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     vuelve a leer de Sumanza en el servidor), **SOLO EN LA APP** (apuntado a mano y sin cargo
     igual) y **ABONO** (recibo mensual, solo informativo). Datos clave, pendientes y cuadre
     siguen saliendo de lo guardado. Si Sumanza falla, aviso y lista de lo guardado.
+  - **Fallo en producción corregido (02/12/2026):** la lista salía siempre de lo guardado porque
+    el `try/catch` de `getAmexLive` capturaba la señal interna de Next al preparar la página
+    («During prerendering, `connection()` rejects…»). Ahora llama a `unstable_rethrow` primero.
+    En `next dev` no se ve: probar con `npm run build && npx next start`.
+  - **Tabla central del registro (02/12/2026, petición de Ricardo):** en ordenador, la lista ocupa
+    todo el ancho debajo de los datos clave y enseña cada campo del listado de Sumanza tal cual
+    (fecha, descripción, importe con signo, moneda, tarjeta, titular, entidad, categoría, título,
+    nota, saldo, revisión, conciliación, adjuntos; «—» si viene vacío) y al final «En la app».
+    En el móvil sigue la lista por días.
   - **Nuevo gasto** ya no ocupa un bloque: botón flotante «+ Amex» abajo a la derecha (en
     ordenador, encima del de Asistente) que abre el formulario en una ventana.
 - **Cuentas a mano (26/11/2026, petición de Ricardo):** `/movimientos/cuentas` (enlace desde

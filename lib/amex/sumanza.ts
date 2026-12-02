@@ -24,6 +24,27 @@ export type CardMovement = {
   cardName: string;
   /** Nombre del titular de la tarjeta, tal cual (puede faltar). */
   holder: string | null;
+  /** El registro tal como lo da Sumanza (para enseñarlo en la tabla). */
+  record: SumanzaRecord;
+};
+
+/** Campos del listado de movimientos de Sumanza, tal cual (null = viene vacío). */
+export type SumanzaRecord = {
+  bookingDate: string;
+  amount: string;
+  currency: string;
+  description: string | null;
+  displayTitle: string | null;
+  userDescription: string | null;
+  category: string | null;
+  reviewStatus: string | null;
+  reconciliationStatus: string | null;
+  attachmentCount: number | null;
+  runningBalance: string | null;
+  productType: string | null;
+  productName: string | null;
+  holderName: string | null;
+  bank: string | null;
 };
 
 export const sumanzaConfigured = () => !!process.env.SUMANZA_API_KEY?.trim();
@@ -35,6 +56,13 @@ type RawMovement = {
   currency?: unknown;
   description?: unknown;
   display_title?: unknown;
+  user_description?: unknown;
+  running_balance?: unknown;
+  review_status?: unknown;
+  reconciliation_status?: unknown;
+  attachment_count?: unknown;
+  category?: { name?: unknown; emoji?: unknown } | null;
+  bank?: { name?: unknown } | null;
   product?: { type?: unknown; uuid?: unknown; name?: unknown; holder_name?: unknown } | null;
 };
 
@@ -79,6 +107,23 @@ function toMovement(m: RawMovement): CardMovement | null {
     cardId: str(m.product?.uuid),
     cardName: str(m.product?.name),
     holder: str(m.product?.holder_name) || null,
+    record: {
+      bookingDate: date,
+      amount: m.amount == null ? "" : String(m.amount),
+      currency: str(m.currency),
+      description: str(m.description) || null,
+      displayTitle: str(m.display_title) || null,
+      userDescription: str(m.user_description) || null,
+      category: [str(m.category?.emoji), str(m.category?.name)].filter(Boolean).join(" ") || null,
+      reviewStatus: str(m.review_status) || null,
+      reconciliationStatus: str(m.reconciliation_status) || null,
+      attachmentCount: typeof m.attachment_count === "number" ? m.attachment_count : null,
+      runningBalance: m.running_balance == null ? null : String(m.running_balance),
+      productType: str(m.product?.type) || null,
+      productName: str(m.product?.name) || null,
+      holderName: str(m.product?.holder_name) || null,
+      bank: str(m.bank?.name) || null,
+    },
   };
 }
 

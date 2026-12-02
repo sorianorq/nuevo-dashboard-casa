@@ -1,4 +1,5 @@
 import type { Payment } from "@/lib/calc/pagos";
+import type { SumanzaRecord } from "./sumanza";
 
 /**
  * Lista de la Amex «en directo» (decisión de Ricardo, 02/12/2026): los
@@ -17,6 +18,10 @@ export type LiveMovement = {
   card: string;
   /** Titular en minúsculas si es andrea o ricardo. */
   holder: "andrea" | "ricardo" | null;
+  /** Últimos 4 dígitos de la tarjeta. */
+  last4: string | null;
+  /** El registro de Sumanza tal cual. */
+  record: SumanzaRecord;
 };
 
 export type AmexLive =

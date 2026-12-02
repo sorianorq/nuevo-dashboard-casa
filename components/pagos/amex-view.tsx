@@ -19,6 +19,7 @@ import { OWNER_LABEL, type Owner } from "@/lib/balance";
 import type { AmexData } from "@/lib/data/pagos";
 import { addSumanzaChargeAction, markTransferredAction } from "@/app/(app)/movimientos/pagos-actions";
 import type { LiveMovement, LiveRow } from "@/lib/amex/link";
+import type { SumanzaRecord } from "@/lib/amex/sumanza";
 import { PaymentForm, type PaymentFormProps } from "./payment-form";
 
 type Shared = Omit<PaymentFormProps, "payment" | "onDone" | "onCancel" | "idPrefix">;
@@ -67,6 +68,10 @@ export function AmexView({ data, rows, live, monthLabel, monthNav, ...shared }: 
         <div className="contents lg:flex lg:flex-col lg:gap-5">
           <Kpis data={data} monthLabel={monthLabel} />
           <CycleCard cycle={data.cycle} />
+        </div>
+
+        {/* Registro de Sumanza: tabla central, a todo el ancho. */}
+        <div className="order-3 lg:order-none lg:col-span-2">
           <ExpenseList
             rows={rows}
             live={live}
@@ -233,6 +238,33 @@ function PendingCard({
   );
 }
 
+/** Columnas del registro de Sumanza, en el orden y con el valor que da la API. */
+const SUMANZA_COLUMNS: {
+  key: string;
+  label: string;
+  right?: boolean;
+  mono?: boolean;
+  get: (r: SumanzaRecord, last4: string | null) => string | null;
+}[] = [
+  { key: "bookingDate", label: "Fecha", mono: true, get: (r) => r.bookingDate },
+  { key: "description", label: "Descripción", get: (r) => r.description },
+  { key: "amount", label: "Importe", right: true, mono: true, get: (r) => (r.amount ? RAW.format(Number(r.amount)) : null) },
+  { key: "currency", label: "Moneda", get: (r) => r.currency || null },
+  { key: "product", label: "Tarjeta", mono: true, get: (r, last4) => [r.productName, last4 ? `····${last4}` : ""].filter(Boolean).join(" ") || null },
+  { key: "holder", label: "Titular", get: (r) => r.holderName },
+  { key: "bank", label: "Entidad", get: (r) => r.bank },
+  { key: "category", label: "Categoría", get: (r) => r.category },
+  { key: "displayTitle", label: "Título", get: (r) => (r.displayTitle && r.displayTitle !== r.description ? r.displayTitle : null) },
+  { key: "userDescription", label: "Nota", get: (r) => r.userDescription },
+  { key: "runningBalance", label: "Saldo", right: true, mono: true, get: (r) => (r.runningBalance ? RAW.format(Number(r.runningBalance)) : null) },
+  { key: "reviewStatus", label: "Revisión", get: (r) => r.reviewStatus },
+  { key: "reconciliationStatus", label: "Conciliación", get: (r) => r.reconciliationStatus },
+  { key: "attachmentCount", label: "Adjuntos", right: true, mono: true, get: (r) => (r.attachmentCount == null ? null : String(r.attachmentCount)) },
+];
+
+/** Importe con signo y céntimos, como viene en el registro (cargo negativo). */
+const RAW = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" });
+
 const MISSING = "__missing";
 const CREDIT = "__credit";
 
@@ -324,8 +356,8 @@ function ExpenseList({
 
   return (
     <section aria-labelledby="list-title" className="order-3 space-y-3 lg:order-none">
-      <h2 id="list-title" className="sr-only">
-        Movimientos del mes
+      <h2 id="list-title" className="text-base font-bold lg:text-[17px]">
+        {live.ok ? "Movimientos de la tarjeta (Sumanza)" : "Gastos del mes"}
       </h2>
       <SourceNote live={live} missing={missing} />
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
@@ -421,46 +453,53 @@ function ExpenseList({
             ))}
           </div>
 
-          {/* Ordenador: tabla */}
+          {/* Ordenador: el registro de Sumanza tal cual, con lo que hay en la app al final. */}
           <div className="hidden overflow-x-auto fc-float lg:block">
-            <table className="w-full min-w-[40rem] border-collapse text-sm">
+            <table className="w-full min-w-[72rem] border-collapse text-[13px]">
               <thead>
-                <tr className="text-left text-xs font-bold tracking-wide text-muted-foreground uppercase">
-                  <th scope="col" className="border-b px-3.5 py-3">Fecha</th>
-                  <th scope="col" className="border-b px-3.5 py-3">Descripción</th>
-                  <th scope="col" className="border-b px-3.5 py-3">Lo paga</th>
-                  <th scope="col" className="border-b px-3.5 py-3">Concepto</th>
-                  <th scope="col" className="border-b px-3.5 py-3">Estado</th>
-                  <th scope="col" className="border-b px-3.5 py-3 text-right">Importe</th>
+                <tr className="text-left text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                  {SUMANZA_COLUMNS.map((c) => (
+                    <th key={c.key} scope="col" className={cn("border-b px-3 py-3 whitespace-nowrap", c.right && "text-right")}>
+                      {c.label}
+                    </th>
+                  ))}
+                  <th scope="col" className="border-b border-l px-3 py-3 whitespace-nowrap">En la app</th>
                 </tr>
               </thead>
               <tbody>
                 {shown.map((r) => {
                   const clickable = r.kind !== "credit";
+                  const rec = r.kind === "app" ? null : r.movement.record;
+                  const last4 = r.kind === "app" ? null : r.movement.last4;
                   return (
-                    <tr key={rowKey(r)} onClick={clickable ? () => open(r) : undefined} className={cn(clickable && "cursor-pointer hover:bg-accent")}>
-                      <td className="border-b px-3.5 py-2.5 text-muted-foreground tabular-nums">{formatDate(dateOf(r)).slice(0, 5)}</td>
-                      <td className="max-w-72 border-b px-3.5 py-2 font-semibold">
-                        {clickable ? (
-                          <button type="button" onClick={(e) => (e.stopPropagation(), open(r))} className="block max-w-full truncate text-left hover:underline">
-                            {textOf(r) || "Sin descripción"}
-                          </button>
-                        ) : (
-                          <span className="block max-w-full truncate">{textOf(r)}</span>
-                        )}
-                        <span className="block truncate text-xs font-normal text-muted-foreground tabular-nums">
-                          {cardOf(r) ?? "Apuntado en la app"}
-                        </span>
-                      </td>
-                      <td className="border-b px-3.5 py-2.5 whitespace-nowrap">{whoOf(r) || "—"}</td>
-                      <td className={cn("max-w-44 truncate border-b px-3.5 py-2.5 whitespace-nowrap", warn(r) ? "text-warning" : "text-muted-foreground")}>
-                        {labelOf(r)}
-                      </td>
-                      <td className="border-b px-3.5 py-2.5 whitespace-nowrap">
+                    <tr key={rowKey(r)} onClick={clickable ? () => open(r) : undefined} className={cn("align-top", clickable && "cursor-pointer hover:bg-accent")}>
+                      {SUMANZA_COLUMNS.map((c) => {
+                        const value = rec ? c.get(rec, last4) : c.key === "bookingDate" ? r.kind === "app" ? r.payment.date : null : c.key === "description" && r.kind === "app" ? r.payment.description : null;
+                        return (
+                          <td
+                            key={c.key}
+                            className={cn(
+                              "border-b px-3 py-2.5",
+                              c.right && "text-right",
+                              c.mono && "tabular-nums",
+                              c.key === "description" ? "max-w-80 font-semibold" : "whitespace-nowrap",
+                              c.key === "amount" && rec && Number(rec.amount) > 0 && "text-positive",
+                              value == null && "text-muted-foreground",
+                            )}
+                          >
+                            {c.key === "description" && clickable ? (
+                              <button type="button" onClick={(e) => (e.stopPropagation(), open(r))} className="block max-w-full truncate text-left hover:underline">
+                                {value ?? "—"}
+                              </button>
+                            ) : (
+                              <span className={cn(c.key === "description" && "block truncate")}>{value ?? "—"}</span>
+                            )}
+                          </td>
+                        );
+                      })}
+                      <td className="border-b border-l px-3 py-2.5 whitespace-nowrap">
+                        <span className={cn("block", warn(r) ? "text-warning" : "text-muted-foreground")}>{subline(r)}</span>
                         <Tag row={r} />
-                      </td>
-                      <td className={cn("border-b px-3.5 py-2.5 text-right font-bold tabular-nums", r.kind === "credit" && "text-positive")}>
-                        {formatAmount(r.kind === "credit" ? -amountOf(r) : amountOf(r))}
                       </td>
                     </tr>
                   );

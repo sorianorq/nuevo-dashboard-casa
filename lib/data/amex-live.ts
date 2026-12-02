@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { monthEnd, monthStart, type YearMonth } from "@/lib/months";
 import type { PaidBy } from "@/lib/calc/pagos";
@@ -62,10 +63,14 @@ export async function getAmexLive(ym: YearMonth): Promise<AmexLive> {
             description: m.description,
             card: [holder ? capital(holder) : m.cardName || "Tarjeta", digits ? `····${digits}` : ""].filter(Boolean).join(" "),
             holder,
+            last4: digits ?? null,
+            record: m.record,
           };
         }),
     };
   } catch (e) {
+    // Las señales internas de Next (página que se prepara por adelantado) no son errores.
+    unstable_rethrow(e);
     console.error("Amex en directo (Sumanza):", e);
     return { ok: false, error: "No se pudo leer Sumanza ahora." };
   }
