@@ -238,6 +238,12 @@ function PendingCard({
   );
 }
 
+/** Solo el nombre de pila del titular: «RICARDO …» → «Ricardo». */
+const firstName = (name: string | null) => {
+  const first = name?.trim().split(/\s+/)[0]?.toLowerCase();
+  return first ? first.charAt(0).toUpperCase() + first.slice(1) : null;
+};
+
 /**
  * Columnas de la tabla (Ricardo, 02/12/2026: Fecha, Descripción, Importe y
  * Titular), con el valor tal como lo da Sumanza.
@@ -252,7 +258,7 @@ const SUMANZA_COLUMNS: {
   { key: "bookingDate", label: "Fecha", mono: true, get: (r) => r.bookingDate },
   { key: "description", label: "Descripción", get: (r) => r.description },
   { key: "amount", label: "Importe", right: true, mono: true, get: (r) => (r.amount ? RAW.format(Number(r.amount)) : null) },
-  { key: "holder", label: "Titular", get: (r) => r.holderName },
+  { key: "holder", label: "Titular", get: (r) => firstName(r.holderName) },
 ];
 
 /** Importe con signo y céntimos, como viene en el registro (cargo negativo). */
