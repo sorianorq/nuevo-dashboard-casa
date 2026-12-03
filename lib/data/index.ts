@@ -29,11 +29,13 @@ export {
   listAccounts,
   createAccount,
   listAccountsWithCounts,
+  listAccountBalances,
   deleteAccount,
   RAW_ACCOUNT_NAME,
   type Account,
   type AccountType,
   type AccountRow,
+  type AccountBalance,
 } from "./accounts";
 export {
   listTransactions,

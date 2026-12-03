@@ -436,6 +436,17 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   al euro y sin «€») y los ejes de gráficos; porcentajes con 1 decimal; recuentos, enteros.
   Todo sale de `lib/format.ts` (`formatAmount`, `formatSignedAmount`, `formatCellRounded`…).
   Las casillas de edición siguen admitiendo y mostrando céntimos exactos.
+- **Saldo en cuenta en Movimientos (03/12/2026, petición de Ricardo):** en Casa y la persona,
+  bloque bajo las cifras con el saldo de cada cuenta del Balance y el total (`listAccountBalances`).
+  - Sale de `transactions.balance` (lo traen los extractos y «Traer del banco»): el del último
+    movimiento con saldo; si ese día hay varios, el que cierra la cadena (saldo − importe).
+  - Con un mes pasado elegido, saldo a fin de ese mes; si no, el último conocido. Cada cuenta
+    enseña la fecha de su saldo (algunas no tienen movimientos desde abril).
+  - Los préstamos se ven pero no suman al total; la Cuenta Raw no sale (junta cuentas quitadas).
+  - **Pendiente:** la cuenta corriente personal de Ricardo trae los movimientos del banco sin
+    saldo, así que no aparece. Para tenerla habría que pedir el saldo a Enable Banking
+    (`/accounts/{id}/balances`); se dejó «sin saldos» el 26/11/2026, falta que Ricardo decida.
+  - Comprobado en claro y oscuro, 390 y 1440 px: Casa, persona, mes pasado y todos los meses.
 - **Rediseño minimalista (02/12/2026, petición de Ricardo):** propuesta con 3 paletas en
   https://claude.ai/artifact/C9VN4XvRSVhhc33gcynY3q; Ricardo eligió **«Grafito y lima»**.
   - Tokens nuevos en `globals.css` (y en la especificación, apartado 4): neutros grafito,

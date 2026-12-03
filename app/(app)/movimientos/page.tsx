@@ -6,6 +6,7 @@ import { BalanceSwitcher } from "@/components/layout/balance-switcher";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { SegmentedLinks } from "@/components/layout/segmented";
+import { AccountBalances } from "@/components/movimientos/account-balances";
 import { BankSyncButton } from "@/components/movimientos/bank-sync-button";
 import { ConceptChangeProvider } from "@/components/movimientos/concept-change";
 import { ConceptsProvider } from "@/components/movimientos/concepts-context";
@@ -23,6 +24,7 @@ import {
   getDataContext,
   getQuickAddData,
   listAccounts,
+  listAccountBalances,
   listBankConnections,
   listConcepts,
   listManualPayments,
@@ -35,7 +37,7 @@ import { OWNER_LABEL } from "@/lib/balance";
 import { bankConfigured } from "@/lib/banking/enable-banking";
 import { MANUAL_ACCOUNT } from "@/lib/labels";
 import { formatMonth, formatMonthTitle } from "@/lib/format";
-import { ALL_MONTHS, compareYm, parseYm, todayIso, ymKey, ymOf, type YearMonth } from "@/lib/months";
+import { ALL_MONTHS, compareYm, monthEnd, parseYm, todayIso, ymKey, ymOf, type YearMonth } from "@/lib/months";
 import { matchesWords, searchWords } from "@/lib/search";
 import { cn } from "@/lib/utils";
 import { AnimatedNumber } from "@/components/resumen/animated-number";
@@ -191,11 +193,14 @@ async function AmexTab({ ctx, ym, currentYm, today, tabs }: TabProps) {
 const PAGE_SIZE = 50;
 
 async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps, "ym"> & { sp: SP; ym: YearMonth | null }) {
-  const [accounts, concepts, missing, form] = await Promise.all([
+  // Saldo en cuenta: el último conocido o, con un mes pasado, a fin de ese mes.
+  const balanceAsOf = ym && compareYm(ym, currentYm) < 0 ? monthEnd(ym) : null;
+  const [accounts, concepts, missing, form, balances] = await Promise.all([
     listAccounts(ctx, ctx.owner),
     listConcepts(ctx, ctx.owner),
     countWithoutConcept(ctx),
     getQuickAddData(ctx),
+    listAccountBalances(ctx, balanceAsOf ?? undefined),
   ]);
 
   // Filtros validados contra lo que el Balance puede ver.
@@ -304,6 +309,8 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
             }
           />
         </StatGroup>
+
+        <AccountBalances balances={balances} asOf={balanceAsOf} />
 
         <section className="fc-float mb-4 p-4 lg:mb-6 lg:p-5" aria-labelledby="mov-title">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
