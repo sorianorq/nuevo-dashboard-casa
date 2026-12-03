@@ -436,26 +436,25 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   al euro y sin «€») y los ejes de gráficos; porcentajes con 1 decimal; recuentos, enteros.
   Todo sale de `lib/format.ts` (`formatAmount`, `formatSignedAmount`, `formatCellRounded`…).
   Las casillas de edición siguen admitiendo y mostrando céntimos exactos.
-- **Saldo en cuenta en Movimientos (03/12/2026, petición de Ricardo):** en Casa y la persona,
-  bloque bajo las cifras con el saldo de cada cuenta del Balance y el total (`listAccountBalances`).
-  - Sale de `transactions.balance` (lo traen los extractos y «Traer del banco»): el del último
-    movimiento con saldo; si ese día hay varios, el que cierra la cadena (saldo − importe).
-  - Con un mes pasado elegido, saldo a fin de ese mes; si no, el último conocido. Cada cuenta
-    enseña la fecha de su saldo (algunas no tienen movimientos desde abril).
-  - Los préstamos se ven pero no suman al total; la Cuenta Raw no sale (junta cuentas quitadas).
-  - **Saldo del banco en directo (03/12/2026, petición de Ricardo; cambia el «sin saldos» del
-    26/11):** en las cuentas conectadas con permiso vigente, `listBankBalances` pide
-    `/accounts/{uid}/balances` con la IP y el navegador del usuario (sin el límite de 4 al día),
-    elige el saldo contable (ITBD, CLBD, XPCD) antes que el disponible (ITAV, CLAV) y lo guarda
-    10 minutos en memoria; si el banco falla o tarda más de 10 s, se queda el de los movimientos.
-    Llega como promesa al bloque (cliente) sin frenar la página: primero el saldo guardado y,
-    al llegar el del banco, la cifra pasa de uno a otro. Con un mes pasado no se pregunta al banco.
-    Así aparece también la corriente de Ricardo (sus movimientos del banco no traen saldo).
-    Cada usuario solo ve el saldo en directo de los bancos que conectó él (RLS de `bank_links`).
-  - Comprobado en local con un saldo del banco simulado (no hay claves del banco en local): el
-    bloque sale a 1,4 s y el saldo del banco se suma a 2,7 s; sin errores. **Falta verlo con el
-    banco real en producción.**
-  - Comprobado en claro y oscuro, 390 y 1440 px: Casa, persona, mes pasado y todos los meses.
+- **Saldo en cuenta en Movimientos (03/12/2026, petición de Ricardo):** bloque bajo las cifras,
+  en Casa y la persona, con el mes actual o «Todos los meses» (con un mes pasado no sale).
+  - Primera versión: último `transactions.balance` de los extractos, luego mezclado con el del
+    banco. **Ricardo lo rechazó el mismo día:** enseñaba datos antiguos de extractos (p. ej.
+    Sabadell Ahorro, de abril, que no está conectada) y, si el banco fallaba, volvía en silencio
+    a ellos. Ahora solo se enseña el saldo **real** del banco.
+  - `listBalanceAccounts`: cuentas del Balance (sin la Cuenta Raw), marcando las que **este
+    usuario** tiene conectadas con permiso vigente (RLS de `bank_links`: cada uno ve las suyas).
+  - `listBankBalances`: `/accounts/{uid}/balances` de Enable Banking con la IP y el navegador del
+    usuario (sin el límite de 4 al día); saldo contable (ITBD, CLBD, XPCD) antes que el
+    disponible (ITAV, CLAV); 5 minutos en memoria; tiempo máximo 15 s. Si falla, la cuenta trae
+    el motivo, que se enseña en naranja sin cifra.
+  - Llega como promesa al bloque (cliente) sin frenar la página: mientras, «Preguntando al
+    banco…». Total sin préstamos, con «falta N cuentas» si alguna no se ha podido leer.
+  - Cuentas sin conexión: «No la tienes conectada · Conectar →» (a Bancos). Andrea ve así las
+    que conectó Ricardo, y al revés.
+  - Comprobado en local (sin claves del banco) con respuestas simuladas: esperando, saldo leído
+    y permiso caducado; claro y oscuro, 390 y 1440 px, sin errores. **Falta verlo con el banco
+    real en producción.**
 - **Rediseño minimalista (02/12/2026, petición de Ricardo):** propuesta con 3 paletas en
   https://claude.ai/artifact/C9VN4XvRSVhhc33gcynY3q; Ricardo eligió **«Grafito y lima»**.
   - Tokens nuevos en `globals.css` (y en la especificación, apartado 4): neutros grafito,

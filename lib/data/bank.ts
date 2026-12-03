@@ -8,9 +8,8 @@ import {
   type BankBalance,
   type PsuHeaders,
 } from "@/lib/banking/enable-banking";
-import { todayIso } from "@/lib/months";
 import { assertOwner, type DataContext } from "./session";
-import { accountBelongsTo, type AccountBalance } from "./accounts";
+import { accountBelongsTo } from "./accounts";
 
 /**
  * Bancos conectados (script 17). Cada persona solo ve sus conexiones (RLS
@@ -240,66 +239,96 @@ export async function linkableAccounts(ctx: DataContext) {
 
 // --- Saldo en directo ---------------------------------------------------------
 
-/** Saldos pedidos al banco hace poco (por cuenta del banco), para no preguntar en cada visita. */
-const balanceCache = new Map<string, { at: number; value: BankBalance | null }>();
-const BALANCE_TTL = 10 * 60_000;
-const BALANCE_TIMEOUT = 10_000;
+/** Cuenta del Balance en el bloque «Saldo en cuenta» (sin el saldo, que llega aparte). */
+export type BalanceAccount = {
+  id: string;
+  name: string;
+  bank: string | null;
+  /** accounts.account_type (personal, joint, savings, investment, loan…). */
+  type: string | null;
+  /** Conectada a un banco por este usuario con permiso vigente. */
+  linked: boolean;
+};
+
+/** Saldo real de una cuenta conectada, o por qué no se ha podido leer. */
+export type LiveBalance =
+  | { id: string; ok: true; balance: number; type: string | null; at: string | null }
+  | { id: string; ok: false; error: string };
 
 /**
- * Saldo en directo de las cuentas del Balance activo conectadas a un banco
- * por este usuario (RLS: cada uno ve sus conexiones) con permiso vigente.
- * Se pide con la IP y el navegador del usuario (sin el límite de 4 consultas
- * al día) y se guarda 10 minutos en memoria. Si un banco falla o tarda más de
- * 10 s, esa cuenta se queda con el saldo de sus movimientos.
+ * Cuentas del Balance activo (sin la Cuenta Raw), marcando las conectadas a un
+ * banco por este usuario (RLS: cada uno ve sus conexiones) con permiso vigente.
  */
-export async function listBankBalances(ctx: DataContext, psu: PsuHeaders): Promise<AccountBalance[]> {
+export async function listBalanceAccounts(ctx: DataContext): Promise<BalanceAccount[]> {
   assertOwner(ctx, ctx.owner);
-  if (!bankConfigured()) return [];
+  const supabase = await createClient();
+  const [{ data: accounts, error }, conn] = await Promise.all([
+    supabase
+      .from("accounts")
+      .select("id, name, bank, account_type")
+      .eq("ownership_scope", ownershipScopeFromOwner(ctx.owner))
+      .order("name")
+      .order("id"),
+    listBankConnections(ctx),
+  ]);
+  if (error) throw dbError(error);
+  const live = new Set(
+    conn.links.filter((l) => conn.sessions.some((s) => s.id === l.sessionId && !s.expired)).map((l) => l.accountId),
+  );
+  return (accounts ?? [])
+    .filter((a) => String(a.name).trim().toLowerCase() !== "cuenta raw")
+    .map((a) => ({
+      id: String(a.id),
+      name: String(a.name),
+      bank: a.bank ? String(a.bank) : null,
+      type: a.account_type ? String(a.account_type) : null,
+      linked: live.has(String(a.id)),
+    }));
+}
+
+/** Saldos leídos hace poco (por cuenta del banco), para no preguntar en cada visita. */
+const balanceCache = new Map<string, { at: number; value: BankBalance }>();
+const BALANCE_TTL = 5 * 60_000;
+const BALANCE_TIMEOUT = 15_000;
+
+/**
+ * Saldo real, pedido al banco (Enable Banking), de las cuentas del Balance
+ * activo conectadas por este usuario. Se pide con la IP y el navegador del
+ * usuario (sin el límite de 4 consultas al día) y se guarda 5 minutos en
+ * memoria. Si el banco falla, esa cuenta trae el motivo (no se sustituye por
+ * datos de los extractos).
+ */
+export async function listBankBalances(ctx: DataContext, psu: PsuHeaders): Promise<LiveBalance[]> {
+  assertOwner(ctx, ctx.owner);
   const { sessions, links } = await listBankConnections(ctx);
   const live = links.filter((l) => sessions.some((s) => s.id === l.sessionId && !s.expired));
   if (!live.length) return [];
+  const mine = await Promise.all(live.map(async (l) => ((await accountBelongsTo(ctx, l.accountId, ctx.owner)) ? l : null)));
 
-  const supabase = await createClient();
-  const { data: accounts, error } = await supabase
-    .from("accounts")
-    .select("id, name, bank, account_type")
-    .eq("ownership_scope", ownershipScopeFromOwner(ctx.owner))
-    .in(
-      "id",
-      live.map((l) => l.accountId),
-    );
-  if (error) throw dbError(error);
-
-  const out = await Promise.all(
-    (accounts ?? []).map(async (a): Promise<AccountBalance | null> => {
-      const link = live.find((l) => l.accountId === String(a.id));
-      if (!link) return null;
-      const cached = balanceCache.get(link.ebAccountUid);
-      let value: BankBalance | null;
-      if (cached && Date.now() - cached.at < BALANCE_TTL) value = cached.value;
-      else {
-        try {
-          value = await Promise.race([
-            fetchBalance(link.ebAccountUid, psu),
-            new Promise<never>((_, reject) => setTimeout(() => reject(new Error("El banco tarda demasiado.")), BALANCE_TIMEOUT)),
-          ]);
-          balanceCache.set(link.ebAccountUid, { at: Date.now(), value });
-        } catch (e) {
-          console.error(`Saldo del banco: ${e instanceof Error ? e.message : "error"}`);
-          return null;
+  return Promise.all(
+    mine
+      .filter((l): l is BankLink => l !== null)
+      .map(async (link): Promise<LiveBalance> => {
+        const id = link.accountId;
+        if (!bankConfigured()) return { id, ok: false, error: "La conexión con bancos no está configurada en este servidor." };
+        const cached = balanceCache.get(link.ebAccountUid);
+        let value: BankBalance | null;
+        if (cached && Date.now() - cached.at < BALANCE_TTL) value = cached.value;
+        else {
+          try {
+            value = await Promise.race([
+              fetchBalance(link.ebAccountUid, psu),
+              new Promise<never>((_, reject) => setTimeout(() => reject(new Error("El banco no ha respondido a tiempo.")), BALANCE_TIMEOUT)),
+            ]);
+          } catch (e) {
+            const msg = e instanceof Error ? e.message : "Error desconocido.";
+            console.error(`Saldo del banco: ${msg}`);
+            return { id, ok: false, error: msg };
+          }
+          if (value) balanceCache.set(link.ebAccountUid, { at: Date.now(), value });
         }
-      }
-      if (!value) return null;
-      return {
-        id: String(a.id),
-        name: String(a.name),
-        bank: a.bank ? String(a.bank) : null,
-        type: a.account_type ? String(a.account_type) : null,
-        balance: value.amount,
-        date: value.at && /^\d{4}-\d{2}-\d{2}/.test(value.at) ? value.at.slice(0, 10) : todayIso(),
-        source: "banco",
-      };
-    }),
+        if (!value) return { id, ok: false, error: "El banco no ha dado ningún saldo en euros." };
+        return { id, ok: true, balance: value.amount, type: value.type, at: value.at };
+      }),
   );
-  return out.filter((b): b is AccountBalance => b !== null);
 }

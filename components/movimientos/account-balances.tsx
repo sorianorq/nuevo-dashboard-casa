@@ -1,99 +1,132 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Landmark } from "lucide-react";
 import { AnimatedNumber } from "@/components/resumen/animated-number";
 import { SectionIcon } from "@/components/resumen/stat-card";
-import type { AccountBalance } from "@/lib/data";
+import type { BalanceAccount, LiveBalance } from "@/lib/data";
 import { ACCOUNT_TYPES } from "@/lib/labels";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const typeLabel = (t: string | null) => (t && t in ACCOUNT_TYPES ? ACCOUNT_TYPES[t as keyof typeof ACCOUNT_TYPES] : null);
 
-/** El saldo del banco sustituye al de los movimientos de esa cuenta (o la añade). */
-function merge(base: AccountBalance[], bank: AccountBalance[]) {
-  if (!bank.length) return base;
-  const byId = new Map(base.map((b) => [b.id, b]));
-  for (const b of bank) byId.set(b.id, b);
-  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
+/** «2026-12-03T10:15:00Z» → «03/12/2026 10:15»; solo fecha si no trae hora. */
+function when(at: string | null) {
+  if (!at) return null;
+  const d = new Date(at);
+  if (!/T\d{2}:\d{2}/.test(at) || Number.isNaN(d.getTime())) return formatDate(at);
+  return `${formatDate(at)} ${d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })}`;
 }
 
+const Pulse = ({ className }: { className?: string }) => (
+  <span aria-hidden className={cn("inline-block animate-pulse rounded-md bg-border motion-reduce:animate-none", className)} />
+);
+
 /**
- * Saldo en cuenta del Balance, con su fecha por cuenta y el total. Los
- * préstamos se ven pero no suman.
- * - Primero se pinta el último saldo guardado con los movimientos (extractos y
- *   «Traer del banco»); `bank`, si llega, trae el saldo en directo de las
- *   cuentas conectadas y lo sustituye (las cifras pasan de uno a otro).
- * - `asOf` = fin del mes elegido si es un mes pasado (saldo a esa fecha, sin
- *   banco); null = el más reciente.
+ * Saldo en cuenta: el saldo real de cada cuenta del Balance, pedido al banco
+ * (Enable Banking). Nunca se usan los saldos de los extractos (son datos
+ * antiguos). Las cuentas sin conexión salen como «Sin conectar» con enlace a
+ * Bancos; si el banco falla, se ve el motivo. Los préstamos no suman al total.
+ * `bank` llega después de pintar la página (promesa desde el servidor).
  */
-export function AccountBalances({
-  balances,
-  bank,
-  asOf,
-}: {
-  balances: AccountBalance[];
-  bank?: Promise<AccountBalance[]>;
-  asOf: string | null;
-}) {
-  const [live, setLive] = useState<AccountBalance[]>([]);
+export function AccountBalances({ accounts, bank }: { accounts: BalanceAccount[]; bank: Promise<LiveBalance[]> }) {
+  const [live, setLive] = useState<Map<string, LiveBalance> | null>(null);
   useEffect(() => {
     let alive = true;
     // La promesa que llega del servidor es un «thenable» de React: su then() no encadena.
-    if (bank)
-      Promise.resolve(bank)
-        .then((v) => alive && setLive(v))
-        .catch(() => {});
+    Promise.resolve(bank)
+      .then((v) => alive && setLive(new Map(v.map((b) => [b.id, b]))))
+      .catch(() => alive && setLive(new Map()));
     return () => {
       alive = false;
     };
   }, [bank]);
 
-  const all = merge(balances, live);
-  if (!all.length) return null;
-  const counted = all.filter((b) => b.type !== "loan");
-  const total = counted.reduce((s, b) => s + b.balance, 0);
-  const hasLoans = counted.length < all.length;
+  if (!accounts.length) return null;
+  const linked = accounts.filter((a) => a.linked);
+  const read = linked.flatMap((a) => {
+    const b = live?.get(a.id);
+    return b?.ok ? [{ a, b }] : [];
+  });
+  const counted = read.filter(({ a }) => a.type !== "loan");
+  const total = counted.reduce((s, { b }) => s + b.balance, 0);
+  const missing = linked.filter((a) => a.type !== "loan" && !live?.get(a.id)?.ok).length;
 
   return (
-    <section className="fc-float mb-4 p-4 lg:mb-6 lg:p-5" aria-labelledby="saldo-title">
+    <section className="fc-float mb-4 p-4 lg:mb-6 lg:p-5" aria-labelledby="saldo-title" aria-busy={live === null}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 id="saldo-title" className="flex items-center gap-2 text-sm font-bold">
           <SectionIcon icon={Landmark} tone="var(--series-savings)" />
           Saldo en cuenta
-          <span className="ml-1 text-xs font-medium text-muted-foreground">{asOf ? `a ${formatDate(asOf)}` : "último conocido"}</span>
+          <span className="ml-1 text-xs font-medium text-muted-foreground">del banco, ahora</span>
         </h2>
-        {counted.length > 0 && (
-          <div className="text-right">
+        {linked.some((a) => a.type !== "loan") && (
+          <div className="sm:text-right">
             <p className={cn("text-[22px] leading-tight font-extrabold tracking-tight tabular-nums lg:text-[26px]", total < 0 && "text-warning")}>
-              <AnimatedNumber value={total} kind="amount" />
+              {live === null ? <Pulse className="h-7 w-32" /> : counted.length ? <AnimatedNumber value={total} kind="amount" /> : "—"}
             </p>
-            {hasLoans && <p className="text-xs text-muted-foreground">sin contar préstamos</p>}
+            {live !== null && (missing > 0 || linked.length > counted.length) && (
+              <p className="text-xs text-muted-foreground">
+                {[missing > 0 && `falta ${missing === 1 ? "1 cuenta" : `${missing} cuentas`}`, linked.some((a) => a.type === "loan") && "sin préstamos"]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            )}
           </div>
         )}
       </div>
 
       <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {all.map((b) => {
-          const sub = [b.bank, typeLabel(b.type)].filter(Boolean).join(" · ");
+        {accounts.map((a) => {
+          const b = live?.get(a.id);
+          const sub = [a.bank, typeLabel(a.type)].filter(Boolean).join(" · ");
+          let detail: React.ReactNode;
+          let value: React.ReactNode = null;
+          if (!a.linked) {
+            detail = (
+              <>
+                No la tienes conectada ·{" "}
+                <Link href="/movimientos/bancos" className="font-semibold text-brand hover:underline">
+                  Conectar →
+                </Link>
+              </>
+            );
+          } else if (live === null) {
+            detail = "Preguntando al banco…";
+            value = <Pulse className="h-4 w-20" />;
+          } else if (!b) {
+            detail = <span className="text-warning">El banco no ha contestado.</span>;
+          } else if (!b.ok) {
+            detail = (
+              <span className="text-warning" title={b.error}>
+                {b.error}
+              </span>
+            );
+          } else {
+            detail = when(b.at) ? `a ${when(b.at)}` : "ahora";
+            value = <AnimatedNumber value={b.balance} kind="amount" />;
+          }
           return (
-            <li key={b.id} className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-track px-3 py-2.5">
+            <li key={a.id} className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-track px-3 py-2.5">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{b.name}</p>
-                <p className="truncate text-xs text-muted-foreground tabular-nums">
+                <p className="truncate text-sm font-semibold">{a.name}</p>
+                <p className="line-clamp-2 text-xs text-muted-foreground tabular-nums">
                   {sub && `${sub} · `}
-                  {b.source === "banco" ? `del banco, ${formatDate(b.date)}` : `a ${formatDate(b.date)}`}
+                  {detail}
                 </p>
               </div>
-              <p
-                className={cn(
-                  "shrink-0 text-sm font-bold tabular-nums",
-                  b.type === "loan" ? "text-muted-foreground" : b.balance < 0 && "text-warning",
-                )}
-              >
-                <AnimatedNumber value={b.balance} kind="amount" />
-              </p>
+              {value && (
+                <p
+                  className={cn(
+                    "shrink-0 text-sm font-bold tabular-nums",
+                    a.type === "loan" ? "text-muted-foreground" : b?.ok && b.balance < 0 && "text-warning",
+                  )}
+                >
+                  {value}
+                </p>
+              )}
             </li>
           );
         })}

@@ -25,7 +25,7 @@ import {
   getDataContext,
   getQuickAddData,
   listAccounts,
-  listAccountBalances,
+  listBalanceAccounts,
   listBankBalances,
   listBankConnections,
   listConcepts,
@@ -39,7 +39,7 @@ import { OWNER_LABEL } from "@/lib/balance";
 import { bankConfigured } from "@/lib/banking/enable-banking";
 import { MANUAL_ACCOUNT } from "@/lib/labels";
 import { formatMonth, formatMonthTitle } from "@/lib/format";
-import { ALL_MONTHS, compareYm, monthEnd, parseYm, todayIso, ymKey, ymOf, type YearMonth } from "@/lib/months";
+import { ALL_MONTHS, compareYm, parseYm, todayIso, ymKey, ymOf, type YearMonth } from "@/lib/months";
 import { matchesWords, searchWords } from "@/lib/search";
 import { cn } from "@/lib/utils";
 import { AnimatedNumber } from "@/components/resumen/animated-number";
@@ -206,17 +206,17 @@ async function AmexTab({ ctx, ym, currentYm, today, tabs }: TabProps) {
 const PAGE_SIZE = 50;
 
 async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps, "ym"> & { sp: SP; ym: YearMonth | null }) {
-  // Saldo en cuenta: el último conocido o, con un mes pasado, a fin de ese mes.
-  const balanceAsOf = ym && compareYm(ym, currentYm) < 0 ? monthEnd(ym) : null;
-  const [accounts, concepts, missing, form, balances] = await Promise.all([
+  // Saldo en cuenta: solo el real, del banco; con un mes pasado no se enseña.
+  const showBalances = !ym || compareYm(ym, currentYm) >= 0;
+  const [accounts, concepts, missing, form, balanceAccounts] = await Promise.all([
     listAccounts(ctx, ctx.owner),
     listConcepts(ctx, ctx.owner),
     countWithoutConcept(ctx),
     getQuickAddData(ctx),
-    listAccountBalances(ctx, balanceAsOf ?? undefined),
+    showBalances ? listBalanceAccounts(ctx) : Promise.resolve([]),
   ]);
-  // Saldo en directo de las cuentas conectadas: llega después, sin frenar la página.
-  const bankBalances = balanceAsOf ? undefined : liveBankBalances(ctx);
+  // Saldo del banco: llega después, sin frenar la página.
+  const bankBalances = showBalances && balanceAccounts.some((a) => a.linked) ? liveBankBalances(ctx) : Promise.resolve([]);
 
   // Filtros validados contra lo que el Balance puede ver.
   const cuentaParam = str(sp.cuenta);
@@ -325,7 +325,7 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
           />
         </StatGroup>
 
-        <AccountBalances balances={balances} bank={bankBalances} asOf={balanceAsOf} />
+        {showBalances && <AccountBalances accounts={balanceAccounts} bank={bankBalances} />}
 
         <section className="fc-float mb-4 p-4 lg:mb-6 lg:p-5" aria-labelledby="mov-title">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
