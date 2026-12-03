@@ -166,8 +166,10 @@ export type AccountBalance = {
   type: string | null;
   /** Saldo tras el último movimiento con saldo (columna `balance` del extracto o del banco). */
   balance: number;
-  /** Fecha de ese movimiento (AAAA-MM-DD). */
+  /** Fecha de ese movimiento (AAAA-MM-DD) o, si viene del banco, de su saldo. */
   date: string;
+  /** De dónde sale: el último movimiento guardado o el banco en directo (Enable Banking). */
+  source: "movimientos" | "banco";
 };
 
 /**
@@ -218,6 +220,7 @@ export async function listAccountBalances(ctx: DataContext, upTo?: string): Prom
         type: a.account_type ? String(a.account_type) : null,
         balance: last.balance,
         date: day,
+        source: "movimientos",
       };
     }),
   );

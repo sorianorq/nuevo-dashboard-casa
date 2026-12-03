@@ -108,6 +108,7 @@ export { getBudget, setBudgets, createBudgetConcept, type BudgetData, type NewBu
 export { getFlow, saveFlow, type FlowData } from "./flow";
 export {
   listBankConnections,
+  listBankBalances,
   createPendingBankSession,
   findPendingBankSession,
   activateBankSession,

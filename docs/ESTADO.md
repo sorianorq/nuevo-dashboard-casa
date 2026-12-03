@@ -443,9 +443,18 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   - Con un mes pasado elegido, saldo a fin de ese mes; si no, el último conocido. Cada cuenta
     enseña la fecha de su saldo (algunas no tienen movimientos desde abril).
   - Los préstamos se ven pero no suman al total; la Cuenta Raw no sale (junta cuentas quitadas).
-  - **Pendiente:** la cuenta corriente personal de Ricardo trae los movimientos del banco sin
-    saldo, así que no aparece. Para tenerla habría que pedir el saldo a Enable Banking
-    (`/accounts/{id}/balances`); se dejó «sin saldos» el 26/11/2026, falta que Ricardo decida.
+  - **Saldo del banco en directo (03/12/2026, petición de Ricardo; cambia el «sin saldos» del
+    26/11):** en las cuentas conectadas con permiso vigente, `listBankBalances` pide
+    `/accounts/{uid}/balances` con la IP y el navegador del usuario (sin el límite de 4 al día),
+    elige el saldo contable (ITBD, CLBD, XPCD) antes que el disponible (ITAV, CLAV) y lo guarda
+    10 minutos en memoria; si el banco falla o tarda más de 10 s, se queda el de los movimientos.
+    Llega como promesa al bloque (cliente) sin frenar la página: primero el saldo guardado y,
+    al llegar el del banco, la cifra pasa de uno a otro. Con un mes pasado no se pregunta al banco.
+    Así aparece también la corriente de Ricardo (sus movimientos del banco no traen saldo).
+    Cada usuario solo ve el saldo en directo de los bancos que conectó él (RLS de `bank_links`).
+  - Comprobado en local con un saldo del banco simulado (no hay claves del banco en local): el
+    bloque sale a 1,4 s y el saldo del banco se suma a 2,7 s; sin errores. **Falta verlo con el
+    banco real en producción.**
   - Comprobado en claro y oscuro, 390 y 1440 px: Casa, persona, mes pasado y todos los meses.
 - **Rediseño minimalista (02/12/2026, petición de Ricardo):** propuesta con 3 paletas en
   https://claude.ai/artifact/C9VN4XvRSVhhc33gcynY3q; Ricardo eligió **«Grafito y lima»**.

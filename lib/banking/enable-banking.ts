@@ -219,3 +219,46 @@ export function toParsedRows(txs: EbTransaction[]): ParsedRow[] {
   rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.line - b.line));
   return rows.map((r, i) => ({ ...r, line: i + 1 }));
 }
+
+// --- Saldos -------------------------------------------------------------------
+
+type EbBalance = {
+  name?: string | null;
+  balance_amount: { amount: string; currency: string };
+  balance_type?: string | null;
+  last_change_date_time?: string | null;
+  reference_date?: string | null;
+};
+
+/**
+ * Orden de preferencia del tipo de saldo: el contable (lo que dice el banco
+ * que hay en la cuenta) antes que el disponible (que suma el crédito o resta
+ * retenciones). ITBD = contable en el día, CLBD = contable al cierre,
+ * XPCD = previsto, ITAV / CLAV = disponible.
+ */
+const BALANCE_PREFERENCE = ["ITBD", "CLBD", "XPCD", "ITAV", "CLAV", "OPBD", "OTHR"];
+
+export type BankBalance = { amount: number; type: string | null; at: string | null };
+
+/** Elige el saldo en euros más representativo de los que da el banco. */
+export function pickBalance(list: EbBalance[]): BankBalance | null {
+  const eur = list.filter((b) => !b.balance_amount?.currency || b.balance_amount.currency === "EUR");
+  const rank = (t: string | null | undefined) => {
+    const i = BALANCE_PREFERENCE.indexOf(String(t ?? "").toUpperCase());
+    return i === -1 ? BALANCE_PREFERENCE.length : i;
+  };
+  const best = [...eur].sort((a, b) => rank(a.balance_type) - rank(b.balance_type))[0];
+  const amount = Number(best?.balance_amount?.amount);
+  if (!best || !Number.isFinite(amount)) return null;
+  return {
+    amount: Math.round(amount * 100) / 100,
+    type: best.balance_type ?? null,
+    at: best.last_change_date_time ?? best.reference_date ?? null,
+  };
+}
+
+/** Saldo actual de una cuenta del banco. */
+export async function fetchBalance(uid: string, psu?: PsuHeaders): Promise<BankBalance | null> {
+  const res = await call<{ balances?: EbBalance[] }>("GET", `/accounts/${encodeURIComponent(uid)}/balances`, undefined, psu);
+  return pickBalance(res.balances ?? []);
+}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { Suspense } from "react";
 import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Landmark, LayoutList, Scale, Wallet } from "lucide-react";
 import { BalanceSwitcher } from "@/components/layout/balance-switcher";
@@ -25,6 +26,7 @@ import {
   getQuickAddData,
   listAccounts,
   listAccountBalances,
+  listBankBalances,
   listBankConnections,
   listConcepts,
   listManualPayments,
@@ -102,6 +104,17 @@ async function BankSyncSlot() {
     console.error(e);
   }
   return active ? <BankSyncButton /> : null;
+}
+
+/** Saldo del banco con la IP y el navegador de quien mira (sin el límite de consultas al día). */
+async function liveBankBalances(ctx: DataContext) {
+  try {
+    const h = await headers();
+    return await listBankBalances(ctx, { ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() || null, userAgent: h.get("user-agent") });
+  } catch (e) {
+    console.error(e);
+    return [];
+  }
 }
 
 /** Desplegable de mes: desde enero de hace dos años (como Resumen). */
@@ -202,6 +215,8 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
     getQuickAddData(ctx),
     listAccountBalances(ctx, balanceAsOf ?? undefined),
   ]);
+  // Saldo en directo de las cuentas conectadas: llega después, sin frenar la página.
+  const bankBalances = balanceAsOf ? undefined : liveBankBalances(ctx);
 
   // Filtros validados contra lo que el Balance puede ver.
   const cuentaParam = str(sp.cuenta);
@@ -310,7 +325,7 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
           />
         </StatGroup>
 
-        <AccountBalances balances={balances} asOf={balanceAsOf} />
+        <AccountBalances balances={balances} bank={bankBalances} asOf={balanceAsOf} />
 
         <section className="fc-float mb-4 p-4 lg:mb-6 lg:p-5" aria-labelledby="mov-title">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
