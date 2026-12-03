@@ -7,7 +7,7 @@ import { BalanceSwitcher } from "@/components/layout/balance-switcher";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { SegmentedLinks } from "@/components/layout/segmented";
-import { AccountBalances } from "@/components/movimientos/account-balances";
+import { AccountBalances, MainBalanceCard } from "@/components/movimientos/account-balances";
 import { BankSyncButton } from "@/components/movimientos/bank-sync-button";
 import { ConceptChangeProvider } from "@/components/movimientos/concept-change";
 import { ConceptsProvider } from "@/components/movimientos/concepts-context";
@@ -26,6 +26,9 @@ import {
   getQuickAddData,
   listAccounts,
   listBalanceAccounts,
+  casaMainAccount,
+  casaMainBalance,
+  listAmexRows,
   listBankBalances,
   listBankConnections,
   listConcepts,
@@ -53,8 +56,9 @@ type SP = Awaited<PageProps<"/movimientos">["searchParams"]>;
 /**
  * Movimientos: pestañas Casa · <persona> · Amex, «Traer del banco» y
  * enlaces a Bancos y Cuentas.
- * Casa y la persona mezclan los movimientos del banco con los gastos
- * apuntados a mano; Amex es la lista de la American Express.
+ * Casa: los movimientos de la cuenta principal (Sabadell Gasto) y los gastos
+ * de la American Express, que se cargan en ella. La persona: sus movimientos
+ * del banco y sus gastos apuntados a mano. Amex: la lista de la American Express.
  */
 export default function MovimientosPage(props: PageProps<"/movimientos">) {
   return (
@@ -114,6 +118,17 @@ async function liveBankBalances(ctx: DataContext) {
   } catch (e) {
     console.error(e);
     return [];
+  }
+}
+
+/** Saldo real de la cuenta principal de Casa (con la conexión de quien la conectó). */
+async function liveMainBalance(ctx: DataContext, accountId: string) {
+  try {
+    const h = await headers();
+    return await casaMainBalance(ctx, accountId, { ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() || null, userAgent: h.get("user-agent") });
+  } catch (e) {
+    console.error(e);
+    return { id: accountId, ok: false as const, error: "No se ha podido leer el saldo." };
   }
 }
 
@@ -206,17 +221,22 @@ async function AmexTab({ ctx, ym, currentYm, today, tabs }: TabProps) {
 const PAGE_SIZE = 50;
 
 async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps, "ym"> & { sp: SP; ym: YearMonth | null }) {
-  // Saldo en cuenta: solo el real, del banco; con un mes pasado no se enseña.
-  const showBalances = !ym || compareYm(ym, currentYm) >= 0;
-  const [accounts, concepts, missing, form, balanceAccounts] = await Promise.all([
+  // Casa: solo la cuenta principal (Sabadell Gasto) y los gastos de la Amex,
+  // que se cargan en ella (decisión de Ricardo, 03/12/2026).
+  const main = ctx.owner === "casa" ? await casaMainAccount(ctx) : null;
+  // Saldo en cuenta (persona): solo el real, del banco; con un mes pasado no se enseña.
+  const showBalances = !main && (!ym || compareYm(ym, currentYm) >= 0);
+  const [allAccounts, concepts, missing, form, balanceAccounts] = await Promise.all([
     listAccounts(ctx, ctx.owner),
     listConcepts(ctx, ctx.owner),
     countWithoutConcept(ctx),
     getQuickAddData(ctx),
     showBalances ? listBalanceAccounts(ctx) : Promise.resolve([]),
   ]);
+  const accounts = main ? allAccounts.filter((a) => a.id === main.id) : allAccounts;
   // Saldo del banco: llega después, sin frenar la página.
   const bankBalances = showBalances && balanceAccounts.some((a) => a.linked) ? liveBankBalances(ctx) : Promise.resolve([]);
+  const mainBalance = main ? liveMainBalance(ctx, main.id) : null;
 
   // Filtros validados contra lo que el Balance puede ver.
   const cuentaParam = str(sp.cuenta);
@@ -231,8 +251,8 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
   // Los gastos a mano son siempre gastos que cuentan, sin cuenta del banco.
   const withManual = (!cuenta || onlyManual) && tipo !== "ingreso" && tipo !== "no-cuenta";
   const [rows, allManual] = await Promise.all([
-    onlyManual ? Promise.resolve([]) : listTransactions(ctx, { ym, accountId: cuenta, concept: concepto, type: tipo, q }),
-    withManual ? listManualPayments(ctx, ym, ctx.owner) : Promise.resolve([]),
+    onlyManual ? Promise.resolve([]) : listTransactions(ctx, { ym, accountId: main ? main.id : cuenta, concept: concepto, type: tipo, q }),
+    !withManual ? Promise.resolve([]) : main ? listAmexRows(ctx, ym) : listManualPayments(ctx, ym, ctx.owner),
   ]);
   const words = searchWords(q);
   const manual = allManual.filter(
@@ -325,6 +345,7 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
           />
         </StatGroup>
 
+        {main && mainBalance && <MainBalanceCard account={main} balance={mainBalance} />}
         {showBalances && <AccountBalances accounts={balanceAccounts} bank={bankBalances} />}
 
         <section className="fc-float mb-4 p-4 lg:mb-6 lg:p-5" aria-labelledby="mov-title">
@@ -336,10 +357,10 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
             </h2>
             <p className="text-xs text-muted-foreground" aria-live="polite">
               <span className="font-bold text-foreground tabular-nums">{total.toLocaleString("es-ES")}</span> movimientos
-              {manual.length > 0 && ` (${manual.length} a mano)`}
+              {manual.length > 0 && ` (${manual.length} ${main ? "de la Amex" : "a mano"})`}
             </p>
           </div>
-          <MovementFilters accounts={accounts} concepts={concepts} />
+          <MovementFilters accounts={accounts} concepts={concepts} manualLabel={main ? "Gastos de la Amex" : undefined} />
         </section>
 
         <MovementsList rows={shownRows} accounts={accounts} manual={shownManual} form={{ ...form, today }} />

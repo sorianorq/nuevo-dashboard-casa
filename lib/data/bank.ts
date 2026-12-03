@@ -10,6 +10,8 @@ import {
 } from "@/lib/banking/enable-banking";
 import { assertOwner, type DataContext } from "./session";
 import { accountBelongsTo } from "./accounts";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { CASA_MAIN_ACCOUNT } from "@/lib/labels";
 
 /**
  * Bancos conectados (script 17). Cada persona solo ve sus conexiones (RLS
@@ -309,26 +311,70 @@ export async function listBankBalances(ctx: DataContext, psu: PsuHeaders): Promi
     mine
       .filter((l): l is BankLink => l !== null)
       .map(async (link): Promise<LiveBalance> => {
-        const id = link.accountId;
-        if (!bankConfigured()) return { id, ok: false, error: "La conexión con bancos no está configurada en este servidor." };
-        const cached = balanceCache.get(link.ebAccountUid);
-        let value: BankBalance | null;
-        if (cached && Date.now() - cached.at < BALANCE_TTL) value = cached.value;
-        else {
-          try {
-            value = await Promise.race([
-              fetchBalance(link.ebAccountUid, psu),
-              new Promise<never>((_, reject) => setTimeout(() => reject(new Error("El banco no ha respondido a tiempo.")), BALANCE_TIMEOUT)),
-            ]);
-          } catch (e) {
-            const msg = e instanceof Error ? e.message : "Error desconocido.";
-            console.error(`Saldo del banco: ${msg}`);
-            return { id, ok: false, error: msg };
-          }
-          if (value) balanceCache.set(link.ebAccountUid, { at: Date.now(), value });
-        }
-        if (!value) return { id, ok: false, error: "El banco no ha dado ningún saldo en euros." };
-        return { id, ok: true, balance: value.amount, type: value.type, at: value.at };
+        return readBalance(link.accountId, link.ebAccountUid, psu);
       }),
   );
+}
+
+/** Saldo de una cuenta del banco (con caché y tiempo máximo), o por qué no se ha podido leer. */
+async function readBalance(id: string, uid: string, psu: PsuHeaders): Promise<LiveBalance> {
+  if (!bankConfigured()) return { id, ok: false, error: "La conexión con bancos no está configurada en este servidor." };
+  const cached = balanceCache.get(uid);
+  let value: BankBalance | null;
+  if (cached && Date.now() - cached.at < BALANCE_TTL) value = cached.value;
+  else {
+    try {
+      value = await Promise.race([
+        fetchBalance(uid, psu),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("El banco no ha respondido a tiempo.")), BALANCE_TIMEOUT)),
+      ]);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Error desconocido.";
+      console.error(`Saldo del banco: ${msg}`);
+      return { id, ok: false, error: msg };
+    }
+    if (value) balanceCache.set(uid, { at: Date.now(), value });
+  }
+  if (!value) return { id, ok: false, error: "El banco no ha dado ningún saldo en euros." };
+  return { id, ok: true, balance: value.amount, type: value.type, at: value.at };
+}
+
+/** La cuenta principal de Casa (CASA_MAIN_ACCOUNT), si existe y la sesión puede ver Casa. */
+export async function casaMainAccount(ctx: DataContext): Promise<{ id: string; name: string; bank: string | null } | null> {
+  if (!ctx.allowedOwners.includes("casa")) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("accounts")
+    .select("id, name, bank")
+    .eq("ownership_scope", ownershipScopeFromOwner("casa"))
+    .ilike("name", CASA_MAIN_ACCOUNT)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw dbError(error);
+  return data ? { id: String(data.id), name: String(data.name), bank: data.bank ? String(data.bank) : null } : null;
+}
+
+/**
+ * Saldo real de la cuenta principal de Casa con la conexión de quien la
+ * conectó, sea quien sea el que mira (Ricardo o Andrea; decisión de Ricardo,
+ * 03/12/2026). El enlace de otra persona no se ve por RLS: se lee con el
+ * cliente de servicio, solo el de esa cuenta y tras comprobar que la sesión
+ * puede ver Casa. null = la cuenta no está conectada.
+ */
+export async function casaMainBalance(ctx: DataContext, accountId: string, psu: PsuHeaders): Promise<LiveBalance | null> {
+  assertOwner(ctx, "casa");
+  if (!(await accountBelongsTo(ctx, accountId, "casa"))) throw new Error("Cuenta no válida para Casa.");
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("bank_links")
+    .select("eb_account_uid, bank_sessions!inner(status, valid_until)")
+    .eq("account_id", accountId)
+    .maybeSingle();
+  if (error) throw dbError(error);
+  if (!data) return null;
+  const s = (Array.isArray(data.bank_sessions) ? data.bank_sessions[0] : data.bank_sessions) as Record<string, unknown>;
+  const validUntil = s?.valid_until ? String(s.valid_until) : null;
+  if (s?.status !== "active" || (validUntil && new Date(validUntil).getTime() < Date.now()))
+    return { id: accountId, ok: false, error: "El permiso del banco ha caducado. Vuelve a conectar el banco en Bancos." };
+  return readBalance(accountId, String(data.eb_account_uid), psu);
 }

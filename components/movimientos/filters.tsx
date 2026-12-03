@@ -15,9 +15,12 @@ const selectClass =
 /** Buscador y filtros de Movimientos. Viven en la URL (se pueden compartir). */
 export function MovementFilters({
   accounts,
+  manualLabel = "Gastos apuntados a mano",
   concepts,
 }: {
   accounts: Account[];
+  /** Nombre de la opción de los gastos que no son del banco (Casa: «Gastos de la Amex»). */
+  manualLabel?: string;
   concepts: ConceptOption[];
 }) {
   const router = useRouter();
@@ -83,7 +86,7 @@ export function MovementFilters({
               {a.name}
             </option>
           ))}
-          <option value={MANUAL_ACCOUNT}>Gastos apuntados a mano</option>
+          <option value={MANUAL_ACCOUNT}>{manualLabel}</option>
         </select>
         <select
           aria-label="Concepto"

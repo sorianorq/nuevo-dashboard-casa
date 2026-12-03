@@ -97,3 +97,9 @@ export const PAYMENT_TYPE_LABEL: Record<PaymentType, string> = {
 
 /** Valor del filtro «Cuenta» de Movimientos para ver solo los gastos apuntados a mano. */
 export const MANUAL_ACCOUNT = "a-mano";
+
+/**
+ * Cuenta de Casa que se enseña en Movimientos › Casa, junto con los gastos de
+ * la American Express, que se cargan en ella (decisión de Ricardo, 03/12/2026).
+ */
+export const CASA_MAIN_ACCOUNT = "Sabadell Gasto";

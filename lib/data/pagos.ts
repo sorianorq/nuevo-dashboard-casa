@@ -332,6 +332,31 @@ export async function listManualPayments(ctx: DataContext, ym: YearMonth | null,
     });
 }
 
+/**
+ * Gastos de la American Express (todos, pague quien pague: se cargan en la
+ * cuenta principal de Casa) de un mes, o de todos con `ym` null, para
+ * Movimientos › Casa (decisión de Ricardo, 03/12/2026). `means` = quién paga.
+ */
+export async function listAmexRows(ctx: DataContext, ym: YearMonth | null): Promise<ManualRow[]> {
+  assertOwner(ctx, "casa");
+  const supabase = await createClient();
+  const rows = await fetchAll((a, b) => {
+    let q = supabase.from("amex_expenses").select(COLUMNS).eq("wallet", "amex");
+    if (ym) q = q.gte("expense_date", monthStart(ym)).lte("expense_date", monthEnd(ym));
+    return q.order("id").range(a, b);
+  });
+  const payments = rows.map(toPayment);
+  const { concepts } = await listPagosConcepts(ctx);
+  const refs = await conceptRefs(ctx, concepts, payments.map((p) => p.conceptId).filter((id): id is string => id !== null));
+  return payments
+    .sort((a, b) => b.date.localeCompare(a.date) || a.description.localeCompare(b.description, "es"))
+    .map((p) => ({
+      payment: p,
+      means: `Paga ${OWNER_LABEL[amexPayer(p)]}`,
+      concept: p.conceptId ? (refs[p.conceptId]?.name ?? null) : null,
+    }));
+}
+
 export type QuickAddData = {
   me: Person;
   visibleOwners: DataContext["allowedOwners"];

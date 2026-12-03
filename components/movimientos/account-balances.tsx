@@ -134,3 +134,72 @@ export function AccountBalances({ accounts, bank }: { accounts: BalanceAccount[]
     </section>
   );
 }
+
+/**
+ * Movimientos › Casa: tarjeta con el saldo actual de la cuenta principal
+ * (Sabadell Gasto) y nada más, pedido al banco al abrir la página. Mientras,
+ * un hueco animado; si el banco falla o la cuenta no está conectada, el motivo.
+ */
+export function MainBalanceCard({
+  account,
+  balance,
+}: {
+  account: { name: string; bank: string | null };
+  /** null = la cuenta no está conectada a ningún banco. */
+  balance: Promise<LiveBalance | null>;
+}) {
+  const [state, setState] = useState<{ done: false } | { done: true; value: LiveBalance | null }>({ done: false });
+  useEffect(() => {
+    let alive = true;
+    // La promesa que llega del servidor es un «thenable» de React: su then() no encadena.
+    Promise.resolve(balance)
+      .then((value) => alive && setState({ done: true, value }))
+      .catch(() => alive && setState({ done: true, value: { id: "", ok: false, error: "No se ha podido leer el saldo." } }));
+    return () => {
+      alive = false;
+    };
+  }, [balance]);
+
+  const v = state.done ? state.value : null;
+  let detail: React.ReactNode;
+  if (!state.done) detail = "Preguntando al banco…";
+  else if (!v)
+    detail = (
+      <>
+        Sin conectar al banco ·{" "}
+        <Link href="/movimientos/bancos" className="font-semibold text-brand hover:underline">
+          Conectar →
+        </Link>
+      </>
+    );
+  else if (!v.ok) detail = <span className="text-warning">{v.error}</span>;
+  else detail = when(v.at) ? `Del banco, a ${when(v.at)}` : "Del banco, ahora";
+
+  return (
+    <section
+      className="fc-float mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4 lg:mb-6 lg:p-5"
+      aria-labelledby="saldo-title"
+      aria-busy={!state.done}
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <SectionIcon icon={Landmark} tone="var(--series-savings)" />
+        <div className="min-w-0">
+          <h2 id="saldo-title" className="text-sm font-bold">
+            Saldo actual · {account.name}
+          </h2>
+          <p className="text-xs text-muted-foreground tabular-nums">{detail}</p>
+        </div>
+      </div>
+      {(!state.done || v?.ok) && (
+        <p
+          className={cn(
+            "text-[28px] leading-none font-extrabold tracking-[-0.02em] tabular-nums lg:text-[34px]",
+            v?.ok && v.balance < 0 && "text-warning",
+          )}
+        >
+          {v?.ok ? <AnimatedNumber value={v.balance} kind="amount" /> : <Pulse className="h-8 w-40" />}
+        </p>
+      )}
+    </section>
+  );
+}

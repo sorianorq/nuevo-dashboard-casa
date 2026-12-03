@@ -436,6 +436,21 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   al euro y sin «€») y los ejes de gráficos; porcentajes con 1 decimal; recuentos, enteros.
   Todo sale de `lib/format.ts` (`formatAmount`, `formatSignedAmount`, `formatCellRounded`…).
   Las casillas de edición siguen admitiendo y mostrando céntimos exactos.
+- **Movimientos › Casa = Sabadell Gasto + Amex (03/12/2026, decisión de Ricardo):**
+  - Lista: movimientos de `CASA_MAIN_ACCOUNT` («Sabadell Gasto», en `lib/labels.ts`) y todos
+    los gastos de la Amex (`listAmexRows`, etiqueta «Amex» y «Paga <quien>»), porque la Amex se
+    carga en esa cuenta. Filtro de cuenta: «Sabadell Gasto / Gastos de la Amex». Fuera Sabadell
+    Ahorro y los gastos a mano de Casa. Ingresos, Gastos y Saldo del mes salen de la lista.
+  - Tarjeta «Saldo actual · Sabadell Gasto» (`MainBalanceCard`), siempre (también con mes
+    pasado): saldo real del banco con la conexión de quien la conectó (`casaMainBalance`). El
+    enlace de otra persona no se ve por RLS, así que se lee con el cliente de servicio solo
+    para esa cuenta y tras comprobar que la sesión ve Casa (autorizado por Ricardo; anotado en
+    `lib/supabase/admin.ts`). Comprobado en local con la cuenta de prueba, que no hizo la
+    conexión: encuentra el enlace (en local enseña «no configurada» por no haber claves).
+  - La pestaña de la persona sigue con «Saldo en cuenta» (sus cuentas, solo saldo del banco).
+  - **Aviso a Ricardo:** el recibo de la Amex traído del banco el 03/12 está con `flow = normal`
+    y concepto «Amex» (los anteriores eran `card_settlement`); con la Amex en la lista, cuenta
+    doble hasta que se cambie a «Liquidación de tarjeta». No se ha tocado el dato.
 - **Saldo en cuenta en Movimientos (03/12/2026, petición de Ricardo):** bloque bajo las cifras,
   en Casa y la persona, con el mes actual o «Todos los meses» (con un mes pasado no sale).
   - Primera versión: último `transactions.balance` de los extractos, luego mezclado con el del

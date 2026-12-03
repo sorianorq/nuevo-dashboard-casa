@@ -85,7 +85,7 @@ export function MovementsList({
                       <span className="min-w-0 flex-1">
                         <span className="block text-[13px] leading-snug font-semibold break-words">{it.row.payment.description || "Sin descripción"}</span>
                         <span className="block truncate text-xs text-muted-foreground">
-                          <ManualConcept row={it.row} /> · <ManualTag /> {it.row.means}
+                          <ManualConcept row={it.row} /> · <ManualTag amex={it.row.payment.wallet === "amex"} /> {it.row.means}
                         </span>
                       </span>
                       <ManualAmount row={it.row} />
@@ -139,7 +139,7 @@ export function MovementsList({
                       <span className="block text-xs leading-snug font-medium break-words">{p.description || "Sin descripción"}</span>
                     </td>
                     <td className="truncate px-3 py-2 text-muted-foreground">
-                      <ManualTag /> {it.row.means}
+                      <ManualTag amex={it.row.payment.wallet === "amex"} /> {it.row.means}
                     </td>
                     <td className="px-3 py-2">
                       <button type="button" onClick={() => openManual(p)} className="block max-w-full truncate px-3 text-left hover:underline">
@@ -213,9 +213,11 @@ export function MovementsList({
   );
 }
 
-/** Etiqueta de los gastos apuntados a mano. */
-function ManualTag() {
-  return <span className="rounded-md bg-track px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">A mano</span>;
+/** Etiqueta de los gastos apuntados a mano (o de la Amex, en Casa). */
+function ManualTag({ amex = false }: { amex?: boolean }) {
+  return (
+    <span className="rounded-md bg-track px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">{amex ? "Amex" : "A mano"}</span>
+  );
 }
 
 function ManualConcept({ row }: { row: ManualRow }) {
