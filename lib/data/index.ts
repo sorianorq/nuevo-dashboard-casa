@@ -98,13 +98,14 @@ export {
   listManualPayments,
   listAmexRows,
   getAmexControl,
+  getTransferProposals,
   type AmexControl,
   listPagosConcepts,
   type AmexData,
   type ManualRow,
   type QuickAddData,
 } from "./pagos";
-export { savePayment, deletePayment, markTransferred, createPaymentMethod, type PaymentInput } from "./pagos-edit";
+export { savePayment, deletePayment, markTransferred, confirmTransferMatch, createPaymentMethod, type PaymentInput } from "./pagos-edit";
 export { getBudget, setBudgets, createBudgetConcept, type BudgetData, type NewBudgetConcept } from "./budget";
 export { getFlow, saveFlow, type FlowData } from "./flow";
 export {

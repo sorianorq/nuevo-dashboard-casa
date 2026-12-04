@@ -30,6 +30,7 @@ import {
   casaMainBalance,
   listAmexRows,
   getAmexControl,
+  getTransferProposals,
   listBankBalances,
   listBankConnections,
   listConcepts,
@@ -238,7 +239,9 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
   // Saldo del banco: llega después, sin frenar la página.
   const bankBalances = showBalances && balanceAccounts.some((a) => a.linked) ? liveBankBalances(ctx) : Promise.resolve([]);
   const mainBalance = main ? liveMainBalance(ctx, main.id) : null;
-  const amexControl = main ? await getAmexControl(ctx, today, main.id) : null;
+  const [amexControl, proposals] = main
+    ? await Promise.all([getAmexControl(ctx, today, main.id), getTransferProposals(ctx, today)])
+    : [null, []];
 
   // Filtros validados contra lo que el Balance puede ver.
   const cuentaParam = str(sp.cuenta);
@@ -348,7 +351,7 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
         </StatGroup>
 
         {main && mainBalance && amexControl && (
-          <CasaControl account={main} balance={mainBalance} control={amexControl} today={today} />
+          <CasaControl account={main} balance={mainBalance} control={amexControl} proposals={proposals} today={today} />
         )}
         {showBalances && <AccountBalances accounts={balanceAccounts} bank={bankBalances} />}
 

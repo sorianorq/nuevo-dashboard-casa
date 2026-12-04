@@ -7,6 +7,9 @@ import {
   amexPeriod,
   amexPeriodOf,
   balanceOf,
+  matchTransfers,
+  type TransferIn,
+  type TransferProposal,
   isPaidBy,
   round2,
   type ConceptRef,
@@ -432,6 +435,77 @@ export async function getAmexControl(ctx: DataContext, today: string, mainAccoun
       receipt: r ? { date: String(r.transaction_date), amount: round2(-num(r.amount)) } : null,
     },
   };
+}
+
+/** Días hacia atrás en los que se buscan traspasos sin casar. */
+const TRANSFER_LOOKBACK_DAYS = 60;
+
+/** Traspasos de Ricardo y Andrea a Casa (por concepto) desde una fecha, con su persona. */
+async function casaTransfersSince(from: string): Promise<TransferIn[]> {
+  const supabase = await createClient();
+  const { data: concepts, error } = await supabase
+    .from("andrea_concepts")
+    .select("id, concept")
+    .eq("owner", "casa")
+    .in("concept", Object.values(TRANSFER_CONCEPTS));
+  if (error) throw dbError(error);
+  const personOf = new Map<string, Person>();
+  for (const c of concepts ?? []) {
+    const person = (Object.keys(TRANSFER_CONCEPTS) as Person[]).find((p) => TRANSFER_CONCEPTS[p] === c.concept);
+    if (person) personOf.set(String(c.id), person);
+  }
+  if (!personOf.size) return [];
+  const rows = await fetchAll((a, b) =>
+    supabase
+      .from("transactions")
+      .select("id, transaction_date, amount, concept_id")
+      .eq("owner", "casa")
+      .eq("flow", "normal")
+      .gt("amount", 0)
+      .in("concept_id", [...personOf.keys()])
+      .gte("transaction_date", from)
+      .order("id")
+      .range(a, b),
+  );
+  return rows.flatMap((r) => {
+    const person = personOf.get(String(r.concept_id));
+    return person === "ricardo" || person === "andrea"
+      ? [{ id: String(r.id), date: String(r.transaction_date), amount: round2(num(r.amount)), person }]
+      : [];
+  });
+}
+
+/**
+ * Propuestas para casar traspasos con gastos de la Amex (Movimientos › Casa):
+ * traspasos de Ricardo o Andrea de los últimos 60 días que aún no cubren
+ * ningún gasto (`amex_expenses.transaction_id`), con los gastos pendientes de
+ * traspaso de esa persona que suman exactamente su importe (matchTransfers).
+ */
+export async function getTransferProposals(ctx: DataContext, today: string): Promise<TransferProposal[]> {
+  assertOwner(ctx, "casa");
+  const from = new Date(Date.parse(`${today}T00:00:00Z`) - TRANSFER_LOOKBACK_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const supabase = await createClient();
+  const [transfers, pendingRows, linkedRows] = await Promise.all([
+    casaTransfersSince(from),
+    fetchAll((a, b) =>
+      supabase
+        .from("amex_expenses")
+        .select(COLUMNS)
+        .eq("wallet", "amex")
+        .eq("pending", true)
+        .in("paid_by", ["ricardo", "andrea"])
+        .order("id")
+        .range(a, b),
+    ),
+    fetchAll((a, b) =>
+      supabase.from("amex_expenses").select("transaction_id").not("transaction_id", "is", null).order("id").range(a, b),
+    ),
+  ]);
+  const linked = new Set(linkedRows.map((r) => String(r.transaction_id)));
+  return matchTransfers(
+    transfers.filter((t) => !linked.has(t.id)),
+    pendingRows.map(toPayment),
+  );
 }
 
 export type QuickAddData = {

@@ -457,8 +457,19 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   - Se probó usar los traspasos reales del banco («Traspaso Ricardo/Andrea») en vez de la marca:
     no sirve, porque con esos conceptos también se cubren otras cosas (Ricardo: 4.121 €
     traspasados frente a 1.565 € de Amex desde septiembre).
-  - Pendiente de Ricardo: si quiere que la app proponga marcar como traspasados los gastos
-    cuando llega un traspaso (punto 4, no lo entendió; se le explicó de nuevo).
+  - **Traspasos por casar (04/12/2026, petición de Ricardo):** en la tarjeta de control,
+    `getTransferProposals` busca traspasos a Casa con concepto «Traspaso Ricardo/Andrea» de los
+    últimos 60 días que aún no cubren ningún gasto, y `matchTransfers` (lib/calc/pagos.ts, pura)
+    les busca gastos de la Amex de esa persona pendientes de traspaso que sumen exactamente su
+    importe: uno solo o hasta 3 (los menos y los más cercanos; de 45 días antes a 3 después).
+    «Marcar como traspasado» (`confirmTransferMatch`, revalida todo en el servidor) quita la
+    marca y guarda el traspaso en `amex_expenses.transaction_id` (columna que ya existía, sin
+    uso; clave foránea a `transactions.id`). Sin suma exacta no se propone nada.
+  - Simulado con los datos reales (solo recuentos): de 41 traspasos de 60 días, 21 casarían con
+    un solo gasto; con 4 gastos salían casualidades, por eso el máximo es 3. Hoy no hay ningún
+    gasto pendiente de traspaso, así que no sale ninguna propuesta hasta que lleguen gastos nuevos.
+  - Comprobado con propuestas simuladas (390 y 1440 px, claro y oscuro) y que el servidor rechaza
+    ids que no son un traspaso a Casa. No se ha confirmado ninguna propuesta real.
 - **Movimientos › Casa = Sabadell Gasto + Amex (03/12/2026, decisión de Ricardo):**
   - Lista: movimientos de `CASA_MAIN_ACCOUNT` («Sabadell Gasto», en `lib/labels.ts`) y todos
     los gastos de la Amex (`listAmexRows`, etiqueta «Amex» y «Paga <quien>»), porque la Amex se

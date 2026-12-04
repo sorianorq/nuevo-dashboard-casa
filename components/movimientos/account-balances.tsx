@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { confirmTransferAction } from "@/app/(app)/movimientos/pagos-actions";
+import type { TransferProposal } from "@/lib/calc/pagos";
 import Link from "next/link";
 import { Landmark } from "lucide-react";
 import { AnimatedNumber } from "@/components/resumen/animated-number";
@@ -157,9 +161,12 @@ export function CasaControl({
   account,
   balance,
   control,
+  proposals,
   today,
 }: {
   account: { name: string; bank: string | null };
+  /** Traspasos que cubren exactamente gastos pendientes de la Amex (para confirmar). */
+  proposals: TransferProposal[];
   /** null = la cuenta no está conectada a ningún banco. */
   balance: Promise<LiveBalance | null>;
   control: AmexControl;
@@ -264,6 +271,8 @@ export function CasaControl({
         </ul>
       </div>
 
+      {proposals.length > 0 && <TransferProposals proposals={proposals} />}
+
       {/* Previsión y último recibo */}
       <dl className="mt-4 grid gap-1.5 border-t pt-4 text-sm tabular-nums">
         {prevPending > 0 && (
@@ -299,5 +308,64 @@ export function CasaControl({
         )}
       </dl>
     </section>
+  );
+}
+
+/**
+ * Traspasos por casar: cada traspaso de Ricardo o Andrea a Casa que suma
+ * exactamente uno o varios gastos suyos de la Amex pendientes de traspaso.
+ * «Marcar como traspasado» los marca y los enlaza al traspaso (no se vuelve a
+ * proponer). Si no es para eso, se deja sin tocar.
+ */
+function TransferProposals({ proposals }: { proposals: TransferProposal[] }) {
+  return (
+    <div className="mt-4 border-t pt-4">
+      <h3 className="text-sm font-bold">Traspasos por casar</h3>
+      <p className="text-xs text-muted-foreground">
+        Han llegado traspasos que suman exactamente gastos de la Amex pendientes. Si son para eso, márcalos.
+      </p>
+      <ul className="mt-3 grid gap-2 lg:grid-cols-2">
+        {proposals.map((p) => (
+          <ProposalItem key={p.transfer.id} proposal={p} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ProposalItem({ proposal: { transfer, expenses } }: { proposal: TransferProposal }) {
+  const [busy, start] = useTransition();
+  const who = transfer.person === "ricardo" ? "Ricardo" : "Andrea";
+  const confirm = () =>
+    start(async () => {
+      const res = await confirmTransferAction(
+        transfer.id,
+        expenses.map((e) => e.id),
+      );
+      if (!res.ok) return void toast.error(res.error);
+      toast.success(res.count === 1 ? "1 gasto marcado como traspasado" : `${res.count} gastos marcados como traspasados`);
+    });
+  return (
+    <li className="flex flex-col gap-2 rounded-xl bg-track px-3 py-2.5 text-xs tabular-nums">
+      <p className="flex justify-between gap-2 text-sm">
+        <span className="font-semibold">
+          Traspaso de {who} · {formatDate(transfer.date)}
+        </span>
+        <span className="font-bold">+{formatAmount(transfer.amount)}</span>
+      </p>
+      <ul className="space-y-0.5 text-muted-foreground">
+        {expenses.map((e) => (
+          <li key={e.id} className="flex justify-between gap-2">
+            <span className="min-w-0 truncate">
+              {formatDate(e.date)} · {e.description || "Sin descripción"}
+            </span>
+            <span className="shrink-0">{formatAmount(e.amount)}</span>
+          </li>
+        ))}
+      </ul>
+      <Button size="sm" variant="outline" className="h-9 self-end rounded-lg" onClick={confirm} disabled={busy}>
+        {busy ? "Marcando…" : expenses.length === 1 ? "Marcar como traspasado" : `Marcar los ${expenses.length} como traspasados`}
+      </Button>
+    </li>
   );
 }

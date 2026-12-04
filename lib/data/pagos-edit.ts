@@ -232,6 +232,57 @@ export async function markTransferred(ids: string[]): Promise<number> {
   return data?.length ?? 0;
 }
 
+/**
+ * Confirma una propuesta de Movimientos › Casa: los gastos de la Amex quedan
+ * traspasados y enlazados al traspaso que los cubre (`transaction_id`), que
+ * así no se vuelve a proponer. Se comprueba que el traspaso es de Casa con
+ * concepto «Traspaso <persona>», que los gastos son de la Amex, de esa persona
+ * y pendientes, y que suman exactamente su importe.
+ */
+export async function confirmTransferMatch(transactionId: string, ids: string[]): Promise<number> {
+  const ctx = await getDataContext();
+  if (!ctx.allowedOwners.includes("casa")) throw new Error("Sin permiso para Casa.");
+  const clean = [...new Set(ids)].filter((id) => UUID.test(id));
+  if (!UUID.test(transactionId) || !clean.length || clean.length !== ids.length || clean.length > 10) throw new Error("Selección no válida.");
+  const supabase = await createClient();
+  const { data: tx, error: txError } = await supabase
+    .from("transactions")
+    .select("id, amount, flow, owner, concept_id")
+    .eq("id", transactionId)
+    .maybeSingle();
+  if (txError) throw dbError(txError);
+  let person: "ricardo" | "andrea" | undefined;
+  if (tx?.concept_id) {
+    const { data: c, error: cError } = await supabase.from("andrea_concepts").select("concept, owner").eq("id", tx.concept_id).maybeSingle();
+    if (cError) throw dbError(cError);
+    if (c?.owner === "casa") person = c.concept === "Traspaso Ricardo" ? "ricardo" : c.concept === "Traspaso Andrea" ? "andrea" : undefined;
+  }
+  if (!tx || tx.owner !== "casa" || tx.flow !== "normal" || !person) throw new Error("Ese movimiento no es un traspaso a Casa.");
+
+  const { data: rows, error } = await supabase
+    .from("amex_expenses")
+    .select("id, amount, paid_by, pending, wallet, transaction_id")
+    .in("id", clean);
+  if (error) throw dbError(error);
+  if (
+    !rows ||
+    rows.length !== clean.length ||
+    rows.some((r) => r.wallet !== "amex" || r.paid_by !== person || r.pending !== true || r.transaction_id)
+  )
+    throw new Error("Algún gasto ya no está pendiente: recarga la página.");
+  const cents = (v: unknown) => Math.round(Number(v) * 100);
+  if (rows.reduce((s, r) => s + cents(r.amount), 0) !== cents(tx.amount)) throw new Error("Los gastos no suman el importe del traspaso.");
+
+  const { data, error: upError } = await supabase
+    .from("amex_expenses")
+    .update({ pending: false, transaction_id: transactionId })
+    .in("id", clean)
+    .eq("pending", true)
+    .select("id");
+  if (upError) throw dbError(upError);
+  return data?.length ?? 0;
+}
+
 /** «+ Nuevo» medio de pago de una persona (la propia; admin, cualquiera). */
 export async function createPaymentMethod(name: string, kind: PaymentMethodKind, person: Person): Promise<PaymentMethod> {
   const ctx = await getDataContext();

@@ -8,6 +8,7 @@ import {
   getDataContext,
   getQuickAddData,
   markTransferred,
+  confirmTransferMatch,
   savePayment,
   type PaymentInput,
 } from "@/lib/data";
@@ -79,6 +80,16 @@ export async function markTransferredAction(ids: string[]) {
   return run(async () => {
     if (!Array.isArray(ids) || !ids.every(isId)) throw new Error("Datos no válidos.");
     const count = await markTransferred(ids);
+    refresh();
+    return { count };
+  });
+}
+
+/** Confirma que un traspaso cubre esos gastos de la Amex (Movimientos › Casa). */
+export async function confirmTransferAction(transactionId: string, ids: string[]) {
+  return run(async () => {
+    if (!isId(transactionId) || !Array.isArray(ids) || !ids.every(isId)) throw new Error("Datos no válidos.");
+    const count = await confirmTransferMatch(transactionId, ids);
     refresh();
     return { count };
   });
