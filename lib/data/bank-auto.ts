@@ -4,6 +4,8 @@ import { ownerFromOwnershipScope } from "@/lib/balance";
 import { BankError, bankConfigured, fetchTransactions, toParsedRows } from "@/lib/banking/enable-banking";
 import { classify, initialFlow, markBankDuplicates, type ExistingKeys } from "@/lib/import/dedupe";
 import { duplicateKey, type ParsedRow } from "@/lib/import/normalize";
+import { buildAutoConcept } from "@/lib/import/auto-concept";
+import type { Owner } from "@/lib/balance";
 import { fetchAll, num } from "./query";
 
 /**
@@ -12,7 +14,9 @@ import { fetchAll, num } from "./query";
  * 26/11). Hace lo mismo que «Traer del banco» con cada cuenta conectada y con
  * permiso vigente, sea de quien sea: trae lo contabilizado desde el último día
  * guardado (incluido), descarta duplicados con las mismas reglas y guarda el
- * resto **sin concepto**, a nombre de quien conectó la cuenta. El recibo de la
+ * resto a nombre de quien conectó la cuenta, con concepto solo si el
+ * historial del Balance lo deja claro (buildAutoConcept; decisión de Ricardo,
+ * 04/12/2026) y, si no, sin concepto para revisarlo. El recibo de la
  * Amex entra como liquidación de tarjeta (`initialFlow`). Nunca cambia ni borra
  * movimientos que ya están. Clave de servicio: solo desde la tarea diaria.
  */
@@ -21,7 +25,7 @@ import { fetchAll, num } from "./query";
 const FIRST_SYNC_DAYS = 89;
 const MAX_ROWS = 3000;
 
-export type AutoBankResult = { account: string; inserted: number; error: string | null };
+export type AutoBankResult = { account: string; inserted: number; withConcept: number; error: string | null };
 
 const dbError = (e: { message: string }) => new Error(`Error de base de datos: ${e.message}`);
 
@@ -47,11 +51,12 @@ export async function autoSyncBanks(): Promise<AutoBankResult[]> {
     );
   if (accError) throw dbError(accError);
 
+  const conceptFor = new Map<Owner, (description: string) => string | null>();
   const out: AutoBankResult[] = [];
   for (const link of live) {
     const account = accounts?.find((a) => a.id === link.account_id);
     const owner = account ? ownerFromOwnershipScope(account.ownership_scope) : null;
-    const result: AutoBankResult = { account: account?.name ?? "Cuenta", inserted: 0, error: null };
+    const result: AutoBankResult = { account: account?.name ?? "Cuenta", inserted: 0, withConcept: 0, error: null };
     out.push(result);
     if (!account || !owner) {
       result.error = "Cuenta sin Balance.";
@@ -65,6 +70,8 @@ export async function autoSyncBanks(): Promise<AutoBankResult[]> {
       let rows: ParsedRow[] = toParsedRows(await fetchTransactions(String(link.eb_account_uid), from));
       if (rows.length > MAX_ROWS) rows = rows.slice(-MAX_ROWS);
 
+      if (!conceptFor.has(owner)) conceptFor.set(owner, await autoConceptFor(owner));
+      const autoConcept = conceptFor.get(owner)!;
       const existing = await existingKeys(accountId);
       const parsed = markBankDuplicates(accountId, rows, existing, last)
         .filter((r) => !r.duplicate)
@@ -87,13 +94,14 @@ export async function autoSyncBanks(): Promise<AutoBankResult[]> {
               balance: r.balance,
               movement_type: r.amount >= 0 ? "income" : "expense",
               import_hash: r.hash,
-              concept_id: null,
+              concept_id: initialFlow(r.description, r.amount) === "normal" ? autoConcept(r.description) : null,
               flow: initialFlow(r.description, r.amount),
             })),
           )
-          .select("id");
+          .select("id, concept_id");
         if (insError) throw dbError(insError);
         result.inserted += data?.length ?? 0;
+        result.withConcept += (data ?? []).filter((d) => d.concept_id).length;
       }
       const { error: upError } = await admin
         .from("bank_links")
@@ -144,4 +152,26 @@ async function existingKeys(accountId: string): Promise<ExistingKeys> {
     keys.set(key, (keys.get(key) ?? 0) + 1);
   }
   return { hashes, keys };
+}
+
+/** Concepto automático de un Balance: su historial con concepto y los conceptos que se pueden usar. */
+async function autoConceptFor(owner: Owner) {
+  const admin = createAdminClient();
+  const [history, concepts] = await Promise.all([
+    fetchAll((a, b) =>
+      admin
+        .from("transactions")
+        .select("id, transaction_date, description, concept_id")
+        .eq("owner", owner)
+        .eq("flow", "normal")
+        .not("concept_id", "is", null)
+        .order("id")
+        .range(a, b),
+    ),
+    fetchAll((a, b) => admin.from("andrea_concepts").select("id, kind, archived").eq("owner", owner).order("id").range(a, b)),
+  ]);
+  return buildAutoConcept(
+    history.map((r) => ({ description: String(r.description ?? ""), conceptId: String(r.concept_id), date: String(r.transaction_date) })),
+    new Set(concepts.filter((c) => !c.archived && c.kind !== "subtotal").map((c) => String(c.id))),
+  );
 }

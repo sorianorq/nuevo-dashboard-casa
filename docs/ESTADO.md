@@ -452,8 +452,18 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     0 nuevos (solo el inventado); recibo de la Amex → liquidación, devolución y otros → normal;
     la tarea responde «bancos sin configurar» en local y 401 sin la clave. **Falta ver la primera
     noche en producción** (registros de Vercel: «Bancos (automático): …»).
-  - Lo traído de noche entra sin concepto: los traspasos necesitan su concepto («Traspaso
-    Ricardo/Andrea») para salir en «Traspasos por casar».
+  - **Concepto automático al importar (04/12/2026, petición de Ricardo):** `buildAutoConcept`
+    (`lib/import/auto-concept.ts`, pura) pone el concepto si la misma descripción (sin números,
+    como `proposeConcepts`) se ha visto ≥ 2 veces en el Balance y sus 3 últimos usos llevan el
+    mismo concepto (que no esté archivado ni sea subtotal); si no, «Sin concepto». Se aplica en
+    la tarea nocturna (`autoSyncBanks`; el registro dice cuántos entraron con concepto) y en el
+    botón «Traer del banco» (después sigue proponiendo, para confirmar, los que no lo tienen
+    claro). No en el recibo de la Amex (liquidación) ni en los extractos (ahí ya se elige en la
+    vista previa).
+  - Elegida con el historial: de 742 movimientos de 2026 con concepto, la regla lo pondría en
+    586 (79 %) con 1 fallo; «el de la última vez» cubría el 82 % con el mismo fallo, pero se
+    prefirió la prudente. Con historial hasta el 15/11, en Casa se pondrían solos 12 de 33
+    (todos iguales que los puestos a mano, 3 de ellos «Traspaso Ricardo»); en Ricardo, 0.
 - **Amex y Sabadell Gasto «de la mano» (04/12/2026, decisiones de Ricardo):**
   - Dinámica que explicó Ricardo: Sabadell Gasto paga los recibos de la casa y el cargo de la
     Amex (hacia el día 2). Por cada gasto de la Amex que no es compra o puntual, quien lo hizo

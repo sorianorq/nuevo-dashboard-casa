@@ -9,8 +9,9 @@ import { bankConfigured } from "@/lib/banking/enable-banking";
  * Tarea diaria de Vercel (vercel.json), a las 21:00 de Madrid:
  *  1. recibos nuevos del correo → compras de Supermercado (lib/supermarket/email-import.ts);
  *  2. cargos nuevos de la Amex en Sumanza → lista de la Amex (lib/amex/import.ts);
- *  3. movimientos nuevos de las cuentas conectadas al banco → Movimientos, sin
- *     concepto (lib/data/bank-auto.ts; decisión de Ricardo, 04/12/2026).
+ *  3. movimientos nuevos de las cuentas conectadas al banco → Movimientos, con
+ *     concepto solo si el historial lo deja claro (lib/data/bank-auto.ts;
+ *     decisión de Ricardo, 04/12/2026).
  * Va primero el correo: así una compra del Súper pagada con Amex ya tiene su
  * gasto Amex y el cargo de Sumanza se reconoce como repetido.
  *
@@ -74,12 +75,13 @@ async function banks() {
     const accounts = await autoSyncBanks();
     for (const a of accounts) {
       if (a.error) console.error(`Bancos (automático): ${a.account}: ${a.error}`);
-      else console.log(`Bancos (automático): ${a.account}: ${a.inserted} movimientos nuevos.`);
+      else console.log(`Bancos (automático): ${a.account}: ${a.inserted} movimientos nuevos, ${a.withConcept} con concepto puesto solo.`);
     }
     return {
       ok: accounts.every((a) => !a.error),
       accounts: accounts.length,
       inserted: accounts.reduce((s, a) => s + a.inserted, 0),
+      withConcept: accounts.reduce((s, a) => s + a.withConcept, 0),
       failed: accounts.filter((a) => a.error).length,
     };
   } catch (e) {

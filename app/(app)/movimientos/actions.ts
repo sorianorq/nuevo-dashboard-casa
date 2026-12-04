@@ -13,6 +13,7 @@ import {
   getDataContext,
   insertTransactions,
   listConcepts,
+  conceptHistory,
   setTransactionConcept,
   setTransactionFlow,
   manualConflicts,
@@ -24,7 +25,8 @@ import {
 } from "@/lib/data";
 import { BankError, fetchTransactions, toParsedRows } from "@/lib/banking/enable-banking";
 import { parseBalanceTab } from "@/lib/balance";
-import { classify, markBankDuplicates } from "@/lib/import/dedupe";
+import { classify, initialFlow, markBankDuplicates } from "@/lib/import/dedupe";
+import { buildAutoConcept } from "@/lib/import/auto-concept";
 import type { ParsedRow } from "@/lib/import/normalize";
 import {
   ACCOUNT_TYPES,
@@ -231,7 +233,8 @@ export type ProposalRow = {
 /**
  * Botón de Movimientos: trae del banco, de una vez, todas las cuentas que
  * este usuario tiene conectadas (Casa y la persona) y guarda los movimientos
- * nuevos **sin concepto** (los duplicados se descartan). Después propone, sin
+ * nuevos (los duplicados se descartan), con concepto solo si el historial lo
+ * deja claro (buildAutoConcept; decisión de Ricardo, 04/12/2026). Después propone, sin
  * guardar, el concepto aprendido para los que no tienen (nuevos y antiguos):
  * se asignan solo los que la persona confirme (`applyProposals`).
  */
@@ -246,6 +249,8 @@ export async function syncAllBanks() {
       const ctx = await ctxFor(tab);
       const own = (await listAccounts(ctx, ctx.owner)).filter((a) => links.some((l) => l.accountId === a.id));
       if (own.length === 0) continue;
+      const [history, conceptOptions] = await Promise.all([conceptHistory(ctx), listConcepts(ctx, ctx.owner)]);
+      const autoConcept = buildAutoConcept(history, new Set(conceptOptions.map((c) => c.id)));
 
       for (const account of own) {
         const out: BankSyncAccount = { name: account.name, owner: ctx.owner, inserted: 0, error: null };
@@ -255,7 +260,13 @@ export async function syncAllBanks() {
           const parsed: ParsedRow[] = rows
             .filter((r) => !r.duplicate)
             .map((r) => ({ line: r.line, date: r.date, description: r.description, amount: r.amount, balance: r.balance }));
-          const { inserted } = await insertNew(ctx, account.id, parsed, parsed.map(() => null));
+          // Concepto solo si el historial lo deja claro (buildAutoConcept); si no, queda para revisar.
+          const { inserted } = await insertNew(
+            ctx,
+            account.id,
+            parsed,
+            parsed.map((r) => (initialFlow(r.description, r.amount) === "normal" ? autoConcept(r.description) : null)),
+          );
           await markSynced(account.id);
           out.inserted = inserted;
         } catch (e) {
