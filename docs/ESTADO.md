@@ -483,7 +483,7 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   - **Datos cambiados a petición de Ricardo (04/12/2026):** los 76 gastos de la Amex de Amazon
     sin concepto («Amazon» / «AMAZON») pasan al concepto «Amazon» de Casa (Gastos), con la misma
     regla que «Poner a los N». El total de Casa no cambia: antes contaban en «Amex».
-    Ídem con los 39 de Land patisserie, los 29 de Gigi cafe, los 20 de Lucuma, los 18 de Ofi y los 17 de Galgo coffee → «Ocio» de Casa.
+    Ídem con los 39 de Land patisserie, los 29 de Gigi cafe, los 20 de Lucuma, los 18 de Ofi y los 17 de Galgo coffee → «Ocio» de Casa; los 14 de Aldi → «Compra» de Casa.
 - **Amex y Sabadell Gasto «de la mano» (04/12/2026, decisiones de Ricardo):**
   - Dinámica que explicó Ricardo: Sabadell Gasto paga los recibos de la casa y el cargo de la
     Amex (hacia el día 2). Por cada gasto de la Amex que no es compra o puntual, quien lo hizo
