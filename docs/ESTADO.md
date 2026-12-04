@@ -485,6 +485,7 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     regla que «Poner a los N». El total de Casa no cambia: antes contaban en «Amex».
     Ídem con los 39 de Land patisserie, los 29 de Gigi cafe, los 20 de Lucuma, los 18 de Ofi, los 17 de Galgo coffee y los 12 de Casa barre → «Ocio» de Casa; los 14 de Aldi → «Compra» de Casa.
     Uber (04/12/2026): Casa no tenía concepto de transporte; se creó «Transporte» en Gastos de Casa (enlazado a movimientos, como «+ Nuevo concepto») y se puso a los 13 de Uber («Uber», «Uber Lisboa», «UBER TRIP»). Se dejó fuera «Ubers pincho tortilla…» (mezcla comida).
+    Los 2 de Chino → «Compra» de Casa (04/12/2026; «Maxichina» no, es otro comercio).
 - **Movimientos › Casa simplificada (04/12/2026, petición de Ricardo: «es muy confuso»):**
   - Fuera la tarjeta de control (`CasaControl` / `getAmexControl`, borrados), las cifras del mes,
     los filtros y la lista mezclada. Ahora (`CasaTab` en la página, `CasaCards`):
