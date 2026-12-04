@@ -5,6 +5,7 @@ import {
   amexCycle,
   amexPayer,
   amexPeriod,
+  amexPeriodOf,
   balanceOf,
   isPaidBy,
   round2,
@@ -13,7 +14,7 @@ import {
   type Payment,
   type PaymentMethod,
 } from "@/lib/calc/pagos";
-import { monthEnd, monthStart, type YearMonth } from "@/lib/months";
+import { addMonths, monthEnd, monthStart, type YearMonth } from "@/lib/months";
 import { assertOwner, getDataContext, type DataContext } from "./session";
 import { fetchAll, num } from "./query";
 
@@ -291,9 +292,9 @@ export type ManualRow = {
  *  - con concepto: en la del Balance de su concepto;
  *  - sin concepto: en la de quien lo pagó (los antiguos «otros», en Casa),
  *    que es el Balance que propone el formulario.
- * Solo los pagados SIN Amex (Bankinter, efectivo…): los de la Amex solo salen
- * en la pestaña Amex y no suman en ningún Balance (decisión de Ricardo,
- * 23/11/2026). Las compras del Súper (`purchase_id`) no entran: cuentan en
+ * Solo los pagados SIN Amex (Bankinter, efectivo…): los de la Amex salen en la
+ * pestaña Amex y en Movimientos › Casa (listAmexRows) y suman en Casa
+ * (decisión de Ricardo, 04/12/2026). Las compras del Súper (`purchase_id`) no entran: cuentan en
  * Supermercado.
  */
 /** Gastos apuntados a mano de un Balance, de un mes (o de todos, con `ym` null). */
@@ -355,6 +356,82 @@ export async function listAmexRows(ctx: DataContext, ym: YearMonth | null): Prom
       means: `Paga ${OWNER_LABEL[amexPayer(p)]}`,
       concept: p.conceptId ? (refs[p.conceptId]?.name ?? null) : null,
     }));
+}
+
+/** Lo gastado con la Amex por una persona en un periodo y lo que aún tiene pendiente de traspaso. */
+export type AmexPersonControl = { spent: number; pending: number };
+
+/** Control de la Amex frente a la cuenta principal de Casa (Movimientos › Casa). */
+export type AmexControl = {
+  /** Periodo en curso (del 27 al 26): se cargará en la cuenta hacia el día 2 siguiente. */
+  current: { from: string; to: string; total: number; casa: number } & Record<Person, AmexPersonControl>;
+  /** Periodo anterior: total apuntado y, si ya ha llegado, su recibo en la cuenta. */
+  previous: { from: string; to: string; total: number; receipt: { date: string; amount: number } | null };
+};
+
+/**
+ * Control de la Amex para Movimientos › Casa (decisión de Ricardo, 04/12/2026):
+ * - periodo en curso: gastado (todo lo de la tarjeta, compras del Súper
+ *   incluidas, porque todo se carga en la cuenta), por quién lo paga, y lo que
+ *   Ricardo y Andrea tienen marcado como «pendiente de traspaso» (la misma
+ *   marca que la pestaña Amex). No se usan los traspasos del banco: con el
+ *   concepto «Traspaso <persona>» también se cubren otras cosas (recibos…);
+ * - periodo anterior: total apuntado y su recibo en la cuenta principal (cargo
+ *   de «American Express» después del cierre), para ver si cuadra o si aún no
+ *   se ha cobrado.
+ */
+export async function getAmexControl(ctx: DataContext, today: string, mainAccountId: string): Promise<AmexControl> {
+  assertOwner(ctx, "casa");
+  const supabase = await createClient();
+  const curYm = amexPeriodOf(today);
+  const cur = amexPeriod(curYm);
+  const prev = amexPeriod(addMonths(curYm, -1));
+  const [rows, receipts] = await Promise.all([
+    fetchAll((a, b) =>
+      supabase
+        .from("amex_expenses")
+        .select(COLUMNS)
+        .eq("wallet", "amex")
+        .gte("expense_date", prev.from)
+        .lte("expense_date", cur.to)
+        .order("id")
+        .range(a, b),
+    ),
+    supabase
+      .from("transactions")
+      .select("transaction_date, amount")
+      .eq("owner", "casa")
+      .eq("account_id", mainAccountId)
+      .ilike("description", "%american express%")
+      .lt("amount", 0)
+      .gt("transaction_date", prev.to)
+      .order("transaction_date")
+      .limit(1),
+  ]);
+  if (receipts.error) throw dbError(receipts.error);
+  const payments = rows.map(toPayment);
+  const inCur = payments.filter((p) => p.date >= cur.from && p.date <= cur.to);
+  const inPrev = payments.filter((p) => p.date >= prev.from && p.date <= prev.to);
+  const sum = (list: Payment[]) => round2(list.reduce((s, p) => s + p.amount, 0));
+  const person = (list: Payment[], who: Person): AmexPersonControl => {
+    const mine = list.filter((p) => amexPayer(p) === who);
+    return { spent: sum(mine), pending: sum(mine.filter((p) => p.pending)) };
+  };
+  const r = receipts.data?.[0];
+  return {
+    current: {
+      ...cur,
+      total: sum(inCur),
+      casa: sum(inCur.filter((p) => amexPayer(p) === "casa")),
+      ricardo: person(inCur, "ricardo"),
+      andrea: person(inCur, "andrea"),
+    },
+    previous: {
+      ...prev,
+      total: sum(inPrev),
+      receipt: r ? { date: String(r.transaction_date), amount: round2(-num(r.amount)) } : null,
+    },
+  };
 }
 
 export type QuickAddData = {

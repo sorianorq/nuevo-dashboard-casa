@@ -436,6 +436,29 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   al euro y sin «€») y los ejes de gráficos; porcentajes con 1 decimal; recuentos, enteros.
   Todo sale de `lib/format.ts` (`formatAmount`, `formatSignedAmount`, `formatCellRounded`…).
   Las casillas de edición siguen admitiendo y mostrando céntimos exactos.
+- **Amex y Sabadell Gasto «de la mano» (04/12/2026, decisiones de Ricardo):**
+  - Dinámica que explicó Ricardo: Sabadell Gasto paga los recibos de la casa y el cargo de la
+    Amex (hacia el día 2). Por cada gasto de la Amex que no es compra o puntual, quien lo hizo
+    traspasa el importe a Sabadell; las compras y puntuales las paga Casa.
+  - Decidido: el gasto de la Amex es gasto **de Casa** (y el traspaso de la persona, gasto suyo
+    por su banco); el recibo mensual deja de ser gasto. `getBalance` (Casa) suma todos los gastos
+    de la Amex sin `purchase_id`: en su concepto de Casa o, sin él, en «Amex» de Casa (734 de 745
+    no tienen concepto). Las compras del Súper con Amex siguen contando por Supermercado.
+  - **Datos cambiados con permiso de Ricardo:** los 8 recibos de la Amex de mayo a diciembre de
+    2026 (concepto «Amex», `flow = normal`) pasan a `card_settlement`, como los anteriores.
+    Recibo frente a gastos apuntados por mes: no cuadran exacto (periodo 27→26 y Súper aparte)
+    y en algunos meses (p. ej. octubre) faltan gastos de la Amex por apuntar.
+  - Movimientos › Casa: tarjeta de control (`CasaControl`, datos en `getAmexControl`): saldo
+    del banco; Amex del periodo en curso con gastado acumulado y, por persona, gastado /
+    traspasado / pendiente de traspaso (marca `pending`, la de la pestaña Amex); lo de Casa;
+    «Quedará después del cargo» (saldo − recibo anterior si aún no se cobró − periodo en curso
+    + traspasos pendientes); comprobación del último recibo (cargo con «American Express» en la
+    cuenta tras el cierre) frente a lo apuntado: «cuadra» o «faltan X € por apuntar».
+  - Se probó usar los traspasos reales del banco («Traspaso Ricardo/Andrea») en vez de la marca:
+    no sirve, porque con esos conceptos también se cubren otras cosas (Ricardo: 4.121 €
+    traspasados frente a 1.565 € de Amex desde septiembre).
+  - Pendiente de Ricardo: si quiere que la app proponga marcar como traspasados los gastos
+    cuando llega un traspaso (punto 4, no lo entendió; se le explicó de nuevo).
 - **Movimientos › Casa = Sabadell Gasto + Amex (03/12/2026, decisión de Ricardo):**
   - Lista: movimientos de `CASA_MAIN_ACCOUNT` («Sabadell Gasto», en `lib/labels.ts`) y todos
     los gastos de la Amex (`listAmexRows`, etiqueta «Amex» y «Paga <quien>»), porque la Amex se

@@ -97,6 +97,8 @@ export {
   getQuickAddData,
   listManualPayments,
   listAmexRows,
+  getAmexControl,
+  type AmexControl,
   listPagosConcepts,
   type AmexData,
   type ManualRow,

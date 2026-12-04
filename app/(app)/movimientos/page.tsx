@@ -7,7 +7,7 @@ import { BalanceSwitcher } from "@/components/layout/balance-switcher";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { SegmentedLinks } from "@/components/layout/segmented";
-import { AccountBalances, MainBalanceCard } from "@/components/movimientos/account-balances";
+import { AccountBalances, CasaControl } from "@/components/movimientos/account-balances";
 import { BankSyncButton } from "@/components/movimientos/bank-sync-button";
 import { ConceptChangeProvider } from "@/components/movimientos/concept-change";
 import { ConceptsProvider } from "@/components/movimientos/concepts-context";
@@ -29,6 +29,7 @@ import {
   casaMainAccount,
   casaMainBalance,
   listAmexRows,
+  getAmexControl,
   listBankBalances,
   listBankConnections,
   listConcepts,
@@ -237,6 +238,7 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
   // Saldo del banco: llega después, sin frenar la página.
   const bankBalances = showBalances && balanceAccounts.some((a) => a.linked) ? liveBankBalances(ctx) : Promise.resolve([]);
   const mainBalance = main ? liveMainBalance(ctx, main.id) : null;
+  const amexControl = main ? await getAmexControl(ctx, today, main.id) : null;
 
   // Filtros validados contra lo que el Balance puede ver.
   const cuentaParam = str(sp.cuenta);
@@ -345,7 +347,9 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
           />
         </StatGroup>
 
-        {main && mainBalance && <MainBalanceCard account={main} balance={mainBalance} />}
+        {main && mainBalance && amexControl && (
+          <CasaControl account={main} balance={mainBalance} control={amexControl} today={today} />
+        )}
         {showBalances && <AccountBalances accounts={balanceAccounts} bank={bankBalances} />}
 
         <section className="fc-float mb-4 p-4 lg:mb-6 lg:p-5" aria-labelledby="mov-title">

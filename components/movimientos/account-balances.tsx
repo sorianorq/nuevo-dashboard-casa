@@ -5,9 +5,9 @@ import Link from "next/link";
 import { Landmark } from "lucide-react";
 import { AnimatedNumber } from "@/components/resumen/animated-number";
 import { SectionIcon } from "@/components/resumen/stat-card";
-import type { BalanceAccount, LiveBalance } from "@/lib/data";
+import type { AmexControl, BalanceAccount, LiveBalance } from "@/lib/data";
 import { ACCOUNT_TYPES } from "@/lib/labels";
-import { formatDate } from "@/lib/format";
+import { formatAmount, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const typeLabel = (t: string | null) => (t && t in ACCOUNT_TYPES ? ACCOUNT_TYPES[t as keyof typeof ACCOUNT_TYPES] : null);
@@ -135,18 +135,35 @@ export function AccountBalances({ accounts, bank }: { accounts: BalanceAccount[]
   );
 }
 
+const short = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+const MONTH_NAMES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+/** Día aproximado del cargo de un periodo que cierra en `to` (el 2 del mes siguiente). */
+function chargeDay(to: string) {
+  const m = Number(to.slice(5, 7));
+  return `2 de ${MONTH_NAMES[m % 12]}`;
+}
+
 /**
- * Movimientos › Casa: tarjeta con el saldo actual de la cuenta principal
- * (Sabadell Gasto) y nada más, pedido al banco al abrir la página. Mientras,
- * un hueco animado; si el banco falla o la cuenta no está conectada, el motivo.
+ * Movimientos › Casa: control de la cuenta principal (Sabadell Gasto) y la
+ * Amex, que se carga en ella (decisión de Ricardo, 04/12/2026):
+ * - saldo actual, pedido al banco al abrir la página;
+ * - Amex del periodo en curso: gastado acumulado, y por persona lo gastado, lo
+ *   traspasado y lo pendiente de traspaso (la marca de la pestaña Amex); lo de
+ *   Casa no lleva traspaso;
+ * - previsión: saldo − cargos de la Amex por cobrar + traspasos que faltan;
+ * - comprobación del último recibo frente a lo apuntado.
  */
-export function MainBalanceCard({
+export function CasaControl({
   account,
   balance,
+  control,
+  today,
 }: {
   account: { name: string; bank: string | null };
   /** null = la cuenta no está conectada a ningún banco. */
   balance: Promise<LiveBalance | null>;
+  control: AmexControl;
+  today: string;
 }) {
   const [state, setState] = useState<{ done: false } | { done: true; value: LiveBalance | null }>({ done: false });
   useEffect(() => {
@@ -173,33 +190,114 @@ export function MainBalanceCard({
       </>
     );
   else if (!v.ok) detail = <span className="text-warning">{v.error}</span>;
-  else detail = when(v.at) ? `Del banco, a ${when(v.at)}` : "Del banco, ahora";
+  else detail = when(v.at) ? `Saldo del banco, a ${when(v.at)}` : "Saldo del banco, ahora";
+
+  const { current: cur, previous: prev } = control;
+  const people = [
+    ["Ricardo", cur.ricardo],
+    ["Andrea", cur.andrea],
+  ] as const;
+  const owed = people.reduce((s, [, p]) => s + p.pending, 0);
+  // Recibo del periodo anterior aún sin cobrar (ya cerrado y sin cargo en la cuenta).
+  const prevPending = !prev.receipt && today > prev.to && prev.total > 0 ? prev.total : 0;
+  const charges = cur.total + prevPending;
+  const after = v?.ok ? v.balance - charges + owed : null;
+  const diff = prev.receipt ? Math.round((prev.receipt.amount - prev.total) * 100) / 100 : 0;
 
   return (
-    <section
-      className="fc-float mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4 lg:mb-6 lg:p-5"
-      aria-labelledby="saldo-title"
-      aria-busy={!state.done}
-    >
-      <div className="flex min-w-0 items-center gap-3">
-        <SectionIcon icon={Landmark} tone="var(--series-savings)" />
-        <div className="min-w-0">
-          <h2 id="saldo-title" className="text-sm font-bold">
-            Saldo actual · {account.name}
-          </h2>
-          <p className="text-xs text-muted-foreground tabular-nums">{detail}</p>
+    <section className="fc-float mb-4 p-4 lg:mb-6 lg:p-5" aria-labelledby="saldo-title" aria-busy={!state.done}>
+      {/* Saldo actual */}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <SectionIcon icon={Landmark} tone="var(--series-savings)" />
+          <div className="min-w-0">
+            <h2 id="saldo-title" className="text-sm font-bold">
+              {account.name} · saldo actual
+            </h2>
+            <p className="text-xs text-muted-foreground tabular-nums">{detail}</p>
+          </div>
         </div>
+        {(!state.done || v?.ok) && (
+          <p className={cn("text-[28px] leading-none font-extrabold tracking-[-0.02em] tabular-nums lg:text-[34px]", v?.ok && v.balance < 0 && "text-warning")}>
+            {v?.ok ? <AnimatedNumber value={v.balance} kind="amount" /> : <Pulse className="h-8 w-40" />}
+          </p>
+        )}
       </div>
-      {(!state.done || v?.ok) && (
-        <p
-          className={cn(
-            "text-[28px] leading-none font-extrabold tracking-[-0.02em] tabular-nums lg:text-[34px]",
-            v?.ok && v.balance < 0 && "text-warning",
-          )}
-        >
-          {v?.ok ? <AnimatedNumber value={v.balance} kind="amount" /> : <Pulse className="h-8 w-40" />}
-        </p>
-      )}
+
+      {/* Amex del periodo */}
+      <div className="mt-4 border-t pt-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h3 className="text-sm font-bold">
+            Amex · {short(cur.from)} – {short(cur.to)}
+            <span className="ml-2 text-xs font-medium text-muted-foreground">se carga hacia el {chargeDay(cur.to)}</span>
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Gastado <span className="text-lg font-extrabold text-foreground tabular-nums"><AnimatedNumber value={cur.total} kind="amount" /></span>
+          </p>
+        </div>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+          {people.map(([name, p]) => {
+            const missing = p.pending;
+            return (
+              <li key={name} className="rounded-xl bg-track px-3 py-2.5 text-xs tabular-nums">
+                <p className="text-sm font-semibold">{name}</p>
+                <p className="mt-1 flex justify-between gap-2 text-muted-foreground">
+                  Gastado <span className="font-semibold text-foreground">{formatAmount(p.spent)}</span>
+                </p>
+                <p className="flex justify-between gap-2 text-muted-foreground">
+                  Traspasado <span className="font-semibold text-foreground">{formatAmount(p.spent - p.pending)}</span>
+                </p>
+                <p className={cn("mt-1 flex justify-between gap-2 font-bold", missing > 0.005 ? "text-warning" : "text-positive")}>
+                  {missing > 0.005 ? "Pendiente de traspaso" : "Al día"}
+                  <span>{missing > 0.005 ? formatAmount(missing) : "✓"}</span>
+                </p>
+              </li>
+            );
+          })}
+          <li className="rounded-xl bg-track px-3 py-2.5 text-xs tabular-nums">
+            <p className="text-sm font-semibold">Casa</p>
+            <p className="mt-1 flex justify-between gap-2 text-muted-foreground">
+              Gastado <span className="font-semibold text-foreground">{formatAmount(cur.casa)}</span>
+            </p>
+            <p className="text-muted-foreground">Compras y puntuales: sin traspaso, lo paga la cuenta.</p>
+          </li>
+        </ul>
+      </div>
+
+      {/* Previsión y último recibo */}
+      <dl className="mt-4 grid gap-1.5 border-t pt-4 text-sm tabular-nums">
+        {prevPending > 0 && (
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted-foreground">Recibo del {short(prev.from)} – {short(prev.to)}, por cobrar</dt>
+            <dd className="font-semibold">−{formatAmount(prevPending)}</dd>
+          </div>
+        )}
+        <div className="flex justify-between gap-3">
+          <dt className="text-muted-foreground">Cargo de la Amex que viene (lo apuntado hasta hoy)</dt>
+          <dd className="font-semibold">−{formatAmount(cur.total)}</dd>
+        </div>
+        <div className="flex justify-between gap-3">
+          <dt className="text-muted-foreground">Traspasos pendientes (Ricardo y Andrea)</dt>
+          <dd className="font-semibold">+{formatAmount(owed)}</dd>
+        </div>
+        <div className="mt-1 flex items-baseline justify-between gap-3 border-t pt-2">
+          <dt className="font-bold">Quedará después del cargo</dt>
+          <dd className={cn("text-lg font-extrabold", after !== null && after < 0 && "text-warning")}>
+            {after !== null ? <AnimatedNumber value={after} kind="amount" /> : state.done ? "—" : <Pulse className="h-5 w-24" />}
+          </dd>
+        </div>
+        {prev.receipt && (
+          <p className={cn("mt-2 text-xs", Math.abs(diff) < 1 ? "text-muted-foreground" : "text-warning")}>
+            Recibo del {formatDate(prev.receipt.date)}: {formatAmount(prev.receipt.amount)} · apuntado en la Amex del {short(prev.from)} al {short(prev.to)}:{" "}
+            {formatAmount(prev.total)} ·{" "}
+            {Math.abs(diff) < 1
+              ? "cuadra"
+              : diff > 0
+                ? `faltan ${formatAmount(diff)} por apuntar`
+                : `hay ${formatAmount(-diff)} apuntados de más`}
+          </p>
+        )}
+      </dl>
     </section>
   );
 }
