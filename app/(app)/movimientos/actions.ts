@@ -24,8 +24,8 @@ import {
 } from "@/lib/data";
 import { BankError, fetchTransactions, toParsedRows } from "@/lib/banking/enable-banking";
 import { parseBalanceTab } from "@/lib/balance";
-import { importHash } from "@/lib/import/hash";
-import { duplicateKey, type ParsedRow } from "@/lib/import/normalize";
+import { classify, markBankDuplicates } from "@/lib/import/dedupe";
+import type { ParsedRow } from "@/lib/import/normalize";
 import {
   ACCOUNT_TYPES,
   SECTION_ORDER,
@@ -153,29 +153,6 @@ export async function addAccount(tab: string, input: { name: string; bank: strin
 
 const MAX_ROWS = 3000;
 
-/**
- * Duplicados. Las filas idénticas (fecha|importe|descripción normalizada) de un
- * mismo archivo son movimientos distintos (p. ej. dos transferencias iguales el
- * mismo día) y se numeran por orden de aparición. La aparición n.º k es
- * duplicada si su import_hash ya existe en la cuenta o si la cuenta ya tiene al
- * menos k movimientos con esa clave (también con la descripción tal como la
- * leía la app anterior). Así, volver a cargar el mismo archivo no duplica nada
- * y, si solo faltaba una de dos filas iguales, se importa solo esa.
- */
-function classify(accountId: string, rows: ParsedRow[], existing: { hashes: Set<string>; keys: Map<string, number> }) {
-  const occurrences = new Map<string, number>();
-  return rows.map((r) => {
-    const key = duplicateKey(r.date, r.amount, r.description);
-    const occurrence = (occurrences.get(key) ?? 0) + 1;
-    occurrences.set(key, occurrence);
-    const hash = importHash(accountId, r, occurrence);
-    const legacyKey = r.legacyDescription ? duplicateKey(r.date, r.amount, r.legacyDescription) : null;
-    const saved = Math.max(existing.keys.get(key) ?? 0, legacyKey ? (existing.keys.get(legacyKey) ?? 0) : 0);
-    const duplicate: "db" | null = existing.hashes.has(hash) || occurrence <= saved ? "db" : null;
-    return { hash, duplicate };
-  });
-}
-
 export type PreviewRow = ParsedRow & {
   duplicate: "db" | null;
 };
@@ -214,22 +191,7 @@ async function bankPreview(ctx: Ctx, accountId: string) {
   if (rows.length > MAX_ROWS) rows = rows.slice(-MAX_ROWS);
 
   const existing = await existingImportKeys(ctx, accountId);
-  const status = classify(accountId, rows, existing);
-  // Mismo día que el último guardado: cada importe ya guardado «gasta» un movimiento del banco.
-  const sameDay = new Map<number, number>();
-  for (const a of last?.amounts ?? []) sameDay.set(a, (sameDay.get(a) ?? 0) + 1);
-
-  const preview: PreviewRow[] = rows.map((r, i) => {
-    let duplicate = status[i].duplicate;
-    if (!duplicate && last && r.date === last.date) {
-      const left = sameDay.get(r.amount) ?? 0;
-      if (left > 0) {
-        sameDay.set(r.amount, left - 1);
-        duplicate = "db";
-      }
-    }
-    return { ...r, duplicate };
-  });
+  const preview: PreviewRow[] = markBankDuplicates(accountId, rows, existing, last);
   return { rows: preview, from, aspsp: link.aspsp };
 }
 

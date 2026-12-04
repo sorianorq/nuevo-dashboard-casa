@@ -436,6 +436,24 @@ y el rol admin. La importación sí está probada contra la base de datos real (
   al euro y sin «€») y los ejes de gráficos; porcentajes con 1 decimal; recuentos, enteros.
   Todo sale de `lib/format.ts` (`formatAmount`, `formatSignedAmount`, `formatCellRounded`…).
   Las casillas de edición siguen admitiendo y mostrando céntimos exactos.
+- **Movimientos del banco automáticos (04/12/2026, petición de Ricardo; cambia el «solo con
+  botón» del 26/11):** la tarea diaria de las 21:00 (`app/api/cron/diario`) tiene un tercer paso,
+  `?solo=bancos`, que llama a `autoSyncBanks` (`lib/data/bank-auto.ts`, clave de servicio, solo
+  desde la tarea; anotado en `lib/supabase/admin.ts`).
+  - Para cada cuenta conectada con permiso vigente (de Ricardo o de Andrea) trae lo
+    contabilizado desde el último día guardado, descarta duplicados con las mismas reglas que
+    «Traer del banco» (sacadas a `lib/import/dedupe.ts`, que usan los dos) y guarda el resto
+    **sin concepto**, a nombre de quien conectó la cuenta. Nunca cambia ni borra lo que hay.
+  - El recibo de la Amex («American Express», importe negativo) entra como `card_settlement`
+    (`initialFlow`), también al traer con el botón o desde un extracto; así no cuenta doble.
+  - Va sin cabeceras del usuario: cuenta para el límite de 4 consultas al día por cuenta del
+    banco (una al día). El botón «Traer del banco» sigue igual y propone conceptos.
+  - Comprobado sin escribir nada: 34 movimientos ya guardados de Sabadell Gasto reenviados →
+    0 nuevos (solo el inventado); recibo de la Amex → liquidación, devolución y otros → normal;
+    la tarea responde «bancos sin configurar» en local y 401 sin la clave. **Falta ver la primera
+    noche en producción** (registros de Vercel: «Bancos (automático): …»).
+  - Lo traído de noche entra sin concepto: los traspasos necesitan su concepto («Traspaso
+    Ricardo/Andrea») para salir en «Traspasos por casar».
 - **Amex y Sabadell Gasto «de la mano» (04/12/2026, decisiones de Ricardo):**
   - Dinámica que explicó Ricardo: Sabadell Gasto paga los recibos de la casa y el cargo de la
     Amex (hacia el día 2). Por cada gasto de la Amex que no es compra o puntual, quien lo hizo

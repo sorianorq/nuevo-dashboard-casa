@@ -1,6 +1,8 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { duplicateKey, type ImportTemplate } from "@/lib/import/normalize";
+import { initialFlow } from "@/lib/import/dedupe";
+import type { Flow } from "@/lib/labels";
 import { assertOwner, type DataContext } from "./session";
 import { accountBelongsTo } from "./accounts";
 import { fetchAll, num } from "./query";
@@ -88,9 +90,11 @@ export type NewTransaction = {
   balance: number | null;
   importHash: string;
   conceptId: string | null;
+  /** Por defecto, `initialFlow` (el recibo de la Amex entra como liquidación de tarjeta). */
+  flow?: Flow;
 };
 
-/** Inserta movimientos nuevos en el Balance activo (flow normal). */
+/** Inserta movimientos nuevos en el Balance activo (el recibo de la Amex, como liquidación de tarjeta). */
 export async function insertTransactions(ctx: DataContext, accountId: string, rows: NewTransaction[]) {
   assertOwner(ctx, ctx.owner);
   if (rows.length === 0) return 0;
@@ -111,7 +115,7 @@ export async function insertTransactions(ctx: DataContext, accountId: string, ro
           movement_type: r.amount >= 0 ? "income" : "expense",
           import_hash: r.importHash,
           concept_id: r.conceptId,
-          flow: "normal",
+          flow: r.flow ?? initialFlow(r.description, r.amount),
           // category_* son las categorías antiguas (solo lectura): no se tocan.
         })),
       )

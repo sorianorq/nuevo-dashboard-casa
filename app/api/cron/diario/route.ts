@@ -2,11 +2,15 @@ import { importEmailReceipts } from "@/lib/supermarket/email-import";
 import { mailConfigured } from "@/lib/mail/receipts";
 import { importAmexFromSumanza } from "@/lib/amex/import";
 import { sumanzaConfigured } from "@/lib/amex/sumanza";
+import { autoSyncBanks } from "@/lib/data/bank-auto";
+import { bankConfigured } from "@/lib/banking/enable-banking";
 
 /**
  * Tarea diaria de Vercel (vercel.json), a las 21:00 de Madrid:
  *  1. recibos nuevos del correo → compras de Supermercado (lib/supermarket/email-import.ts);
- *  2. cargos nuevos de la Amex en Sumanza → lista de la Amex (lib/amex/import.ts).
+ *  2. cargos nuevos de la Amex en Sumanza → lista de la Amex (lib/amex/import.ts);
+ *  3. movimientos nuevos de las cuentas conectadas al banco → Movimientos, sin
+ *     concepto (lib/data/bank-auto.ts; decisión de Ricardo, 04/12/2026).
  * Va primero el correo: así una compra del Súper pagada con Amex ya tiene su
  * gasto Amex y el cargo de Sumanza se reconoce como repetido.
  *
@@ -14,7 +18,7 @@ import { sumanzaConfigured } from "@/lib/amex/sumanza";
  * solo responde a Vercel, que manda `Authorization: Bearer <CRON_SECRET>`.
  * Vercel programa en UTC y Madrid cambia de hora: hay dos avisos (19:00 y
  * 20:00 UTC) y solo trabaja el que cae a las 21 en Madrid. `?ahora=1` lo
- * fuerza; `?solo=recibos|amex` hace solo una parte.
+ * fuerza; `?solo=recibos|amex|bancos` hace solo una parte.
  */
 export const maxDuration = 300;
 
@@ -61,6 +65,29 @@ async function amex() {
   }
 }
 
+async function banks() {
+  if (!bankConfigured()) {
+    console.error("Bancos (automático): falta ENABLE_BANKING_APP_ID o ENABLE_BANKING_PRIVATE_KEY.");
+    return { ok: false, error: "bancos sin configurar" };
+  }
+  try {
+    const accounts = await autoSyncBanks();
+    for (const a of accounts) {
+      if (a.error) console.error(`Bancos (automático): ${a.account}: ${a.error}`);
+      else console.log(`Bancos (automático): ${a.account}: ${a.inserted} movimientos nuevos.`);
+    }
+    return {
+      ok: accounts.every((a) => !a.error),
+      accounts: accounts.length,
+      inserted: accounts.reduce((s, a) => s + a.inserted, 0),
+      failed: accounts.filter((a) => a.error).length,
+    };
+  } catch (e) {
+    console.error("Bancos (automático):", e);
+    return { ok: false, error: "no se pudo traer" };
+  }
+}
+
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
@@ -72,8 +99,9 @@ export async function GET(request: Request) {
   }
   const only = params.get("solo");
   const out: Record<string, unknown> = {};
-  if (only !== "amex") out.recibos = await receipts();
-  if (only !== "recibos") out.amex = await amex();
+  if (!only || only === "recibos") out.recibos = await receipts();
+  if (!only || only === "amex") out.amex = await amex();
+  if (!only || only === "bancos") out.bancos = await banks();
   const ok = Object.values(out).every((r) => (r as { ok: boolean }).ok);
   return Response.json({ ok, ...out }, { status: ok ? 200 : 500 });
 }

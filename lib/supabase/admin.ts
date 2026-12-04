@@ -5,7 +5,8 @@ import { createClient } from "@supabase/supabase-js";
  * Cliente de Supabase con la clave de servicio: se salta RLS. SOLO para la
  * importación automática de recibos del correo y de la Amex (tarea diaria de Vercel,
  * app/api/cron/diario), que no tiene sesión de usuario (autorizado por
- * Ricardo, 02/12/2026), y para leer el enlace con el banco de la cuenta
+ * Ricardo, 02/12/2026) y de los movimientos de los bancos conectados
+ * (lib/data/bank-auto.ts, autorizado por Ricardo, 04/12/2026), y para leer el enlace con el banco de la cuenta
  * principal de Casa y enseñar su saldo a Ricardo y a Andrea (casaMainBalance;
  * autorizado por Ricardo, 03/12/2026). Fuera de eso, nunca desde pantallas ni
  * acciones de la app.
