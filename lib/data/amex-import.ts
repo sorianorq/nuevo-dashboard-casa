@@ -2,6 +2,8 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PaidBy } from "@/lib/calc/pagos";
 import { fetchAll, num } from "./query";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { buildAutoConcept } from "@/lib/import/auto-concept";
 
 /**
  * Datos de la importación automática de la Amex desde Sumanza (tarea diaria,
@@ -72,12 +74,42 @@ export async function amexHashesPresent(hashes: string[]): Promise<Set<string>> 
 }
 
 /**
- * Añade gastos de la Amex sin concepto (Ricardo los asigna después), pendientes
- * de traspaso y pagados por el titular de la tarjeta (decisión del 02/12/2026).
+/**
+ * Concepto automático para un gasto nuevo de la Amex (decisión de Ricardo,
+ * 04/12/2026): la misma regla que los movimientos del banco (buildAutoConcept:
+ * misma descripción sin números, ≥ 2 usos y los 3 últimos con el mismo
+ * concepto), aprendida de los gastos de la Amex que ya tienen concepto. Solo
+ * conceptos de Casa (la Amex es gasto de Casa) que no estén archivados ni sean
+ * subtotales. Sirve con el cliente de servicio o con el de la sesión.
  */
-export async function addAmexExpenses(userId: string, rows: NewAmexExpense[]): Promise<number> {
-  if (!rows.length) return 0;
+export async function amexAutoConcept(client: SupabaseClient) {
+  const [history, concepts] = await Promise.all([
+    fetchAll((a, b) =>
+      client
+        .from("amex_expenses")
+        .select("id, expense_date, concept, concept_id")
+        .eq("wallet", "amex")
+        .not("concept_id", "is", null)
+        .order("id")
+        .range(a, b),
+    ),
+    fetchAll((a, b) => client.from("andrea_concepts").select("id, kind, archived").eq("owner", "casa").order("id").range(a, b)),
+  ]);
+  return buildAutoConcept(
+    history.map((r) => ({ description: String(r.concept ?? ""), conceptId: String(r.concept_id), date: String(r.expense_date) })),
+    new Set(concepts.filter((c) => !c.archived && c.kind !== "subtotal").map((c) => String(c.id))),
+  );
+}
+
+/**
+ * Añade gastos de la Amex pendientes de traspaso y pagados por el titular de la
+ * tarjeta (decisión del 02/12/2026), con concepto solo si el historial lo deja
+ * claro (amexAutoConcept); si no, sin concepto para asignarlo después.
+ */
+export async function addAmexExpenses(userId: string, rows: NewAmexExpense[]): Promise<{ added: number; withConcept: number }> {
+  if (!rows.length) return { added: 0, withConcept: 0 };
   const admin = createAdminClient();
+  const autoConcept = await amexAutoConcept(admin);
   const { data, error } = await admin
     .from("amex_expenses")
     .insert(
@@ -92,12 +124,12 @@ export async function addAmexExpenses(userId: string, rows: NewAmexExpense[]): P
         import_hash: r.hash,
         wallet: "amex",
         payment_method_id: null,
-        concept_id: null,
+        concept_id: autoConcept(r.description),
         purchase_id: null,
         transaction_id: null,
       })),
     )
-    .select("id");
+    .select("id, concept_id");
   if (error) throw new Error(`Error de base de datos: ${error.message}`);
-  return data?.length ?? 0;
+  return { added: data?.length ?? 0, withConcept: (data ?? []).filter((d) => d.concept_id).length };
 }

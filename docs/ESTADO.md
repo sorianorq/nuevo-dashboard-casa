@@ -464,6 +464,13 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     586 (79 %) con 1 fallo; «el de la última vez» cubría el 82 % con el mismo fallo, pero se
     prefirió la prudente. Con historial hasta el 15/11, en Casa se pondrían solos 12 de 33
     (todos iguales que los puestos a mano, 3 de ellos «Traspaso Ricardo»); en Ricardo, 0.
+  - **Concepto automático en la Amex (04/12/2026, petición de Ricardo):** misma regla
+    (`amexAutoConcept` en `lib/data/amex-import.ts`), aprendida de los gastos de la Amex con
+    concepto y solo con conceptos de Casa. Se aplica en la importación diaria de Sumanza
+    (`addAmexExpenses`; el registro dice cuántos con concepto) y en «Añadir» un cargo de Sumanza
+    que faltaba (`addSumanzaCharge`). Hoy solo 12 de 745 gastos tienen concepto, así que al
+    principio casi no actúa; 529 tienen descripción repetida (90 comercios): mejora según se
+    asignen conceptos. No se ha lanzado la importación en local (escribiría datos reales).
 - **Amex y Sabadell Gasto «de la mano» (04/12/2026, decisiones de Ricardo):**
   - Dinámica que explicó Ricardo: Sabadell Gasto paga los recibos de la casa y el cargo de la
     Amex (hacia el día 2). Por cada gasto de la Amex que no es compra o puntual, quien lo hizo

@@ -55,11 +55,11 @@ async function amex() {
   try {
     const r = await importAmexFromSumanza(DAYS);
     console.log(
-      `Amex desde Sumanza (automático): ${r.found} movimientos, ${r.added} añadidos, ${r.already} ya estaban, ${r.refunds.length} devoluciones sin añadir.`,
+      `Amex desde Sumanza (automático): ${r.found} movimientos, ${r.added} añadidos (${r.withConcept} con concepto puesto solo), ${r.already} ya estaban, ${r.refunds.length} devoluciones sin añadir.`,
     );
     for (const f of r.refunds) console.warn(`Devolución de la Amex sin añadir (apúntala a mano): ${f.date} ${f.amount} €`);
     for (const s of r.skipped) console.warn(`Movimiento de la Amex sin añadir: ${s}`);
-    return { ok: true, found: r.found, added: r.added, already: r.already, refunds: r.refunds.length };
+    return { ok: true, found: r.found, added: r.added, withConcept: r.withConcept, already: r.already, refunds: r.refunds.length };
   } catch (e) {
     console.error("Amex desde Sumanza (automático):", e);
     return { ok: false, error: "no se pudo importar" };

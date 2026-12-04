@@ -9,7 +9,8 @@ import { cardMovementsSince, type CardMovement } from "./sumanza";
  *  - solo añade lo que falta: un movimiento ya traído (mismo `sz:<uuid>`) o
  *    con un gasto Amex del mismo importe a ±3 días (apuntado a mano, compra del
  *    Súper con Amex…) no se añade; nunca se cambia nada de lo que ya hay;
- *  - se guarda sin concepto, pendiente de traspaso y pagado por el titular;
+ *  - se guarda pendiente de traspaso y pagado por el titular, con concepto solo
+ *    si el historial lo deja claro (amexAutoConcept, 04/12/2026);
  *  - los abonos no se guardan: el recibo mensual («RECIBO ENVIADO A SU BANCO»)
  *    ya está en el banco y las devoluciones se avisan para apuntarlas a mano.
  */
@@ -26,6 +27,8 @@ const DAY = 86_400_000;
 export type AmexImportResult = {
   found: number;
   added: number;
+  /** Cuántos de los añadidos llevan concepto puesto solo. */
+  withConcept: number;
   already: number;
   /** Abonos que no son el recibo mensual (devoluciones): se apuntan a mano. */
   refunds: { date: string; amount: number; description: string }[];
@@ -49,7 +52,7 @@ export async function importAmexFromSumanza(days: number): Promise<AmexImportRes
 
   const from = [isoDaysAgo(days), START].sort().at(-1)!;
   const movements = await cardMovementsSince(from);
-  const result: AmexImportResult = { found: movements.length, added: 0, already: 0, refunds: [], skipped: [] };
+  const result: AmexImportResult = { found: movements.length, added: 0, withConcept: 0, already: 0, refunds: [], skipped: [] };
 
   const charges: CardMovement[] = [];
   for (const m of movements) {
@@ -95,6 +98,8 @@ export async function importAmexFromSumanza(days: number): Promise<AmexImportRes
     });
   }
 
-  result.added = await addAmexExpenses(userId, toAdd);
+  const saved = await addAmexExpenses(userId, toAdd);
+  result.added = saved.added;
+  result.withConcept = saved.withConcept;
   return result;
 }

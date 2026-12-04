@@ -7,6 +7,7 @@ import type { AmexLive, LiveMovement } from "@/lib/amex/link";
 import { cardMovement, cardMovementsBetween, listCards, sumanzaConfigured, type CardMovement } from "@/lib/amex/sumanza";
 import { getDataContext } from "./session";
 import { toPayment } from "./pagos";
+import { amexAutoConcept } from "./amex-import";
 
 /**
  * Amex en directo desde Sumanza (pestaña Amex, con sesión). La API solo se
@@ -79,8 +80,8 @@ export async function getAmexLive(ym: YearMonth): Promise<AmexLive> {
 /**
  * Añade a la app un cargo de Sumanza que faltaba (botón de la lista). Se lee
  * de Sumanza en el servidor (no se fía de lo que mande el navegador) y se
- * guarda como los de la importación diaria: sin concepto, pendiente y pagado
- * por el titular. Si ya está (mismo id), no se repite.
+ * guarda como los de la importación diaria: pendiente, pagado por el titular
+ * y con concepto solo si el historial lo deja claro (amexAutoConcept). Si ya está (mismo id), no se repite.
  */
 export async function addSumanzaCharge(id: string): Promise<{ id: string }> {
   const ctx = await getDataContext();
@@ -94,12 +95,14 @@ export async function addSumanzaCharge(id: string): Promise<{ id: string }> {
   if (findError) throw new Error(`Error de base de datos: ${findError.message}`);
   if (existing?.length) return { id: String(existing[0].id) };
   const paidBy: PaidBy = holderOf(m.holder) ?? "otros";
+  const description = (m.description || "Amex").slice(0, 120);
+  const autoConcept = await amexAutoConcept(supabase);
   const { data, error } = await supabase
     .from("amex_expenses")
     .insert({
       user_id: ctx.userId,
       expense_date: m.date,
-      concept: (m.description || "Amex").slice(0, 120),
+      concept: description,
       amount: Math.round(-m.amount * 100) / 100,
       paid_by: paidBy,
       pending: true,
@@ -107,7 +110,7 @@ export async function addSumanzaCharge(id: string): Promise<{ id: string }> {
       import_hash: hash,
       wallet: "amex",
       payment_method_id: null,
-      concept_id: null,
+      concept_id: autoConcept(description),
       purchase_id: null,
       transaction_id: null,
     })
