@@ -91,17 +91,15 @@ export {
   type ExistingAmex,
   type NewAmexExpense,
 } from "./amex-import";
-export { getAmexLive, addSumanzaCharge } from "./amex-live";
+export { getAmexLive, addSumanzaCharge, getAmexOwed, type AmexOwed } from "./amex-live";
 export {
   getAmex,
   getQuickAddData,
   listManualPayments,
   listAmexRows,
-  getAmexControl,
   getTransferProposals,
   listAmexMerchants,
   type AmexMerchant,
-  type AmexControl,
   listPagosConcepts,
   type AmexData,
   type ManualRow,

@@ -158,15 +158,27 @@ export async function cardMovement(id: string): Promise<CardMovement | null> {
   }
 }
 
-export type SumanzaCard = { id: string; last4: string | null; holder: string | null; updatedAt: string | null };
+export type SumanzaCard = {
+  id: string;
+  last4: string | null;
+  holder: string | null;
+  updatedAt: string | null;
+  /** Lo que se debe en la tarjeta según Amex (liability_value), en positivo; null si no viene. */
+  debt: number | null;
+};
 
-/** Tarjetas de la clave: últimos 4 dígitos y hora de la última actualización. */
+/** Tarjetas de la clave: últimos 4 dígitos, deuda y hora de la última actualización. */
 export async function listCards(): Promise<SumanzaCard[]> {
   const body = await get(`/products?type=cards&limit=100`);
-  return ((body.data ?? []) as { uuid?: unknown; last4?: unknown; holder_name?: unknown; last_refresh_at?: unknown }[]).map((c) => ({
-    id: str(c.uuid),
-    last4: str(c.last4) || null,
-    holder: str(c.holder_name) || null,
-    updatedAt: str(c.last_refresh_at) || null,
-  }));
+  type RawCard = { uuid?: unknown; last4?: unknown; holder_name?: unknown; last_refresh_at?: unknown; liability_value?: unknown };
+  return ((body.data ?? []) as RawCard[]).map((c) => {
+    const debt = c.liability_value == null || c.liability_value === "" ? NaN : Number(c.liability_value);
+    return {
+      id: str(c.uuid),
+      last4: str(c.last4) || null,
+      holder: str(c.holder_name) || null,
+      updatedAt: str(c.last_refresh_at) || null,
+      debt: Number.isFinite(debt) ? Math.abs(debt) : null,
+    };
+  });
 }

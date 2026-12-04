@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { Suspense } from "react";
-import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Landmark, LayoutList, Scale, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, CheckCircle2, CreditCard, Landmark, LayoutList, Scale, Wallet } from "lucide-react";
 import { BalanceSwitcher } from "@/components/layout/balance-switcher";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { SegmentedLinks } from "@/components/layout/segmented";
-import { AccountBalances, CasaControl } from "@/components/movimientos/account-balances";
+import { AccountBalances, TransferProposals } from "@/components/movimientos/account-balances";
+import { CasaCards } from "@/components/movimientos/casa-cards";
 import { BankSyncButton } from "@/components/movimientos/bank-sync-button";
 import { ConceptChangeProvider } from "@/components/movimientos/concept-change";
 import { ConceptsProvider } from "@/components/movimientos/concepts-context";
@@ -31,7 +32,7 @@ import {
   casaMainBalance,
   listAmexRows,
   listAmexMerchants,
-  getAmexControl,
+  getAmexOwed,
   getTransferProposals,
   listBankBalances,
   listBankConnections,
@@ -45,7 +46,7 @@ import { linkAmex } from "@/lib/amex/link";
 import { OWNER_LABEL } from "@/lib/balance";
 import { bankConfigured } from "@/lib/banking/enable-banking";
 import { MANUAL_ACCOUNT } from "@/lib/labels";
-import { formatMonth, formatMonthTitle } from "@/lib/format";
+import { formatAmount, formatMonth, formatMonthTitle } from "@/lib/format";
 import { ALL_MONTHS, compareYm, parseYm, todayIso, ymKey, ymOf, type YearMonth } from "@/lib/months";
 import { matchesWords, searchWords } from "@/lib/search";
 import { cn } from "@/lib/utils";
@@ -231,25 +232,20 @@ async function AmexTab({ ctx, ym, currentYm, today, tabs }: TabProps) {
 const PAGE_SIZE = 50;
 
 async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps, "ym"> & { sp: SP; ym: YearMonth | null }) {
-  // Casa: solo la cuenta principal (Sabadell Gasto) y los gastos de la Amex,
-  // que se cargan en ella (decisión de Ricardo, 03/12/2026).
+  // Casa: vista propia y sencilla (saldo, Amex y dos tablas); decisión de Ricardo, 04/12/2026.
   const main = ctx.owner === "casa" ? await casaMainAccount(ctx) : null;
+  if (main) return <CasaTab ctx={ctx} main={main} ym={ym ?? currentYm} currentYm={currentYm} today={today} tabs={tabs} />;
   // Saldo en cuenta (persona): solo el real, del banco; con un mes pasado no se enseña.
-  const showBalances = !main && (!ym || compareYm(ym, currentYm) >= 0);
-  const [allAccounts, concepts, missing, form, balanceAccounts] = await Promise.all([
+  const showBalances = ctx.owner !== "casa" && (!ym || compareYm(ym, currentYm) >= 0);
+  const [accounts, concepts, missing, form, balanceAccounts] = await Promise.all([
     listAccounts(ctx, ctx.owner),
     listConcepts(ctx, ctx.owner),
     countWithoutConcept(ctx),
     getQuickAddData(ctx),
     showBalances ? listBalanceAccounts(ctx) : Promise.resolve([]),
   ]);
-  const accounts = main ? allAccounts.filter((a) => a.id === main.id) : allAccounts;
   // Saldo del banco: llega después, sin frenar la página.
   const bankBalances = showBalances && balanceAccounts.some((a) => a.linked) ? liveBankBalances(ctx) : Promise.resolve([]);
-  const mainBalance = main ? liveMainBalance(ctx, main.id) : null;
-  const [amexControl, proposals] = main
-    ? await Promise.all([getAmexControl(ctx, today, main.id), getTransferProposals(ctx, today)])
-    : [null, []];
 
   // Filtros validados contra lo que el Balance puede ver.
   const cuentaParam = str(sp.cuenta);
@@ -264,8 +260,8 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
   // Los gastos a mano son siempre gastos que cuentan, sin cuenta del banco.
   const withManual = (!cuenta || onlyManual) && tipo !== "ingreso" && tipo !== "no-cuenta";
   const [rows, allManual] = await Promise.all([
-    onlyManual ? Promise.resolve([]) : listTransactions(ctx, { ym, accountId: main ? main.id : cuenta, concept: concepto, type: tipo, q }),
-    !withManual ? Promise.resolve([]) : main ? listAmexRows(ctx, ym) : listManualPayments(ctx, ym, ctx.owner),
+    onlyManual ? Promise.resolve([]) : listTransactions(ctx, { ym, accountId: cuenta, concept: concepto, type: tipo, q }),
+    !withManual ? Promise.resolve([]) : listManualPayments(ctx, ym, ctx.owner),
   ]);
   const words = searchWords(q);
   const manual = allManual.filter(
@@ -358,9 +354,6 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
           />
         </StatGroup>
 
-        {main && mainBalance && amexControl && (
-          <CasaControl account={main} balance={mainBalance} control={amexControl} proposals={proposals} today={today} />
-        )}
         {showBalances && <AccountBalances accounts={balanceAccounts} bank={bankBalances} />}
 
         <section className="fc-float mb-4 p-4 lg:mb-6 lg:p-5" aria-labelledby="mov-title">
@@ -372,10 +365,10 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
             </h2>
             <p className="text-xs text-muted-foreground" aria-live="polite">
               <span className="font-bold text-foreground tabular-nums">{total.toLocaleString("es-ES")}</span> movimientos
-              {manual.length > 0 && ` (${manual.length} ${main ? "de la Amex" : "a mano"})`}
+              {manual.length > 0 && ` (${manual.length} a mano)`}
             </p>
           </div>
-          <MovementFilters accounts={accounts} concepts={concepts} manualLabel={main ? "Gastos de la Amex" : undefined} />
+          <MovementFilters accounts={accounts} concepts={concepts} />
         </section>
 
         <MovementsList rows={shownRows} accounts={accounts} manual={shownManual} form={{ ...form, today }} />
@@ -388,5 +381,100 @@ async function BalanceTab({ ctx, sp, ym, currentYm, today, tabs }: Omit<TabProps
         )}
       </ConceptChangeProvider>
     </ConceptsProvider>
+  );
+}
+
+/**
+ * Movimientos › Casa (decisión de Ricardo, 04/12/2026), lo más sencillo posible:
+ * - dos cifras: saldo de Sabadell Gasto (del banco) y lo que se debe en la
+ *   Amex (lo que da Amex, vía Sumanza);
+ * - traspasos por casar, solo si hay alguno;
+ * - dos tablas a la misma altura: los movimientos del mes de Sabadell Gasto
+ *   (izquierda) y los gastos de la Amex del mes (derecha). En móvil, una debajo
+ *   de otra.
+ */
+async function CasaTab({
+  ctx,
+  main,
+  ym,
+  currentYm,
+  today,
+  tabs,
+}: TabProps & { main: { id: string; name: string } }) {
+  const [accounts, concepts, form, rows, amexRows, proposals] = await Promise.all([
+    listAccounts(ctx, "casa"),
+    listConcepts(ctx, "casa"),
+    getQuickAddData(ctx),
+    listTransactions(ctx, { ym, accountId: main.id }),
+    listAmexRows(ctx, ym),
+    getTransferProposals(ctx, today),
+  ]);
+  const mainAccounts = accounts.filter((a) => a.id === main.id);
+  const amexTotal = amexRows.reduce((s, r) => s + r.payment.amount, 0);
+  const month = formatMonthTitle(ym.year, ym.month);
+  const count = (n: number, one: string, many: string) => `${n.toLocaleString("es-ES")} ${n === 1 ? one : many}`;
+
+  return (
+    <ConceptsProvider tab={ctx.tab} initial={concepts}>
+      <ConceptChangeProvider>
+        <div className="mb-5 flex flex-col gap-3 lg:mb-6 lg:flex-row lg:items-center lg:justify-between">
+          {tabs}
+          <MonthSelect ym={ym} minYm={minYmOf(currentYm)} maxYm={currentYm} pathname={PATH} params={{}} className="w-full lg:w-auto" />
+        </div>
+
+        <CasaCards account={main.name} balance={liveMainBalance(ctx, main.id)} owed={getAmexOwed()} />
+        <TransferProposals proposals={proposals} />
+
+        <div className="grid gap-6 lg:grid-cols-2 lg:gap-4">
+          <CasaColumn
+            id="casa-banco"
+            icon={Landmark}
+            tone="var(--series-savings)"
+            title={main.name}
+            note={`${month} · ${count(rows.length, "movimiento", "movimientos")}`}
+          >
+            <MovementsList rows={rows} accounts={mainAccounts} form={{ ...form, today }} compact empty="No hay movimientos este mes." />
+          </CasaColumn>
+          <CasaColumn
+            id="casa-amex"
+            icon={CreditCard}
+            tone="var(--series-expense)"
+            title="American Express"
+            note={`${month} · ${count(amexRows.length, "gasto", "gastos")} · ${formatAmount(amexTotal)}`}
+          >
+            <MovementsList rows={[]} accounts={mainAccounts} manual={amexRows} form={{ ...form, today }} compact empty="No hay gastos de la Amex este mes." />
+          </CasaColumn>
+        </div>
+      </ConceptChangeProvider>
+    </ConceptsProvider>
+  );
+}
+
+/** Una de las dos tablas de Casa: título encima y, en ordenador, alto máximo con scroll propio. */
+function CasaColumn({
+  id,
+  icon,
+  tone,
+  title,
+  note,
+  children,
+}: {
+  id: string;
+  icon: typeof Landmark;
+  tone: string;
+  title: string;
+  note: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id} className="flex min-w-0 flex-col">
+      <h2 id={id} className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-sm font-bold">
+        <SectionIcon icon={icon} tone={tone} />
+        {title}
+        <span className="text-xs font-medium text-muted-foreground tabular-nums">{note}</span>
+      </h2>
+      {/* Las dos columnas miden lo mismo (la fila de la rejilla las estira); con muchas filas, scroll dentro. */}
+      <div className="min-h-0 lg:max-h-[clamp(420px,calc(100dvh-200px),820px)] lg:flex-1 lg:overflow-y-auto lg:rounded-card lg:bg-surface">{children}</div>
+    </section>
   );
 }

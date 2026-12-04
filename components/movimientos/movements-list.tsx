@@ -22,18 +22,24 @@ type Item = { kind: "bank"; date: string; tx: Transaction } | { kind: "manual"; 
 /**
  * Lista de movimientos: los del banco y los gastos apuntados a mano, por
  * fecha. Móvil: agrupada por día (tocar abre la edición). Ordenador: tabla
- * fecha · descripción · cuenta · concepto · importe.
+ * fecha · descripción · cuenta · concepto · importe. `compact` (Casa, dos tablas
+ * lado a lado): sin columna de cuenta, columnas más estrechas y sin fondo
+ * propio (lo pone quien la contiene).
  */
 export function MovementsList({
   rows,
   accounts,
   manual = [],
   form,
+  compact = false,
+  empty = "No hay movimientos con estos filtros.",
 }: {
   rows: Transaction[];
   accounts: Account[];
   manual?: ManualRow[];
   form: ManualForm;
+  compact?: boolean;
+  empty?: string;
 }) {
   const accountName = new Map(accounts.map((a) => [a.id, a.name]));
   const [editing, setEditing] = useState<Transaction | null>(null);
@@ -44,9 +50,7 @@ export function MovementsList({
 
   if (rows.length === 0 && manual.length === 0) {
     return (
-      <p className="fc-float px-6 py-12 text-center text-muted-foreground">
-        No hay movimientos con estos filtros.
-      </p>
+      <p className={cn("px-6 py-12 text-center text-muted-foreground", !compact && "fc-float")}>{empty}</p>
     );
   }
 
@@ -116,16 +120,16 @@ export function MovementsList({
       </div>
 
       {/* Ordenador */}
-      <div className="hidden overflow-hidden fc-float lg:block">
+      <div className={cn("hidden lg:block", !compact && "overflow-hidden fc-float")}>
         <table className="w-full table-fixed text-sm">
-          <thead className="border-b bg-surface text-xs text-muted-foreground">
+          <thead className={cn("border-b bg-surface text-xs text-muted-foreground", compact && "sticky top-0 z-10")}>
             <tr>
-              <th scope="col" className="w-[104px] px-4 py-3 text-left font-semibold">Fecha</th>
+              <th scope="col" className={cn("px-4 py-3 text-left font-semibold", compact ? "w-[76px]" : "w-[104px]")}>Fecha</th>
               <th scope="col" className="px-3 py-3 text-left font-semibold">Descripción</th>
-              <th scope="col" className="w-[160px] px-3 py-3 text-left font-semibold">Cuenta</th>
-              <th scope="col" className="w-[240px] px-3 py-3 text-left font-semibold">Concepto</th>
-              <th scope="col" className="w-[136px] px-3 py-3 text-right font-semibold">Importe</th>
-              <th scope="col" className="w-[56px] px-2 py-3"><span className="sr-only">Acciones</span></th>
+              {!compact && <th scope="col" className="w-[160px] px-3 py-3 text-left font-semibold">Cuenta</th>}
+              <th scope="col" className={cn("px-3 py-3 text-left font-semibold", compact ? "w-[150px]" : "w-[240px]")}>Concepto</th>
+              <th scope="col" className={cn("px-3 py-3 text-right font-semibold", compact ? "w-[108px]" : "w-[136px]")}>Importe</th>
+              <th scope="col" className={cn("px-2 py-3", compact ? "w-[52px]" : "w-[56px]")}><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -134,13 +138,16 @@ export function MovementsList({
                 const p = it.row.payment;
                 return (
                   <tr key={`m-${p.id}`} className="align-middle hover:bg-accent/40">
-                    <td className="px-4 py-2 tabular-nums">{formatDate(p.date)}</td>
+                    <td className="px-4 py-2 tabular-nums">{compact ? formatDate(p.date).slice(0, 5) : formatDate(p.date)}</td>
                     <td className="px-3 py-2">
                       <span className="block text-xs leading-snug font-medium break-words">{p.description || "Sin descripción"}</span>
+                      {compact && <span className="block truncate text-[11px] text-muted-foreground">{it.row.means}</span>}
                     </td>
-                    <td className="truncate px-3 py-2 text-muted-foreground">
-                      <ManualTag amex={it.row.payment.wallet === "amex"} /> {it.row.means}
-                    </td>
+                    {compact ? null : (
+                      <td className="truncate px-3 py-2 text-muted-foreground">
+                        <ManualTag amex={it.row.payment.wallet === "amex"} /> {it.row.means}
+                      </td>
+                    )}
                     <td className="px-3 py-2">
                       <button type="button" onClick={() => openManual(p)} className="block max-w-full truncate px-3 text-left hover:underline">
                         <ManualConcept row={it.row} />
@@ -163,7 +170,7 @@ export function MovementsList({
               const r = it.tx;
               return (
               <tr key={r.id} className="align-middle hover:bg-accent/40">
-                <td className="px-4 py-2 tabular-nums">{formatDate(r.date)}</td>
+                <td className="px-4 py-2 tabular-nums">{compact ? formatDate(r.date).slice(0, 5) : formatDate(r.date)}</td>
                 <td className="px-3 py-2">
                   <span className="block text-xs leading-snug font-medium break-words">{r.description}</span>
                   {r.flow !== "normal" && (
@@ -172,7 +179,7 @@ export function MovementsList({
                     </span>
                   )}
                 </td>
-                <td className="truncate px-3 py-2 text-muted-foreground">{accountName.get(r.accountId ?? "") ?? "—"}</td>
+                {!compact && <td className="truncate px-3 py-2 text-muted-foreground">{accountName.get(r.accountId ?? "") ?? "—"}</td>}
                 <td className="px-3 py-1.5">
                   <InlineConcept tx={r} onOptimistic={patch} />
                 </td>
