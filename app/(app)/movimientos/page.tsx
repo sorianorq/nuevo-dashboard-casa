@@ -15,6 +15,7 @@ import { MovementFilters } from "@/components/movimientos/filters";
 import { MovementsList } from "@/components/movimientos/movements-list";
 import { Pagination } from "@/components/movimientos/pagination";
 import { AmexView } from "@/components/pagos/amex-view";
+import { AmexMerchants } from "@/components/pagos/amex-merchants";
 import { MonthSelect } from "@/components/resumen/month-select";
 import { SectionIcon, StatCard, StatGroup } from "@/components/resumen/stat-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -29,6 +30,7 @@ import {
   casaMainAccount,
   casaMainBalance,
   listAmexRows,
+  listAmexMerchants,
   getAmexControl,
   getTransferProposals,
   listBankBalances,
@@ -185,7 +187,12 @@ async function Content({ searchParams }: { searchParams: PageProps<"/movimientos
 type TabProps = { ctx: DataContext; ym: YearMonth; currentYm: YearMonth; today: string; tabs: React.ReactNode };
 
 async function AmexTab({ ctx, ym, currentYm, today, tabs }: TabProps) {
-  const [{ concepts, conceptsComplete, history, ...data }, live] = await Promise.all([getAmex(ym), getAmexLive(ym)]);
+  const [{ concepts, conceptsComplete, history, ...data }, live, merchants, casaConcepts] = await Promise.all([
+    getAmex(ym),
+    getAmexLive(ym),
+    listAmexMerchants(ctx),
+    listConcepts(ctx, "casa"),
+  ]);
   // Lista en directo desde Sumanza, enlazada con los gastos guardados; sin Sumanza, lo guardado.
   const rows = live.ok ? linkAmex(live.movements, data.month, live.edge) : data.month.map((payment) => ({ kind: "app" as const, payment }));
   return (
@@ -215,6 +222,7 @@ async function AmexTab({ ctx, ym, currentYm, today, tabs }: TabProps) {
         visibleOwners={ctx.allowedOwners}
         today={today}
       />
+      <AmexMerchants merchants={merchants.merchants} expenses={merchants.expenses} concepts={casaConcepts} />
     </>
   );
 }

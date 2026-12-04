@@ -471,6 +471,15 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     que faltaba (`addSumanzaCharge`). Hoy solo 12 de 745 gastos tienen concepto, así que al
     principio casi no actúa; 529 tienen descripción repetida (90 comercios): mejora según se
     asignen conceptos. No se ha lanzado la importación en local (escribiría datos reales).
+  - **Concepto por comercio en la pestaña Amex (04/12/2026, petición de Ricardo):** bloque «Sin
+    concepto, por comercio» (`AmexMerchants`, datos en `listAmexMerchants`) bajo la lista de la
+    Amex: gastos sin concepto (sin compras del Súper) agrupados por descripción sin números, de
+    más a menos repetidos (12 y «Ver los N restantes»). Se elige un concepto de **Gastos** de
+    Casa y «Poner a los N» (`assignAmexMerchantConcept`: el navegador solo manda la clave del
+    comercio; el servidor reagrupa, comprueba que el concepto es de Gastos de Casa y solo toca
+    los que siguen sin concepto). Hoy: 733 sin concepto en 303 comercios (Amazon 76, …).
+    Comprobado en 390 y 1440 px (el desplegable desbordaba en móvil: corregido) y que el botón
+    está desactivado sin concepto. No se ha pulsado «Poner» (cambiaría datos reales).
 - **Amex y Sabadell Gasto «de la mano» (04/12/2026, decisiones de Ricardo):**
   - Dinámica que explicó Ricardo: Sabadell Gasto paga los recibos de la casa y el cargo de la
     Amex (hacia el día 2). Por cada gasto de la Amex que no es compra o puntual, quien lo hizo

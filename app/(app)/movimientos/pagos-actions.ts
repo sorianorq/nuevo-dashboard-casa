@@ -9,6 +9,7 @@ import {
   getQuickAddData,
   markTransferred,
   confirmTransferMatch,
+  assignAmexMerchantConcept,
   savePayment,
   type PaymentInput,
 } from "@/lib/data";
@@ -90,6 +91,16 @@ export async function confirmTransferAction(transactionId: string, ids: string[]
   return run(async () => {
     if (!isId(transactionId) || !Array.isArray(ids) || !ids.every(isId)) throw new Error("Datos no válidos.");
     const count = await confirmTransferMatch(transactionId, ids);
+    refresh();
+    return { count };
+  });
+}
+
+/** Pone un concepto de Casa a todos los gastos sin concepto de un comercio de la Amex. */
+export async function assignAmexMerchantAction(key: string, conceptId: string) {
+  return run(async () => {
+    if (typeof key !== "string" || !isId(conceptId)) throw new Error("Datos no válidos.");
+    const count = await assignAmexMerchantConcept(key, conceptId);
     refresh();
     return { count };
   });

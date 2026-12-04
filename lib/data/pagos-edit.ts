@@ -13,6 +13,7 @@ import {
 } from "@/lib/calc/pagos";
 import { getDataContext, type DataContext } from "./session";
 import { fetchAll } from "./query";
+import { similarityKey } from "@/lib/import/normalize";
 import { listPagosConcepts } from "./pagos";
 
 /**
@@ -281,6 +282,52 @@ export async function confirmTransferMatch(transactionId: string, ids: string[])
     .select("id");
   if (upError) throw dbError(upError);
   return data?.length ?? 0;
+}
+
+/**
+ * Pone un concepto de Gastos de Casa a todos los gastos de la Amex sin concepto de un
+ * comercio (misma descripción sin números; listAmexMerchants). Se vuelve a
+ * agrupar en el servidor: el navegador solo manda la clave del comercio. No
+ * toca los que ya tienen concepto ni los de compras del Súper.
+ */
+export async function assignAmexMerchantConcept(key: string, conceptId: string): Promise<number> {
+  const ctx = await getDataContext();
+  if (!ctx.allowedOwners.includes("casa")) throw new Error("Sin permiso para Casa.");
+  if (!key || key.length > 200 || !UUID.test(conceptId)) throw new Error("Datos no válidos.");
+  const supabase = await createClient();
+  const { data: concept, error: cError } = await supabase
+    .from("andrea_concepts")
+    .select("id, owner, kind, archived, section")
+    .eq("id", conceptId)
+    .maybeSingle();
+  if (cError) throw dbError(cError);
+  if (!concept || concept.owner !== "casa" || concept.section !== "gastos" || concept.archived || concept.kind === "subtotal")
+    throw new Error("Elige un concepto de Gastos de Casa.");
+
+  const rows = await fetchAll((a, b) =>
+    supabase
+      .from("amex_expenses")
+      .select("id, concept")
+      .eq("wallet", "amex")
+      .is("concept_id", null)
+      .is("purchase_id", null)
+      .order("id")
+      .range(a, b),
+  );
+  const ids = rows.filter((r) => similarityKey(String(r.concept ?? "")) === key).map((r) => String(r.id));
+  if (!ids.length) throw new Error("Ese comercio ya no tiene gastos sin concepto: recarga la página.");
+  let updated = 0;
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await supabase
+      .from("amex_expenses")
+      .update({ concept_id: conceptId })
+      .in("id", ids.slice(i, i + 200))
+      .is("concept_id", null)
+      .select("id");
+    if (error) throw dbError(error);
+    updated += data?.length ?? 0;
+  }
+  return updated;
 }
 
 /** «+ Nuevo» medio de pago de una persona (la propia; admin, cualquiera). */

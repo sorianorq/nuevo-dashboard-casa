@@ -19,6 +19,7 @@ import {
 } from "@/lib/calc/pagos";
 import { addMonths, monthEnd, monthStart, type YearMonth } from "@/lib/months";
 import { assertOwner, getDataContext, type DataContext } from "./session";
+import { similarityKey } from "@/lib/import/normalize";
 import { fetchAll, num } from "./query";
 
 /**
@@ -506,6 +507,54 @@ export async function getTransferProposals(ctx: DataContext, today: string): Pro
     transfers.filter((t) => !linked.has(t.id)),
     pendingRows.map(toPayment),
   );
+}
+
+/** Comercio de la Amex con gastos sin concepto (misma descripción sin números). */
+export type AmexMerchant = {
+  /** similarityKey de la descripción: lo que agrupa (y lo que se manda al asignar). */
+  key: string;
+  /** Descripción más reciente, para enseñarla. */
+  label: string;
+  count: number;
+  total: number;
+  lastDate: string;
+};
+
+/**
+ * Gastos de la Amex sin concepto agrupados por comercio, de más a menos
+ * repetidos (decisión de Ricardo, 04/12/2026: poner concepto a todos los de un
+ * comercio de una vez). Sin los que vienen de una compra del Súper.
+ */
+export async function listAmexMerchants(ctx: DataContext): Promise<{ merchants: AmexMerchant[]; expenses: number }> {
+  assertOwner(ctx, "casa");
+  const supabase = await createClient();
+  const rows = await fetchAll((a, b) =>
+    supabase
+      .from("amex_expenses")
+      .select("id, expense_date, concept, amount")
+      .eq("wallet", "amex")
+      .is("concept_id", null)
+      .is("purchase_id", null)
+      .order("id")
+      .range(a, b),
+  );
+  const groups = new Map<string, AmexMerchant>();
+  for (const r of rows) {
+    const description = String(r.concept ?? "");
+    const key = similarityKey(description);
+    if (!key) continue;
+    const date = String(r.expense_date);
+    const g = groups.get(key) ?? { key, label: description, count: 0, total: 0, lastDate: date };
+    g.count++;
+    g.total = round2(g.total + num(r.amount));
+    if (date >= g.lastDate) {
+      g.lastDate = date;
+      g.label = description;
+    }
+    groups.set(key, g);
+  }
+  const merchants = [...groups.values()].sort((a, b) => b.count - a.count || b.total - a.total || a.label.localeCompare(b.label, "es"));
+  return { merchants, expenses: rows.length };
 }
 
 export type QuickAddData = {
