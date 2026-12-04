@@ -480,6 +480,9 @@ y el rol admin. La importación sí está probada contra la base de datos real (
     los que siguen sin concepto). Hoy: 733 sin concepto en 303 comercios (Amazon 76, …).
     Comprobado en 390 y 1440 px (el desplegable desbordaba en móvil: corregido) y que el botón
     está desactivado sin concepto. No se ha pulsado «Poner» (cambiaría datos reales).
+  - **Datos cambiados a petición de Ricardo (04/12/2026):** los 76 gastos de la Amex de Amazon
+    sin concepto («Amazon» / «AMAZON») pasan al concepto «Amazon» de Casa (Gastos), con la misma
+    regla que «Poner a los N». El total de Casa no cambia: antes contaban en «Amex».
 - **Amex y Sabadell Gasto «de la mano» (04/12/2026, decisiones de Ricardo):**
   - Dinámica que explicó Ricardo: Sabadell Gasto paga los recibos de la casa y el cargo de la
     Amex (hacia el día 2). Por cada gasto de la Amex que no es compra o puntual, quien lo hizo
