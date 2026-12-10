@@ -6,7 +6,7 @@ import { formatAmount, formatSignedAmount } from "@/lib/format";
 import type { BalanceRow, BalanceSheet } from "@/lib/calc/balance";
 import { SECTION_LABEL, type ConceptSection } from "@/lib/labels";
 import { cellNote, deviationTone, valuesFor, type BalanceView } from "./shared";
-import { AddConceptButton, ConceptMenu, DeleteConceptButton, HideRowButton, ManualCellInput, useBalanceEditor, useDisplaySheet } from "./balance-editor";
+import { AddConceptButton, ConceptMenu, DeleteConceptButton, ManualCellInput, useBalanceEditor, useDisplaySheet } from "./balance-editor";
 import { DragHandle, dropClasses, endClasses, rowDragAttrs, useRowDrag } from "./row-drag";
 
 const TOTAL_LABEL: Record<ConceptSection, string> = {
@@ -70,7 +70,7 @@ export function BalanceMonthList({
       <>
         <span className={cn("min-w-0 flex-1 text-left", r.depth === 1 && "pl-4 text-[13px]", r.kind === "subtotal" && "font-extrabold")}>
           <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
-            <span className="min-w-0 wrap-anywhere">{r.name}</span>
+            <span className="min-w-0 break-words">{r.name}</span>
             {comment && <MessageSquare className="size-3.5 shrink-0 text-brand" aria-label="con comentario" />}
             {r.archived && <span className="text-[11px] font-semibold">(archivado)</span>}
             {hidden.has(r.id) && <span className="text-[11px] font-semibold">(oculto)</span>}
@@ -98,8 +98,8 @@ export function BalanceMonthList({
         className={cn("flex items-center gap-1 border-b", (r.archived || hidden.has(r.id)) && "text-muted-foreground", dropClasses(drag, r.id))}
       >
         <DragHandle row={r} section={section} drag={drag} className="-ml-2 h-11 w-7" />
-        <DeleteConceptButton row={r} className="size-9" />
-        <HideRowButton row={r} className="size-9" />
+        {/* Sitio para el nombre: ocultar está en «⋯» y borrar sale en modo manual. */}
+        {manual && <DeleteConceptButton row={r} className="size-9" />}
         {editable ? (
           <button
             type="button"
