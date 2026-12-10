@@ -19,13 +19,12 @@ toca hasta que Ricardo dé el visto bueno: excepción acordada a «push a `main`
 
 **Hecho:** menú Balances › Casa/Ricardo/Andrea y Supermercado; pantalla de cada Balance;
 Movimientos y Presupuesto como tablas superpuestas (`?ver=`); Flujo y Bancos por Balance;
-aportaciones en su línea; cada gasto de la Amex en el Balance de su concepto;
+aportaciones a Casa como gasto de la persona e ingreso de Casa; cada gasto de la Amex en el Balance de su concepto;
 fuera roles, «quién paga», pendientes y traspasos por casar. No se ha borrado ningún dato.
 
 **Comprobado** con la sesión de prueba (Casa y Ricardo) a 390 y 1440 px, claro y oscuro, sin
-errores. Hojas de 2025 y 2026 comparadas con la versión publicada, celda a celda: en Casa
-solo cambia «Total ingresos», por las aportaciones; el resultado es el mismo. En Ricardo
-solo cambia el resultado, por la línea «Aportaciones a Casa».
+errores. Hojas de 2025 y 2026 de Casa y Ricardo comparadas con la versión publicada, celda a
+celda: idénticas.
 
 **Sin comprobar:** el Balance de Andrea con datos (la cuenta de prueba no lo ve hasta el
 script 21), los saldos del banco (Enable Banking no está configurado en este equipo), lo
@@ -35,9 +34,11 @@ pantallas nuevas.
 **Para cambiar a esta versión:**
 1. Ricardo ejecuta `21_un_solo_usuario.sql` (puede hacerlo ya).
 2. Ricardo revisa la vista previa.
-3. Decidir qué hacer con los traspasos de las personas a Casa que en su Balance tienen un
-   concepto de Gastos: ahora restan dos veces (como gasto y como aportación). Lo correcto es
-   marcarlos «Traspaso propio». En Ricardo son unos 50 desde enero de 2025; Andrea, sin mirar.
+3. Al publicar, poner el concepto «Traspasos» (Gastos) a los traspasos de Ricardo a Casa
+   (70 desde enero de 2025, emparejados por importe y fecha con su entrada en Casa; casi todos
+   están en «Transferencias (gasto)» o sin concepto). Autorizado por Ricardo el 10/12/2026.
+   Se quedan con `flow = 'normal'`: cuentan como gasto. Guardar antes el concepto que tenían.
+   Los de Andrea, por mirar tras el script 21.
 4. Unir `simple` a `main` y, ese mismo día, ejecutar `22_bancos_en_la_cuenta_unica.sql`.
 5. Poner `CLAUDE.md` al día (aún habla de roles).
 

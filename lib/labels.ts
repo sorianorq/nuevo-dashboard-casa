@@ -97,12 +97,3 @@ export const PAYMENT_TYPE_LABEL: Record<PaymentType, string> = {
 
 /** Valor del filtro «Cuenta» de Movimientos para ver solo los gastos apuntados a mano. */
 export const MANUAL_ACCOUNT = "a-mano";
-
-/**
- * Conceptos de Casa con lo que aporta cada persona. No son ingresos: van en la
- * línea «Aportaciones» (especificación, apartado 6).
- */
-export const CONTRIBUTION_CONCEPTS: Record<"ricardo" | "andrea", readonly string[]> = {
-  ricardo: ["Traspaso Ricardo", "Transferencia periódica Ricardo"],
-  andrea: ["Traspaso Andrea", "Transferencia periódica Andrea"],
-};

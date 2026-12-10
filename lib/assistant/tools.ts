@@ -92,7 +92,6 @@ export function buildTools(scope: AssistantScope, onProposal: (p: BudgetProposal
             total_presupuesto: b.total.budget.map(r2),
             filas: walk(b.rows, null),
           })),
-          aportaciones: sheet.contributions && { que_es: sheet.contributions.label, real: sheet.contributions.real.map(r2) },
           resultado_real: sheet.result.real.map(r2),
         };
       },
@@ -100,7 +99,7 @@ export function buildTools(scope: AssistantScope, onProposal: (p: BudgetProposal
     {
       name: "resumen_mes",
       description:
-        "Resumen de un mes de un Balance: ingresos, gastos, inversión, aportaciones a Casa, resultado y gasto por concepto con su presupuesto.",
+        "Resumen de un mes de un Balance: ingresos, gastos, inversión, resultado y gasto por concepto con su presupuesto.",
       schema: z.object({ balance, anio: year, mes: month }),
       run: async ({ balance: owner, anio, mes }: { balance: Owner; anio: number; mes: number }) => {
         const sheet = await getBalance(ctxFor(owner), anio, elapsedFor(anio, today));
@@ -112,7 +111,6 @@ export function buildTools(scope: AssistantScope, onProposal: (p: BudgetProposal
           ingresos: total("ingresos"),
           gastos: total("gastos"),
           inversion: total("ahorro"),
-          aportaciones: sheet.contributions && { que_es: sheet.contributions.label, importe: r2(sheet.contributions.real[m]) },
           resultado: r2(sheet.result.real[m]),
           gasto_por_concepto: (sheet.blocks.find((b) => b.section === "gastos")?.rows ?? [])
             .flatMap((r) => (r.kind === "subtotal" ? r.children.map((c) => ({ c, grupo: r.name as string | null })) : [{ c: r, grupo: null }]))

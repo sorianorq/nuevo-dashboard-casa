@@ -97,8 +97,8 @@ Categorías de Supermercado (`catId` → nombre): frutas Frutas y Verduras · ca
 | Indicador | Cálculo |
 |---|---|
 | Ingresos, gastos e inversión del mes | Suma de los conceptos de cada bloque en la hoja del Balance (`lib/calc/balance.ts`). Solo movimientos con `flow='normal'` |
-| Aportaciones a Casa | Lo que entra en Casa con los conceptos «Traspaso Ricardo/Andrea» y «Transferencia periódica Ricardo/Andrea» (`CONTRIBUTION_CONCEPTS`); un importe escrito a mano manda. Línea propia: **ni ingreso de Casa ni gasto de la persona** |
-| Resultado | Casa: ingresos − gastos − inversión + aportaciones. Persona: ingresos − gastos − inversión − lo aportado a Casa |
+| Aportaciones a Casa (Ricardo, 10/12/2026) | La cuota mensual y lo que se pasa para cubrir gastos de la Amex son **gasto de la persona** (concepto «Traspasos» de su Balance) **e ingreso de Casa** («Traspaso …» o «Transferencia periódica …»). Son movimientos normales en cada lado, con `flow = 'normal'`; no hay ninguna regla especial |
+| Resultado | Ingresos − gastos − inversión |
 | Queda de presupuesto | Presupuesto de Gastos − gastado en los conceptos que tienen presupuesto. Lo gastado en los demás se dice aparte («fuera») |
 | Saldo en el banco | Suma del saldo real (Enable Banking) de las cuentas conectadas del Balance. Nunca `transactions.balance` |
 | Adeudado en la Amex | Solo en Casa: la deuda que da Amex vía Sumanza (`liability_value`); no se calcula con los gastos |
@@ -110,7 +110,7 @@ Categorías de Supermercado (`catId` → nombre): frutas Frutas y Verduras · ca
 | Real de un concepto enlazado | Movimientos + gastos (Amex y a mano) + compras con ese `concept_id` en el mes, salvo importe manual en `andrea_balance` |
 | Duplicado al importar | `import_hash` = hash de cuenta + fecha + importe + descripción normalizada |
 
-Doble conteo: los cargos `card_settlement` (recibo de la Amex en el banco) no suman; los gastos reales están en `amex_expenses`. Los traspasos entre cuentas propias (`internal_transfer`) tampoco. No hay pendientes de traspaso, ni «quién paga», ni se casan traspasos con gastos (`pending` y `transaction_id` de `amex_expenses` se conservan, pero no se usan).
+Doble conteo: los cargos `card_settlement` (recibo de la Amex en el banco) no suman; los gastos reales están en `amex_expenses`. Los traspasos entre cuentas del mismo Balance (`internal_transfer`) tampoco. No hay pendientes de traspaso, ni «quién paga», ni se casan traspasos con gastos (`pending` y `transaction_id` de `amex_expenses` se conservan, pero no se usan).
 
 ## 7. Pantallas
 
@@ -119,7 +119,7 @@ Cada Balance tiene su pantalla, con el mismo diseño y solo con lo suyo:
 1. Título y cuatro botones: **Movimientos**, **Presupuesto**, **Flujo** y **Bancos**.
 2. Selector de mes y vista de la hoja (Real · Presupuesto · Desvío).
 3. Cuatro cifras: saldo en el banco; adeudado en la Amex (Casa) o ingresos (persona); gastado; queda de presupuesto. El saldo y la Amex llegan después, sin frenar la página.
-4. **Hoja anual** (concepto × 12 meses; en móvil, el mes elegido) con alta, edición, orden, ocultar, archivar, modo manual y comentarios. En la vista Real, la línea de aportaciones antes del resultado.
+4. **Hoja anual** (concepto × 12 meses; en móvil, el mes elegido) con alta, edición, orden, ocultar, archivar, modo manual y comentarios.
 
 ### Movimientos (tabla superpuesta)
 Movimientos del banco, gastos de la Amex y gastos a mano del Balance, juntos y por fecha (las compras del súper solo salen en Supermercado). Mes o todos, buscador y filtros (cuenta, concepto, tipo), 50 por página, «N sin concepto» y «Traer del banco» (solo las cuentas del Balance). El concepto se cambia en la propia tabla y se ofrece aplicarlo a los parecidos. Al editar un gasto de la Amex sin concepto se puede poner el mismo a todos los de ese comercio que no tengan.

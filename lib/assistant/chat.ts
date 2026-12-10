@@ -26,7 +26,7 @@ Cómo funciona la app (úsalo para interpretar los datos):
 - Cada mensaje de la persona termina con «(Contexto: …)»: la fecha de hoy, los Balances y la pantalla que está mirando. Usa siempre el contexto del último mensaje.
 - Cada Balance tiene conceptos en tres bloques: Ingresos, Gastos e Inversión (ahorro invertido). Los conceptos pueden estar agrupados (grupos con subtotal).
 - El importe real de un concepto sale de los movimientos del banco con ese concepto (enlazado) o se escribe a mano en Balances (manual). Ahorro = ingresos − gastos; la tasa de ahorro = ahorro / ingresos.
-- Las aportaciones a Casa (lo que Ricardo y Andrea traspasan a las cuentas de Casa) van en una línea propia: no son ingreso de Casa ni gasto de la persona, pero suman al resultado de Casa y restan del de la persona.
+- Lo que Ricardo y Andrea aportan a Casa (cuota mensual o para cubrir gastos de la Amex) es gasto en su Balance e ingreso en el de Casa. Si sumas varios Balances, no lo cuentes dos veces.
 - Cada gasto de la American Express cuenta en el Balance de su concepto; sin concepto, en Casa.
 - Solo cuentan los movimientos de flujo «normal». Los traspasos entre cuentas propias y las liquidaciones de la tarjeta American Express (el pago mensual de la Amex) no son ingresos ni gastos.
 - El presupuesto es un importe fijo al mes por concepto, el mismo todos los meses. En Presupuesto se compara con lo gastado y con la media de los 6 meses cerrados anteriores.

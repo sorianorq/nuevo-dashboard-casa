@@ -9,8 +9,7 @@
  *   empezados). Lo escrito a mano cuenta también en meses futuros.
  * - Subtotal: suma de sus hijos (real y presupuesto).
  * - Total de bloque: suma de las filas de primer nivel. Resultado =
- *   Ingresos − Gastos − Inversión, más las aportaciones en Casa (en una
- *   persona, menos).
+ *   Ingresos − Gastos − Ahorro.
  * - Desvío = real − presupuesto, solo donde hay presupuesto y el mes ya ha
  *   empezado; un bloque o el resultado suman los desvíos de sus filas.
  */
@@ -48,7 +47,6 @@ export type BalanceInput = {
   monthsElapsed: number;
   /** Incluir los archivados aunque no tengan importes en el año (para recuperarlos). */
   includeArchived?: boolean;
-  contributions?: Contributions | null;
 };
 
 export type BalanceRow = {
@@ -77,18 +75,7 @@ export type BalanceTotals = { real: MonthValues; budget: MonthValues; deviation:
 
 export type BalanceBlock = { section: ConceptSection; rows: BalanceRow[]; total: BalanceTotals };
 
-/**
- * Aportaciones a Casa: ni ingreso ni gasto. En Casa suman al resultado (lo que
- * ha entrado de cada persona); en una persona, restan (lo que ha puesto).
- */
-export type Contributions = { label: string; sign: 1 | -1; rows: { name: string; real: MonthValues }[]; real: MonthValues };
-
-export type BalanceSheet = {
-  blocks: BalanceBlock[];
-  contributions: Contributions | null;
-  result: BalanceTotals;
-  monthsElapsed: number;
-};
+export type BalanceSheet = { blocks: BalanceBlock[]; result: BalanceTotals; monthsElapsed: number };
 
 const empty = (): MonthValues => Array.from({ length: MONTHS }, () => null);
 
@@ -213,22 +200,19 @@ export function buildBalanceSheet(input: BalanceInput): BalanceSheet {
     return { section, rows, total };
   });
 
-
-  const contributions = input.contributions ?? null;
-  return { blocks, contributions, result: resultOf(blocks, contributions), monthsElapsed: input.monthsElapsed };
-}
-
-/** Resultado = ingresos − gastos − inversión ± aportaciones a Casa (solo en lo real). */
-function resultOf(blocks: BalanceBlock[], contributions: Contributions | null): BalanceTotals {
   const [ing, gas, aho] = blocks.map((b) => b.total);
   const combine = (key: keyof BalanceTotals) =>
     ing[key].map((x, i) => {
-      const extra = key === "real" && contributions ? contributions.real[i] : null;
-      const parts = [x, gas[key][i], aho[key][i], extra];
+      const parts = [x, gas[key][i], aho[key][i]];
       if (parts.every((p) => p === null)) return null;
-      return round2((x ?? 0) - (gas[key][i] ?? 0) - (aho[key][i] ?? 0) + (extra ?? 0) * (contributions?.sign ?? 1));
+      return round2((x ?? 0) - (gas[key][i] ?? 0) - (aho[key][i] ?? 0));
     });
-  return { real: combine("real"), budget: combine("budget"), deviation: combine("deviation") };
+
+  return {
+    blocks,
+    result: { real: combine("real"), budget: combine("budget"), deviation: combine("deviation") },
+    monthsElapsed: input.monthsElapsed,
+  };
 }
 
 /**
@@ -265,7 +249,14 @@ export function recalcSheet(sheet: BalanceSheet): BalanceSheet {
     };
     return { ...b, rows, total };
   });
-  return { ...sheet, blocks, result: resultOf(blocks, sheet.contributions) };
+  const [ing, gas, aho] = blocks.map((b) => b.total);
+  const combine = (key: keyof BalanceTotals) =>
+    ing[key].map((x, i) => {
+      const parts = [x, gas[key][i], aho[key][i]];
+      if (parts.every((p) => p === null)) return null;
+      return round2((x ?? 0) - (gas[key][i] ?? 0) - (aho[key][i] ?? 0));
+    });
+  return { ...sheet, blocks, result: { real: combine("real"), budget: combine("budget"), deviation: combine("deviation") } };
 }
 
 /**
