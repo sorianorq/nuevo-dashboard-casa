@@ -286,6 +286,37 @@ export function BalanceTable({
               </tr>
             </Fragment>
           ))}
+          {view === "real" && sheet.contributions && (
+            <>
+              {sheet.contributions.rows.length > 0 && (
+                <tr>
+                  <th
+                    scope="colgroup"
+                    colSpan={cols}
+                    className="sticky left-0 border-b bg-brand-soft px-4 py-2 text-left text-xs font-extrabold tracking-[0.08em] text-brand uppercase"
+                  >
+                    {sheet.contributions.label}
+                  </th>
+                </tr>
+              )}
+              {sheet.contributions.rows.map((r) => (
+                <tr key={r.name}>
+                  <th scope="row" className="sticky left-0 z-10 border-b bg-surface py-2 pr-3 pl-4 text-left font-medium">
+                    {r.name}
+                  </th>
+                  {notes && <td className="border-b" />}
+                  {valueCells(r.real, "ingresos")}
+                </tr>
+              ))}
+              <tr className="bg-background">
+                <th scope="row" className="sticky left-0 z-10 border-b bg-background px-4 py-2 text-left font-extrabold">
+                  {sheet.contributions.rows.length > 0 ? "Total aportado" : sheet.contributions.label}
+                </th>
+                {notes && <td className="border-b" />}
+                {valueCells(sheet.contributions.real, "ingresos", { strong: true })}
+              </tr>
+            </>
+          )}
           <tr className="bg-brand-soft">
             <th scope="row" className="sticky left-0 z-10 bg-brand-soft px-4 py-3 text-left font-extrabold">
               Resultado

@@ -212,7 +212,6 @@ function useChat() {
       });
 
     try {
-      const balance = new URLSearchParams(window.location.search).get("balance");
       const res = await fetch("/api/asistente", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -221,7 +220,7 @@ function useChat() {
           history,
           text: q,
           attachments: files.map((f) => f.id),
-          page: { path: pathname, balance },
+          page: { path: pathname },
         }),
       });
       if (!res.ok || !res.body) {

@@ -57,7 +57,7 @@ export async function updateSession(request: NextRequest) {
 
   if (user && pathname === "/login") {
     const url = request.nextUrl.clone();
-    url.pathname = "/resumen";
+    url.pathname = "/balances/casa";
     url.search = "";
     return copyCookies(response, NextResponse.redirect(url));
   }

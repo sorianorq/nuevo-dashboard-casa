@@ -2,14 +2,11 @@
 
 import { refresh } from "next/cache";
 import {
-  addSumanzaCharge,
   createPaymentMethod,
   deletePayment,
   getDataContext,
   getQuickAddData,
-  markTransferred,
-  confirmTransferMatch,
-  assignAmexMerchantConcept,
+  spreadAmexConcept,
   savePayment,
   type PaymentInput,
 } from "@/lib/data";
@@ -18,8 +15,8 @@ import type { PaymentMethodKind } from "@/lib/calc/pagos";
 import { isPerson } from "@/lib/balance";
 
 /**
- * Acciones de Pagos. El usuario y su rol salen siempre de la sesión en el
- * servidor; las reglas (quién pagó, Balance, concepto) están en lib/data.
+ * Acciones de los gastos de la Amex y apuntados a mano. La sesión se vuelve a
+ * leer en el servidor; las reglas (Balance, concepto) están en lib/data.
  */
 
 export type ActionResult<T> = ({ ok: true } & T) | { ok: false; error: string };
@@ -50,21 +47,21 @@ function validInput(v: unknown): v is PaymentInput {
     typeof i.description === "string" &&
     typeof i.amount === "number" &&
     typeof i.amex === "boolean" &&
-    typeof i.paidBy === "string" &&
     typeof i.owner === "string" &&
     (i.conceptId === null || isId(i.conceptId)) &&
     (i.paymentMethodId === null || isId(i.paymentMethodId)) &&
-    typeof i.pending === "boolean" &&
     typeof i.comment === "string"
   );
 }
 
-export async function savePaymentAction(id: string | null, input: PaymentInput) {
+/** `spread`: pone también el concepto a los demás gastos de ese comercio que no tienen (Amex). */
+export async function savePaymentAction(id: string | null, input: PaymentInput, spread = false) {
   return run(async () => {
     if ((id !== null && !isId(id)) || !validInput(input)) throw new Error("Datos no válidos.");
     const result = await savePayment(id, input);
+    const others = spread === true && input.amex ? await spreadAmexConcept(result.id) : 0;
     refresh();
-    return result;
+    return { ...result, others };
   });
 }
 
@@ -74,45 +71,6 @@ export async function deletePaymentAction(id: string) {
     await deletePayment(id);
     refresh();
     return {};
-  });
-}
-
-export async function markTransferredAction(ids: string[]) {
-  return run(async () => {
-    if (!Array.isArray(ids) || !ids.every(isId)) throw new Error("Datos no válidos.");
-    const count = await markTransferred(ids);
-    refresh();
-    return { count };
-  });
-}
-
-/** Confirma que un traspaso cubre esos gastos de la Amex (Movimientos › Casa). */
-export async function confirmTransferAction(transactionId: string, ids: string[]) {
-  return run(async () => {
-    if (!isId(transactionId) || !Array.isArray(ids) || !ids.every(isId)) throw new Error("Datos no válidos.");
-    const count = await confirmTransferMatch(transactionId, ids);
-    refresh();
-    return { count };
-  });
-}
-
-/** Pone un concepto de Casa a todos los gastos sin concepto de un comercio de la Amex. */
-export async function assignAmexMerchantAction(key: string, conceptId: string) {
-  return run(async () => {
-    if (typeof key !== "string" || !isId(conceptId)) throw new Error("Datos no válidos.");
-    const count = await assignAmexMerchantConcept(key, conceptId);
-    refresh();
-    return { count };
-  });
-}
-
-/** Añade a la app un cargo de la Amex que está en Sumanza y faltaba. */
-export async function addSumanzaChargeAction(id: string) {
-  return run(async () => {
-    if (!isId(id)) throw new Error("Datos no válidos.");
-    const result = await addSumanzaCharge(id);
-    refresh();
-    return result;
   });
 }
 

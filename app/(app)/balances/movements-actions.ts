@@ -24,7 +24,7 @@ import {
   markSynced,
 } from "@/lib/data";
 import { BankError, fetchTransactions, toParsedRows } from "@/lib/banking/enable-banking";
-import { parseBalanceTab } from "@/lib/balance";
+import { isOwner, OWNERS, type Owner } from "@/lib/balance";
 import { classify, initialFlow, markBankDuplicates } from "@/lib/import/dedupe";
 import { buildAutoConcept } from "@/lib/import/auto-concept";
 import type { ParsedRow } from "@/lib/import/normalize";
@@ -41,14 +41,14 @@ import {
 
 /**
  * Acciones de Movimientos y Cargar extracto. Cada una vuelve a leer la
- * sesión y resuelve el Balance en el servidor a partir de la pestaña
- * (casa | personal): el navegador nunca elige usuario ni owner directamente.
+ * sesión; el Balance que pide la pantalla (casa | ricardo | andrea) se valida
+ * en el servidor.
  */
 
 export type ActionResult<T> = ({ ok: true } & T) | { ok: false; error: string };
 
 async function ctxFor(tab: unknown) {
-  return getDataContext({ balance: parseBalanceTab(tab) });
+  return getDataContext(tab);
 }
 
 async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
@@ -220,7 +220,7 @@ export type BankSyncAccount = {
 
 /** Concepto aprendido para un movimiento sin concepto, pendiente de confirmar. */
 export type ProposalRow = {
-  tab: "casa" | "personal";
+  tab: Owner;
   balance: string;
   id: string;
   date: string;
@@ -231,21 +231,22 @@ export type ProposalRow = {
 };
 
 /**
- * Botón de Movimientos: trae del banco, de una vez, todas las cuentas que
- * este usuario tiene conectadas (Casa y la persona) y guarda los movimientos
+ * Botón de Movimientos: trae del banco, de una vez, todas las cuentas
+ * conectadas del Balance y guarda los movimientos
  * nuevos (los duplicados se descartan), con concepto solo si el historial lo
  * deja claro (buildAutoConcept; decisión de Ricardo, 04/12/2026). Después propone, sin
  * guardar, el concepto aprendido para los que no tienen (nuevos y antiguos):
  * se asignan solo los que la persona confirme (`applyProposals`).
  */
-export async function syncAllBanks() {
+export async function syncAllBanks(owner: string) {
   return run(async () => {
+    if (!isOwner(owner)) throw new Error("Balance no válido.");
     const base = await getDataContext();
     const { links } = await listBankConnections(base);
     const accounts: BankSyncAccount[] = [];
     const proposals: ProposalRow[] = [];
 
-    for (const tab of ["casa", "personal"] as const) {
+    for (const tab of [owner]) {
       const ctx = await ctxFor(tab);
       const own = (await listAccounts(ctx, ctx.owner)).filter((a) => links.some((l) => l.accountId === a.id));
       if (own.length === 0) continue;
@@ -282,13 +283,13 @@ export async function syncAllBanks() {
       }
     }
 
-    if (accounts.length === 0) throw new Error("No tienes cuentas conectadas con el banco. Conéctalas en «Bancos».");
+    if (accounts.length === 0) throw new Error("Este Balance no tiene cuentas conectadas con el banco. Conéctalas en «Bancos».");
     if (accounts.some((a) => a.inserted > 0)) refresh();
     return { accounts, proposals };
   });
 }
 
-async function proposalsFor(ctx: Ctx, tab: "casa" | "personal"): Promise<ProposalRow[]> {
+async function proposalsFor(ctx: Ctx, tab: Owner): Promise<ProposalRow[]> {
   const concepts = await listConcepts(ctx, ctx.owner);
   const names = new Map(concepts.map((c) => [c.id, c.name]));
   const found = await proposeConcepts(ctx, new Set(names.keys()));
@@ -311,14 +312,14 @@ export async function applyProposals(items: { tab: string; id: string; conceptId
       !Array.isArray(items) ||
       items.length > 2000 ||
       !items.every(
-        (it) => (it?.tab === "casa" || it?.tab === "personal") && isId(it.id) && isId(it.conceptId) && /^\d{4}-\d{2}-\d{2}$/.test(it.date),
+        (it) => isOwner(it?.tab) && isId(it.id) && isId(it.conceptId) && /^\d{4}-\d{2}-\d{2}$/.test(it.date),
       )
     ) {
       throw new Error("Datos no válidos.");
     }
     let updated = 0;
     let manual = 0;
-    for (const tab of ["casa", "personal"] as const) {
+    for (const tab of OWNERS) {
       const mine = items.filter((it) => it.tab === tab);
       if (mine.length === 0) continue;
       const ctx = await ctxFor(tab);

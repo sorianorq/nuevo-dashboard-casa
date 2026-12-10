@@ -14,17 +14,17 @@ import {
 } from "@/components/ui/dialog";
 import { OWNER_LABEL, type Owner } from "@/lib/balance";
 import { formatDate, formatSignedAmount } from "@/lib/format";
-import { applyProposals, syncAllBanks, type ProposalRow } from "@/app/(app)/movimientos/actions";
+import { applyProposals, syncAllBanks, type ProposalRow } from "@/app/(app)/balances/movements-actions";
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 
 /**
- * «Traer del banco»: importa de una vez los movimientos nuevos de todas las
- * cuentas conectadas con Enable Banking (sin concepto). Si la app ha
+ * «Traer del banco»: importa de una vez los movimientos nuevos de las
+ * cuentas del Balance conectadas con Enable Banking. Si la app ha
  * aprendido el concepto de alguno sin concepto, lo propone y solo asigna los
  * que se confirmen.
  */
-export function BankSyncButton() {
+export function BankSyncButton({ owner }: { owner: Owner }) {
   const [pending, start] = useTransition();
   const [proposals, setProposals] = useState<ProposalRow[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -32,7 +32,7 @@ export function BankSyncButton() {
 
   const sync = () =>
     start(async () => {
-      const res = await syncAllBanks();
+      const res = await syncAllBanks(owner);
       if (!res.ok) return void toast.error(res.error);
 
       const inserted = res.accounts.reduce((s, a) => s + a.inserted, 0);

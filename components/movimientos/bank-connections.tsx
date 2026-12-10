@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { SectionIcon } from "@/components/resumen/stat-card";
 import { formatDate } from "@/lib/format";
 import { OWNER_LABEL, type Owner } from "@/lib/balance";
-import { connectBank, disconnectBank, linkBankAccount } from "@/app/(app)/movimientos/bancos/actions";
+import { connectBank, disconnectBank, linkBankAccount } from "@/app/(app)/balances/banks-actions";
 
 type Bank = { name: string; country: string; maxDays: number | null; beta: boolean };
 type Session = {
@@ -29,9 +29,12 @@ export function BankConnections({
   sessions,
   links,
   accounts,
+  owner,
   error,
   justConnected,
 }: {
+  /** Balance de la pantalla. */
+  owner: Owner;
   banks: Bank[];
   banksError: string | null;
   sessions: Session[];
@@ -45,17 +48,29 @@ export function BankConnections({
 
   const connect = () =>
     start(async () => {
-      const res = await connectBank(bank);
+      const res = await connectBank(bank, owner);
       if (!res.ok) return void toast.error(res.error);
       window.location.assign(res.url);
     });
 
+  // Las de este Balance, las que aún no tienen ninguna cuenta enlazada y la recién conectada.
+  const ownerOf = new Map(accounts.map((a) => [a.id, a.owner]));
+  const isMine = (s: Session) => {
+    const own = links.filter((l) => l.sessionId === s.id);
+    return s.id === justConnected || own.length === 0 || own.some((l) => ownerOf.get(l.accountId) === owner);
+  };
+  const mine = sessions.filter(isMine);
+  const others = sessions.filter((s) => !isMine(s));
+  const card = (s: Session) => (
+    <SessionCard key={s.id} session={s} links={links} accounts={accounts} highlight={s.id === justConnected} />
+  );
+
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Conecta tu banco para traer los movimientos con el botón «Traer del banco» de{" "}
-        <span className="font-semibold text-foreground">Movimientos</span>, sin descargar archivos. Es solo lectura: la app no puede mover dinero. El permiso lo das tú en la web de tu banco y dura
-        hasta 180 días; después se renueva aquí.
+        Los movimientos llegan solos cada noche y con el botón «Traer del banco» de{" "}
+        <span className="font-semibold text-foreground">Movimientos</span>. Es solo lectura: la app no puede mover dinero. El permiso
+        se da en la web del banco y dura hasta 180 días; después se renueva aquí.
       </p>
 
       {error && (
@@ -98,9 +113,22 @@ export function BankConnections({
       {sessions.length === 0 ? (
         <p className="fc-float px-6 py-10 text-center text-muted-foreground">Todavía no hay ningún banco conectado.</p>
       ) : (
-        sessions.map((s) => (
-          <SessionCard key={s.id} session={s} links={links} accounts={accounts} highlight={s.id === justConnected} />
-        ))
+        <>
+          {mine.map(card)}
+          {mine.length === 0 && (
+            <p className="fc-float px-6 py-8 text-center text-muted-foreground">
+              {OWNER_LABEL[owner]} todavía no tiene ninguna cuenta conectada.
+            </p>
+          )}
+          {others.length > 0 && (
+            <details className="group">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand hover:underline">
+                Bancos conectados de otros Balances ({others.length})
+              </summary>
+              <div className="mt-2 space-y-4">{others.map(card)}</div>
+            </details>
+          )}
+        </>
       )}
     </div>
   );

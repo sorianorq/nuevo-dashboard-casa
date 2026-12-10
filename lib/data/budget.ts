@@ -22,9 +22,8 @@ export type BudgetData = {
   /** Día del mes en curso (0 si es un mes cerrado). */
   day: number;
   /**
-   * Base para los %: la nómina real del mes (concepto «Nómina» de Ingresos; en
-   * Casa, la de Ricardo) o, si el Balance no tiene nómina, el total de ingresos.
-   * null = no se puede calcular (p. ej. Andrea viendo Casa).
+   * Base para los %: la nómina real del mes (concepto «Nómina» de Ingresos) o, si
+   * no la tiene, el total de ingresos. En Casa no hay % (no cobra nómina).
    */
   income: { label: string; amount: number | null } | null;
   /** Grupos (subtotales) de Gastos e Inversión, para crear conceptos dentro. */
@@ -87,14 +86,7 @@ export async function getBudget(ctx: DataContext, ym: YearMonth, today: string):
   const own = incomeRows(sheets.get(ym.year)!.blocks.flatMap((b) => b.rows));
   if (own.some((r) => isNomina(r.name))) {
     income = { label: "Nómina", amount: sumOf(own.filter((r) => isNomina(r.name))) };
-  } else if (ctx.owner === "casa") {
-    // Casa no cobra nómina: se usa la de Ricardo (si quien mira puede ver su Balance).
-    if (ctx.allowedOwners.includes("ricardo")) {
-      const ric = await getBalance({ ...ctx, owner: "ricardo" }, ym.year, elapsedFor(ym.year, current), { includeArchived: true });
-      const rows = incomeRows(ric.blocks.flatMap((b) => b.rows)).filter((r) => isNomina(r.name));
-      if (rows.length) income = { label: "Nómina de Ricardo", amount: sumOf(rows) };
-    }
-  } else {
+  } else if (ctx.owner !== "casa") {
     income = { label: "Ingresos", amount: sumOf(own) };
   }
   if (income && (income.amount === null || income.amount <= 0)) income = { ...income, amount: null };

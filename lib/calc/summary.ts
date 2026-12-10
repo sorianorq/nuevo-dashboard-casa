@@ -1,5 +1,5 @@
 /**
- * Reglas de cálculo del Resumen (especificación, apartado 6). Funciones puras:
+ * Cifras de Supermercado (especificación, apartado 6). Funciones puras:
  * reciben filas ya filtradas por lib/data/ y no acceden a la base de datos.
  */
 import {
@@ -13,85 +13,7 @@ import {
   type YearMonth,
 } from "@/lib/months";
 
-/** Movimiento con flow = 'normal' (los demás no deben llegar aquí). */
-export type TxRow = { transaction_date: string; amount: number; concept_id: string | null };
 export type PurchaseRow = { purchase_date: string; total: number };
-
-export type MonthFlow = {
-  ym: YearMonth;
-  income: number;
-  expenses: number; // positivo
-  savings: number;
-  /** Ahorro / ingresos; null si no hay ingresos. */
-  savingsRate: number | null;
-};
-
-/** Ingresos (amount > 0) y gastos (amount < 0) por mes. */
-export function monthlyFlows(rows: TxRow[], months: YearMonth[]): MonthFlow[] {
-  const acc = new Map(months.map((m) => [ymKey(m), { income: 0, expenses: 0 }]));
-  for (const r of rows) {
-    const bucket = acc.get(r.transaction_date.slice(0, 7));
-    if (!bucket) continue;
-    if (r.amount > 0) bucket.income += r.amount;
-    else if (r.amount < 0) bucket.expenses += -r.amount;
-  }
-  return months.map((ym) => {
-    const { income, expenses } = acc.get(ymKey(ym))!;
-    const inc = round2(income);
-    const exp = round2(expenses);
-    const savings = round2(inc - exp);
-    return { ym, income: inc, expenses: exp, savings, savingsRate: inc > 0 ? savings / inc : null };
-  });
-}
-
-/**
- * Acumulado del año hasta el mes elegido (enero..mes), con las mismas reglas
- * que cada mes. `flows` debe incluir esos meses (la tendencia de 12 meses
- * que acaba en el mes elegido siempre los tiene).
- */
-export function yearToDate(flows: MonthFlow[], ym: YearMonth): Omit<MonthFlow, "ym"> {
-  const months = flows.filter((f) => f.ym.year === ym.year && f.ym.month <= ym.month);
-  const income = round2(months.reduce((s, f) => s + f.income, 0));
-  const expenses = round2(months.reduce((s, f) => s + f.expenses, 0));
-  const savings = round2(income - expenses);
-  return { income, expenses, savings, savingsRate: income > 0 ? savings / income : null };
-}
-
-/** Variación de la tasa de ahorro en puntos porcentuales; null si falta alguna tasa. */
-export function savingsRateDeltaPoints(current: MonthFlow, previous: MonthFlow): number | null {
-  if (current.savingsRate === null || previous.savingsRate === null) return null;
-  return (current.savingsRate - previous.savingsRate) * 100;
-}
-
-export type ConceptSpend = {
-  conceptId: string | null;
-  amount: number; // gasto positivo
-  budget: number | null;
-};
-
-/** Gasto del mes por concepto (solo amount < 0), de mayor a menor. */
-export function spendByConcept(
-  rows: TxRow[],
-  ym: YearMonth,
-  budgets: Map<string, number>,
-): ConceptSpend[] {
-  const key = ymKey(ym);
-  const acc = new Map<string | null, number>();
-  for (const r of rows) {
-    if (r.amount >= 0 || r.transaction_date.slice(0, 7) !== key) continue;
-    acc.set(r.concept_id, (acc.get(r.concept_id) ?? 0) - r.amount);
-  }
-  // Conceptos con presupuesto pero sin gasto también se muestran.
-  for (const id of budgets.keys()) if (!acc.has(id)) acc.set(id, 0);
-
-  return [...acc.entries()]
-    .map(([conceptId, amount]) => ({
-      conceptId,
-      amount: round2(amount),
-      budget: conceptId ? (budgets.get(conceptId) ?? null) : null,
-    }))
-    .sort((a, b) => b.amount - a.amount);
-}
 
 export type SupermarketSummary = {
   spent: number;

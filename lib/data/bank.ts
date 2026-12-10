@@ -10,13 +10,10 @@ import {
 } from "@/lib/banking/enable-banking";
 import { assertOwner, type DataContext } from "./session";
 import { accountBelongsTo } from "./accounts";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { CASA_MAIN_ACCOUNT } from "@/lib/labels";
 
 /**
- * Bancos conectados (script 17). Cada persona solo ve sus conexiones (RLS
- * user_id = auth.uid()); aquí además se comprueba que la cuenta de la app
- * pertenece a un Balance que la sesión puede ver.
+ * Bancos conectados (script 17). Las conexiones son de la cuenta de acceso
+ * (RLS user_id = auth.uid()); una conexión puede dar cuentas a varios Balances.
  */
 
 export type BankSession = {
@@ -164,8 +161,8 @@ export async function setBankLink(ctx: DataContext, bankSessionId: string, ebAcc
     { onConflict: "account_id" },
   );
   if (e2) {
-    // La cuenta de la app ya la enlazó otra persona (su fila no se ve por RLS).
-    if (e2.code === "42501" || e2.code === "23505") throw new Error("Esa cuenta ya está conectada por la otra persona.");
+    // La enlazó otro usuario de antes del script 22 (su fila no se ve por RLS).
+    if (e2.code === "42501" || e2.code === "23505") throw new Error("Esa cuenta ya está conectada desde otro usuario: ejecuta el script 22.");
     throw dbError(e2);
   }
 }
@@ -221,10 +218,10 @@ export async function lastTransactionDay(ctx: DataContext, accountId: string) {
   return { date, amounts: (same ?? []).map((r) => Math.round(Number(r.amount) * 100) / 100) };
 }
 
-/** Cuentas de la app que la sesión puede enlazar (Casa y la persona), con su Balance. */
+/** Cuentas de la app que se pueden enlazar con un banco, con su Balance. */
 export async function linkableAccounts(ctx: DataContext) {
   const supabase = await createClient();
-  const owners: Owner[] = ctx.allowedOwners.filter((o) => o === "casa" || o === ctx.person);
+  const owners: Owner[] = ctx.allowedOwners;
   const { data, error } = await supabase
     .from("accounts")
     .select("id, name, bank, ownership_scope")
@@ -337,44 +334,4 @@ async function readBalance(id: string, uid: string, psu: PsuHeaders): Promise<Li
   }
   if (!value) return { id, ok: false, error: "El banco no ha dado ningún saldo en euros." };
   return { id, ok: true, balance: value.amount, type: value.type, at: value.at };
-}
-
-/** La cuenta principal de Casa (CASA_MAIN_ACCOUNT), si existe y la sesión puede ver Casa. */
-export async function casaMainAccount(ctx: DataContext): Promise<{ id: string; name: string; bank: string | null } | null> {
-  if (!ctx.allowedOwners.includes("casa")) return null;
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("accounts")
-    .select("id, name, bank")
-    .eq("ownership_scope", ownershipScopeFromOwner("casa"))
-    .ilike("name", CASA_MAIN_ACCOUNT)
-    .limit(1)
-    .maybeSingle();
-  if (error) throw dbError(error);
-  return data ? { id: String(data.id), name: String(data.name), bank: data.bank ? String(data.bank) : null } : null;
-}
-
-/**
- * Saldo real de la cuenta principal de Casa con la conexión de quien la
- * conectó, sea quien sea el que mira (Ricardo o Andrea; decisión de Ricardo,
- * 03/12/2026). El enlace de otra persona no se ve por RLS: se lee con el
- * cliente de servicio, solo el de esa cuenta y tras comprobar que la sesión
- * puede ver Casa. null = la cuenta no está conectada.
- */
-export async function casaMainBalance(ctx: DataContext, accountId: string, psu: PsuHeaders): Promise<LiveBalance | null> {
-  assertOwner(ctx, "casa");
-  if (!(await accountBelongsTo(ctx, accountId, "casa"))) throw new Error("Cuenta no válida para Casa.");
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("bank_links")
-    .select("eb_account_uid, bank_sessions!inner(status, valid_until)")
-    .eq("account_id", accountId)
-    .maybeSingle();
-  if (error) throw dbError(error);
-  if (!data) return null;
-  const s = (Array.isArray(data.bank_sessions) ? data.bank_sessions[0] : data.bank_sessions) as Record<string, unknown>;
-  const validUntil = s?.valid_until ? String(s.valid_until) : null;
-  if (s?.status !== "active" || (validUntil && new Date(validUntil).getTime() < Date.now()))
-    return { id: accountId, ok: false, error: "El permiso del banco ha caducado. Vuelve a conectar el banco en Bancos." };
-  return readBalance(accountId, String(data.eb_account_uid), psu);
 }

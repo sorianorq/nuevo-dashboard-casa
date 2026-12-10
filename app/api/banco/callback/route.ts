@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { activateBankSession, dropBankSession, findPendingBankSession } from "@/lib/data";
+import { BANK_OWNER_COOKIE, balancePath, parseOwner } from "@/lib/balance";
 import { BankError, createSession } from "@/lib/banking/enable-banking";
 
 /**
@@ -10,7 +11,8 @@ import { BankError, createSession } from "@/lib/banking/enable-banking";
  */
 export async function GET(request: NextRequest) {
   const url = request.nextUrl;
-  const back = (q: string) => NextResponse.redirect(new URL(`/movimientos/bancos?${q}`, url.origin));
+  const screen = `${balancePath(parseOwner(request.cookies.get(BANK_OWNER_COOKIE)?.value))}/bancos`;
+  const back = (q: string) => NextResponse.redirect(new URL(`${screen}?${q}`, url.origin));
 
   const supabase = await createClient();
   const {

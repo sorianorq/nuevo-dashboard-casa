@@ -90,23 +90,6 @@ export async function countWithoutConcept(ctx: DataContext): Promise<number> {
   return count ?? 0;
 }
 
-/** Siguiente movimiento sin concepto (más reciente primero), saltando `skip`. */
-export async function nextWithoutConcept(ctx: DataContext, skip: number): Promise<Transaction | null> {
-  assertOwner(ctx, ctx.owner);
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("transactions")
-    .select(TX_COLUMNS)
-    .eq("owner", ctx.owner)
-    .eq("flow", "normal")
-    .is("concept_id", null)
-    .order("transaction_date", { ascending: false })
-    .order("id")
-    .range(skip, skip);
-  if (error) throw new Error(`Error de base de datos: ${error.message}`);
-  return data?.[0] ? toTx(data[0]) : null;
-}
-
 /** Cambia el concepto de un movimiento del Balance activo. */
 export async function setTransactionConcept(
   ctx: DataContext,

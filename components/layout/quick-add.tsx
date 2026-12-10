@@ -1,12 +1,14 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState, useTransition } from "react";
+import { usePathname } from "next/navigation";
 import { toast } from "sonner";
+import { ownerFromPath } from "@/lib/balance";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PaymentForm } from "@/components/pagos/payment-form";
 import type { QuickAddData } from "@/lib/data/pagos";
-import { quickAddDataAction } from "@/app/(app)/movimientos/pagos-actions";
+import { quickAddDataAction } from "@/app/(app)/balances/payments-actions";
 
 type QuickAddContextValue = { open: () => void };
 
@@ -18,11 +20,9 @@ export function useQuickAdd() {
   return ctx;
 }
 
-/**
- * Alta rápida de gasto (➕ en móvil, «+ Añadir gasto» en ordenador): el
- * formulario de Pagos de la persona, con la casilla «Pagado con AMEX».
- */
+/** Alta rápida de gasto (➕ en móvil, «+ Añadir gasto» en ordenador), con el Balance de la pantalla ya elegido. */
 export function QuickAddProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [state, setState] = useState<{ data: QuickAddData; today: string; key: number } | null>(null);
   const [, start] = useTransition();
@@ -56,20 +56,17 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
         >
           <SheetHeader className="pt-6">
             <SheetTitle className="text-[22px] font-extrabold tracking-tight">Nuevo gasto</SheetTitle>
-            <SheetDescription>Sale en Movimientos; con AMEX, también en la pestaña Amex.</SheetDescription>
+            <SheetDescription>Cuenta en el Balance que elijas.</SheetDescription>
           </SheetHeader>
           <div className="px-4 pb-2">
             {state ? (
               <PaymentForm
                 key={state.key}
-                mode="personal"
                 payment={null}
                 methods={state.data.methods}
                 concepts={state.data.concepts}
-                conceptsComplete={state.data.conceptsComplete}
                 history={state.data.history}
-                me={state.data.me}
-                visibleOwners={state.data.visibleOwners}
+                defaultOwner={ownerFromPath(pathname) ?? "casa"}
                 today={state.today}
                 idPrefix="quick"
                 onDone={() => setIsOpen(false)}

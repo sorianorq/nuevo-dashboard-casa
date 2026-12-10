@@ -1,7 +1,7 @@
 /**
  * Supermercado (fase 3): reglas puras sobre las compras.
  * Los datos clave del mes (gasto, % vs mes anterior, desvío vs media) salen de
- * `supermarketSummary` (lib/calc/summary.ts), la misma regla que el Resumen.
+ * `supermarketSummary` (lib/calc/summary.ts).
  */
 import { SUPER_CATEGORY_NAME } from "@/lib/labels";
 import { addMonths, compareYm, daysInMonth, monthEnd, monthsEndingAt, ymKey, ymOf, type YearMonth } from "@/lib/months";

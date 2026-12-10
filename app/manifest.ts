@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Finanzas",
     description: "Contabilidad doméstica",
     lang: "es-ES",
-    start_url: "/resumen",
+    start_url: "/balances/casa",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

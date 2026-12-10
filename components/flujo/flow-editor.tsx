@@ -1,5 +1,6 @@
 "use client";
 
+import type { Owner } from "@/lib/balance";
 import { SectionIcon } from "@/components/resumen/stat-card";
 import { ArrowLeftRight } from "lucide-react";
 import "@xyflow/react/dist/style.css";
@@ -39,7 +40,7 @@ import { cn } from "@/lib/utils";
 import { formatAmount } from "@/lib/format";
 import { FLOW_KIND_LABEL, FLOW_KINDS, type FlowDoc, type FlowHandle, type FlowKind } from "@/lib/flow/model";
 import type { FlowData } from "@/lib/data/flow";
-import { saveFlowAction } from "@/app/(app)/contabilidad/flujo/actions";
+import { saveFlowAction } from "@/app/(app)/balances/flow-actions";
 
 type AccountData = { label: string; detail: string; kind: FlowKind };
 type AccountNode = Node<AccountData, "account">;
@@ -346,15 +347,15 @@ const defaultEdgeOptions = { type: "money" as const, markerEnd: { type: MarkerTy
 
 type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict";
 
-export function FlowEditor({ initial }: { initial: FlowData }) {
+export function FlowEditor({ owner, initial }: { owner: Owner; initial: FlowData }) {
   return (
     <ReactFlowProvider>
-      <Editor initial={initial} />
+      <Editor owner={owner} initial={initial} />
     </ReactFlowProvider>
   );
 }
 
-function Editor({ initial }: { initial: FlowData }) {
+function Editor({ owner, initial }: { owner: Owner; initial: FlowData }) {
   const start = useMemo(() => toFlow(initial.doc), [initial.doc]);
   const [nodes, setNodes, onNodesChange] = useNodesState<AccountNode>(start.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<MoneyEdge>(
@@ -393,7 +394,7 @@ function Editor({ initial }: { initial: FlowData }) {
     setState("saving");
     startSave(async () => {
       try {
-        const res = await saveFlowAction(toDoc(nodes, edges), base.current);
+        const res = await saveFlowAction(owner, toDoc(nodes, edges), base.current);
         if (res.ok) {
           base.current = res.updatedAt;
           setState("saved");
@@ -660,7 +661,7 @@ function Editor({ initial }: { initial: FlowData }) {
         Arrastra las cuentas para colocarlas. Para una flecha nueva, arrastra desde uno de los puntos de una cuenta hasta
         otra, o añádela en la lista de transferencias. Para que no se pisen, arrastra el asa ⠿ de una flecha (doble clic
         la devuelve a su sitio) o lleva uno de sus extremos a otro punto de la cuenta. Toca una cuenta o una transferencia para cambiarla o borrarla. Se
-        guarda solo al poco de cada cambio, o al momento con «Guardar», y lo ven los dos.
+        guarda solo al poco de cada cambio, o al momento con «Guardar».
       </p>
 
       <TransferList

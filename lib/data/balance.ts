@@ -8,10 +8,12 @@ import {
   type BalanceConcept,
   type BalanceSheet,
   type ConceptKind,
+  type Contributions,
   type LinkSource,
   type MonthValues,
 } from "@/lib/calc/balance";
-import { SECTION_ORDER, type ConceptSection } from "@/lib/labels";
+import { CONTRIBUTION_CONCEPTS, SECTION_ORDER, type ConceptSection } from "@/lib/labels";
+import { OWNER_LABEL, PEOPLE } from "@/lib/balance";
 import { assertOwner, type DataContext } from "./session";
 import { fetchAll, num } from "./query";
 import { getHiddenConcepts } from "./balance-edit";
@@ -32,20 +34,15 @@ const SOURCES: LinkSource[] = ["movimientos", "pagos", "supermercado"];
 /**
  * Hoja anual del Balance activo (`ctx.owner`). Reglas en lib/calc/balance.ts.
  *
- * Origen de cada concepto enlazado (decisión de Ricardo, 18/11/2026):
+ * De dónde sale lo real de cada concepto enlazado:
  * - movimientos → `transactions` del Balance con `flow = 'normal'`;
- * - Gastos apuntados a mano SIN Amex (`amex_expenses` con `wallet` = la persona:
- *   Bankinter, efectivo…) con concepto suman en ese concepto enlazado, sea cual
- *   sea su origen. Tampoco los que vienen de una compra de Supermercado
- *   (cuentan en su concepto);
- * - gastos de la **Amex** (`wallet = 'amex'`, sin compra del Súper): son gasto
- *   **de Casa**, pague quien pague (decisión de Ricardo, 04/12/2026; sustituye
- *   a la del 23/11): en su concepto si es de Casa y, si no tiene, en el
- *   concepto «Amex» de Casa. El recibo mensual de la Amex en Sabadell es
- *   `card_settlement` (no suma) y lo que traspasa cada persona a Casa cuenta
- *   como gasto en su Balance por la transferencia del banco;
+ * - gastos de la Amex y apuntados a mano (`amex_expenses`, sin los que vienen
+ *   de una compra del Súper) → suman en su concepto, y el concepto decide el
+ *   Balance (decisión de Ricardo, 10/12/2026). Los de la Amex sin concepto
+ *   cuentan en Casa, en su concepto «Amex»;
  * - supermercado → `supermarket_purchases` con ese concepto; las compras sin
- *   concepto van a «Compra» de Casa (el concepto de Casa con ese origen).
+ *   concepto van a «Compra» de Casa.
+ * Las aportaciones a Casa van aparte: ni ingreso en Casa ni gasto de la persona.
  */
 export async function getBalance(
   ctx: DataContext,
@@ -66,7 +63,8 @@ export async function getBalance(
       .order("id")
       .range(a, b),
   );
-  const concepts: BalanceConcept[] = conceptRows.map((r) => ({
+  const contributionNames = new Set<string>(ctx.owner === "casa" ? Object.values(CONTRIBUTION_CONCEPTS).flat() : []);
+  const concepts: BalanceConcept[] = conceptRows.filter((r) => !contributionNames.has(String(r.concept))).map((r) => ({
     id: String(r.id),
     name: String(r.concept),
     section: (SECTION_ORDER.includes(r.section) ? r.section : "gastos") as ConceptSection,
@@ -86,11 +84,11 @@ export async function getBalance(
   // Compras sin concepto → «Compra» de Casa (especificación funcional, 5.5).
   const defaultSuper = ctx.owner === "casa" && superIds.length === 1 ? superIds[0] : null;
 
-  // Casa: concepto para los gastos de la Amex sin concepto de Casa.
+  // Casa: concepto para los gastos de la Amex que aún no tienen ninguno.
   const amexDefault =
     ctx.owner === "casa" ? (concepts.find((c) => c.kind === "linked" && c.name.trim().toLowerCase() === "amex")?.id ?? null) : null;
 
-  const [tx, pagos, compras, manualRows, commentRows, periodicityRows, hidden, amexRows] = await Promise.all([
+  const [tx, pagos, compras, manualRows, commentRows, periodicityRows, hidden, amexRows, contributions] = await Promise.all([
     fetchAll((a, b) =>
       supabase
         .from("transactions")
@@ -110,7 +108,6 @@ export async function getBalance(
             .select("id, expense_date, amount, concept_id")
             .in("concept_id", pagosIds)
             .is("purchase_id", null)
-            .neq("wallet", "amex")
             .gte("expense_date", from)
             .lte("expense_date", to)
             .order("id")
@@ -156,19 +153,21 @@ export async function getBalance(
         .range(a, b),
     ),
     getHiddenConcepts(ctx),
-    ctx.owner === "casa"
+    amexDefault
       ? fetchAll((a, b) =>
           supabase
             .from("amex_expenses")
-            .select("id, expense_date, amount, concept_id")
+            .select("id, expense_date, amount")
             .eq("wallet", "amex")
             .is("purchase_id", null)
+            .is("concept_id", null)
             .gte("expense_date", from)
             .lte("expense_date", to)
             .order("id")
             .range(a, b),
         )
       : Promise.resolve([]),
+    getContributions(ctx, year, monthsElapsed),
   ]);
 
   const linked = new Map<string, number[]>();
@@ -191,9 +190,7 @@ export async function getBalance(
     addLinked(String(r.concept_id), String(r.expense_date), num(r.amount));
   }
   for (const r of amexRows) {
-    const own = r.concept_id ? byId.get(String(r.concept_id)) : undefined;
-    const id = own?.kind === "linked" ? own.id : amexDefault;
-    if (id) addLinked(id, String(r.expense_date), num(r.amount));
+    if (amexDefault) addLinked(amexDefault, String(r.expense_date), num(r.amount));
   }
   for (const r of compras) {
     const id = r.concept_id ? String(r.concept_id) : defaultSuper;
@@ -230,6 +227,8 @@ export async function getBalance(
     const id = conceptIdOf(r);
     if (!id) {
       const name = String(r.concept ?? "(sin nombre)");
+      // Los de las aportaciones cuentan en su línea (getContributions).
+      if (contributionNames.has(name.trim())) continue;
       orphans.set(name, round2((orphans.get(name) ?? 0) + num(r.amount)));
       continue;
     }
@@ -247,7 +246,7 @@ export async function getBalance(
     budget.set(String(r.id), Array.from({ length: MONTHS }, () => amount));
   }
 
-  const sheet = buildBalanceSheet({ concepts, linked, manual, budget, monthsElapsed, includeArchived: opts.includeArchived });
+  const sheet = buildBalanceSheet({ concepts, linked, manual, budget, monthsElapsed, includeArchived: opts.includeArchived, contributions });
   return {
     ...sheet,
     year,
@@ -255,4 +254,77 @@ export async function getBalance(
     hidden: hidden.filter((id) => byId.has(id)),
     orphanManual: [...orphans].map(([concept, total]) => ({ concept, total })),
   };
+}
+
+/**
+ * Aportaciones a Casa del año, mes a mes: lo que ha entrado en las cuentas de
+ * Casa con los conceptos de CONTRIBUTION_CONCEPTS. En Casa, una fila por
+ * persona; en una persona, la suya. Siempre se miran en Casa, así la cifra es
+ * la misma en los dos sitios.
+ */
+async function getContributions(ctx: DataContext, year: number, monthsElapsed: number): Promise<Contributions | null> {
+  const supabase = await createClient();
+  const people = PEOPLE.filter((p) => ctx.owner === "casa" || p === ctx.owner);
+  const { data, error } = await supabase
+    .from("andrea_concepts")
+    .select("id, concept")
+    .eq("owner", "casa")
+    .in("concept", people.flatMap((p) => [...CONTRIBUTION_CONCEPTS[p]]));
+  if (error) throw new Error(`Error de base de datos: ${error.message}`);
+  const personOf = new Map(
+    (data ?? []).map((c) => [String(c.id), people.find((p) => CONTRIBUTION_CONCEPTS[p].includes(String(c.concept)))!]),
+  );
+  if (!personOf.size) return null;
+  const [rows, manual] = await Promise.all([
+    fetchAll((a, b) =>
+      supabase
+        .from("transactions")
+        .select("id, transaction_date, amount, concept_id")
+        .eq("owner", "casa")
+        .eq("flow", "normal")
+        .in("concept_id", [...personOf.keys()])
+        .gte("transaction_date", `${year}-01-01`)
+        .lte("transaction_date", `${year}-12-31`)
+        .order("id")
+        .range(a, b),
+    ),
+    fetchAll((a, b) =>
+      supabase
+        .from("andrea_balance")
+        .select("id, month, concept, concept_id, amount")
+        .eq("owner", "casa")
+        .eq("year", year)
+        .order("id")
+        .range(a, b),
+    ),
+  ]);
+  const zero = (): MonthValues => Array.from({ length: MONTHS }, (_, i) => (i < monthsElapsed ? 0 : null));
+  // Por concepto: lo del banco y, encima, lo escrito a mano (manda, como en el resto de la hoja).
+  const byConcept = new Map([...personOf.keys()].map((id) => [id, zero()]));
+  const idByName = new Map((data ?? []).map((c) => [String(c.concept).trim().toLowerCase(), String(c.id)]));
+  for (const r of rows) {
+    const values = byConcept.get(String(r.concept_id))!;
+    const i = Number(String(r.transaction_date).slice(5, 7)) - 1;
+    values[i] = round2((values[i] ?? 0) + num(r.amount));
+  }
+  for (const r of manual) {
+    const values =
+      byConcept.get(String(r.concept_id)) ?? byConcept.get(idByName.get(String(r.concept ?? "").trim().toLowerCase()) ?? "");
+    const month = Number(r.month);
+    if (values && month >= 1 && month <= MONTHS) values[month - 1] = round2(num(r.amount));
+  }
+  const byPerson = new Map(people.map((p) => [p, zero()]));
+  for (const [id, values] of byConcept) {
+    const total = byPerson.get(personOf.get(id)!)!;
+    values.forEach((v, i) => {
+      if (v !== null) total[i] = round2((total[i] ?? 0) + v);
+    });
+  }
+  const real = zero().map((v, i) => {
+    const parts = [...byPerson.values()].map((x) => x[i]);
+    return parts.every((x) => x === null) ? v : round2(parts.reduce<number>((s, x) => s + (x ?? 0), 0));
+  });
+  return ctx.owner === "casa"
+    ? { label: "Aportaciones", sign: 1, real, rows: [...byPerson].map(([p, values]) => ({ name: OWNER_LABEL[p], real: values })) }
+    : { label: "Aportaciones a Casa", sign: -1, real, rows: [] };
 }

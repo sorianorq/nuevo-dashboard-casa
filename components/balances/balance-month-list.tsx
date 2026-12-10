@@ -69,8 +69,8 @@ export function BalanceMonthList({
     const content = (
       <>
         <span className={cn("min-w-0 flex-1 text-left", r.depth === 1 && "pl-4 text-[13px]", r.kind === "subtotal" && "font-extrabold")}>
-          <span className="inline-flex flex-wrap items-center gap-x-1.5">
-            <span className="break-words">{r.name}</span>
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+            <span className="min-w-0 wrap-anywhere">{r.name}</span>
             {comment && <MessageSquare className="size-3.5 shrink-0 text-brand" aria-label="con comentario" />}
             {r.archived && <span className="text-[11px] font-semibold">(archivado)</span>}
             {hidden.has(r.id) && <span className="text-[11px] font-semibold">(oculto)</span>}
@@ -143,6 +143,25 @@ export function BalanceMonthList({
           </ul>
         </div>
       ))}
+      {view === "real" && sheet.contributions && (
+        <div>
+          {sheet.contributions.rows.length > 0 && (
+            <h2 className="pt-4 pb-1.5 text-xs font-extrabold tracking-[0.1em] text-brand uppercase">{sheet.contributions.label}</h2>
+          )}
+          <ul>
+            {sheet.contributions.rows.map((r) => (
+              <li key={r.name} className="flex min-h-11 items-center gap-2 border-b py-2">
+                <span className="flex-1">{r.name}</span>
+                <span className="font-semibold tabular-nums">{r.real[i] === null ? "—" : formatAmount(r.real[i])}</span>
+              </li>
+            ))}
+            <li className="-mx-4 flex min-h-11 items-center gap-2 border-b bg-background px-4 py-2 font-extrabold">
+              <span className="flex-1">{sheet.contributions.rows.length > 0 ? "Total aportado" : sheet.contributions.label}</span>
+              <span className="tabular-nums">{sheet.contributions.real[i] === null ? "—" : formatAmount(sheet.contributions.real[i])}</span>
+            </li>
+          </ul>
+        </div>
+      )}
       <div className="flex items-center justify-between gap-3 pt-3.5 pb-2">
         <span className="text-[15px] font-extrabold">Resultado del mes</span>
         {result === null ? (

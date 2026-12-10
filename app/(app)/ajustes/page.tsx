@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Eye, LogOut, Mail, Palette, ShieldCheck, type LucideIcon } from "lucide-react";
+import { LogOut, Mail, Palette, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { ThemePicker } from "@/components/layout/theme-picker";
 import { Button } from "@/components/ui/button";
 import { SectionIcon } from "@/components/resumen/stat-card";
 import { getSession } from "@/lib/data";
-import { ROLE_LABEL, allowedOwners, OWNER_LABEL } from "@/lib/balance";
 import { signOut } from "../actions";
 
 export const metadata: Metadata = { title: "Ajustes" };
@@ -28,13 +27,7 @@ async function Account() {
   return (
     <div className="max-w-lg fc-float">
       <dl className="divide-y">
-        <Row icon={Mail} label="Usuario" value={session.email} />
-        <Row icon={ShieldCheck} label="Rol" value={ROLE_LABEL[session.role]} />
-        <Row
-          icon={Eye}
-          label="Balances visibles"
-          value={allowedOwners(session.role).map((o) => OWNER_LABEL[o]).join(" · ")}
-        />
+        <Row icon={Mail} label="Cuenta" value={session.email} />
       </dl>
       <div className="border-t px-5 py-4">
         <div className="mb-3 flex items-center gap-3 text-muted-foreground">

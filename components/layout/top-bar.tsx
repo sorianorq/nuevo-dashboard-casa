@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, Plus, Settings } from "lucide-react";
 import { AnimatedIcon } from "@/components/ui/animated-icon";
 import { AssistantHeaderButton } from "@/components/asistente/assistant";
 import { cn } from "@/lib/utils";
@@ -21,17 +21,17 @@ const LINK_STATE = (active: boolean) =>
 /**
  * Barra superior (sustituye al menú lateral y a la barra inferior; decisión de
  * Ricardo, 02/12/2026). Ordenador: logo, secciones con icono y nombre,
- * asistente, «Añadir gasto» y usuario. Móvil: las secciones solo con icono y
+ * asistente, «Añadir gasto» y Ajustes. Móvil: las secciones solo con icono y
  * el «+» flotante abajo a la derecha (AddFab).
  */
-export function TopBar({ user }: { user: React.ReactNode }) {
+export function TopBar() {
   const pathname = usePathname();
   const quickAdd = useQuickAdd();
 
   return (
     <header className="sticky top-0 z-30 border-b bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-[1240px] items-center gap-1 px-3 lg:h-16 lg:gap-3 lg:px-8">
-        <Link href="/resumen" aria-label="Finanzas Casa · Resumen" className="mr-1 shrink-0 rounded-xl">
+        <Link href="/balances/casa" aria-label="Finanzas Casa · Balance de Casa" className="mr-1 shrink-0 rounded-xl">
           <Logo compact className="xl:hidden" />
           <Logo className="hidden xl:inline-flex" />
         </Link>
@@ -69,11 +69,11 @@ export function TopBar({ user }: { user: React.ReactNode }) {
             title="Ajustes"
             aria-current={isActive(pathname, "/ajustes") ? "page" : undefined}
             className={cn(
-              "grid size-11 place-items-center rounded-full transition-shadow hover:ring-2 hover:ring-border",
-              isActive(pathname, "/ajustes") && "ring-2 ring-foreground",
+              "grid size-11 place-items-center rounded-xl text-foreground transition-colors hover:bg-accent",
+              isActive(pathname, "/ajustes") && "bg-brand-soft",
             )}
           >
-            {user}
+            <Settings className="size-5" aria-hidden />
           </Link>
         </div>
       </div>
@@ -97,7 +97,7 @@ function SectionLink({ section, pathname }: { section: NavSection; pathname: str
   );
 }
 
-/** Sección con subsecciones (Contabilidad): abre un desplegable. */
+/** Sección con submenú (Balances: Casa, Ricardo y Andrea): abre un desplegable. */
 function SectionMenu({ section, pathname }: { section: NavSection; pathname: string }) {
   const active = isActive(pathname, section.match);
   return (
@@ -109,7 +109,7 @@ function SectionMenu({ section, pathname }: { section: NavSection; pathname: str
       >
         <NavIcon name={section.icon} className="size-5 lg:size-[18px]" strokeWidth={active ? 2.4 : 2} />
         <span className="hidden lg:inline">{section.label}</span>
-        <ChevronDown className="hidden size-3.5 opacity-60 lg:block" aria-hidden />
+        <ChevronDown className="size-3.5 opacity-60" aria-hidden />
       </MenuPrimitive.Trigger>
       <MenuPrimitive.Portal>
         <MenuPrimitive.Positioner className="isolate z-50 outline-none" align="start" sideOffset={6}>
@@ -119,6 +119,7 @@ function SectionMenu({ section, pathname }: { section: NavSection; pathname: str
               return (
                 <MenuPrimitive.LinkItem
                   key={child.href}
+                  closeOnClick
                   render={<Link href={child.href} aria-current={childActive ? "page" : undefined} />}
                   className={cn(
                     "flex min-h-11 items-center rounded-xl px-3 text-sm outline-none data-highlighted:bg-accent",

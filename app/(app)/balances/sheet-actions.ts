@@ -16,20 +16,19 @@ import {
   setManualAmount,
   updateBalanceConcept,
 } from "@/lib/data";
-import { parseBalanceTab } from "@/lib/balance";
 import { SECTION_ORDER, type ConceptSection } from "@/lib/labels";
 import type { LinkSource } from "@/lib/calc/balance";
 
 /**
  * Acciones de Balances. Cada una vuelve a leer la sesión y resuelve el
- * Balance en el servidor a partir de la pestaña (casa | personal): el
+ * Balance en el servidor a partir de la pantalla (casa | ricardo | andrea): el
  * navegador nunca elige usuario ni owner.
  */
 
 export type ActionResult<T> = ({ ok: true } & T) | { ok: false; error: string };
 
 async function ctxFor(tab: unknown) {
-  return getDataContext({ balance: parseBalanceTab(tab) });
+  return getDataContext(tab);
 }
 
 async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {

@@ -4,7 +4,7 @@
  * Reglas (CLAUDE.md):
  * - Las pantallas no hacen consultas sueltas: importan desde aquí.
  * - Todas las funciones reciben un DataContext validado en el servidor y
- *   filtran por `owner` (Balance) y rol, aunque RLS sea todavía laxa.
+ *   filtran por `owner` (Balance).
  * - Solo `flow = 'normal'` cuenta en ingresos y gastos.
  * - Supermercado: `supermarket_purchases`, agrupado por `catId`.
  */
@@ -18,7 +18,6 @@ export {
   type DataContext,
 } from "./session";
 
-export { getSummary, type Summary, type ConceptSpendRow } from "./summary";
 export {
   listConcepts,
   createConcept,
@@ -38,7 +37,6 @@ export {
 export {
   listTransactions,
   countWithoutConcept,
-  nextWithoutConcept,
   setTransactionConcept,
   setTransactionFlow,
   findSimilar,
@@ -91,29 +89,15 @@ export {
   type ExistingAmex,
   type NewAmexExpense,
 } from "./amex-import";
-export { getAmexLive, addSumanzaCharge, getAmexOwed, type AmexOwed } from "./amex-live";
-export {
-  getAmex,
-  getQuickAddData,
-  listManualPayments,
-  listAmexRows,
-  getTransferProposals,
-  listAmexMerchants,
-  type AmexMerchant,
-  listPagosConcepts,
-  type AmexData,
-  type ManualRow,
-  type QuickAddData,
-} from "./pagos";
-export { savePayment, deletePayment, markTransferred, confirmTransferMatch, assignAmexMerchantConcept, createPaymentMethod, type PaymentInput } from "./pagos-edit";
+export { getAmexOwed, type AmexOwed } from "./amex-live";
+export { getQuickAddData, listPayments, listPagosConcepts, type ManualRow, type QuickAddData } from "./pagos";
+export { savePayment, deletePayment, spreadAmexConcept, createPaymentMethod, type PaymentInput } from "./pagos-edit";
 export { getBudget, setBudgets, createBudgetConcept, type BudgetData, type NewBudgetConcept } from "./budget";
 export { getFlow, saveFlow, type FlowData } from "./flow";
 export {
   listBankConnections,
   listBankBalances,
   listBalanceAccounts,
-  casaMainAccount,
-  casaMainBalance,
   type BalanceAccount,
   type LiveBalance,
   createPendingBankSession,

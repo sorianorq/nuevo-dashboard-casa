@@ -1,33 +1,24 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { isOwner, isPerson, OWNER_LABEL, OWNERS, type Owner, type Person } from "@/lib/balance";
+import { isOwner, OWNERS, PEOPLE, type Person } from "@/lib/balance";
 import {
-  amexCycle,
-  amexPayer,
-  amexPeriod,
   balanceOf,
-  matchTransfers,
-  type TransferIn,
-  type TransferProposal,
   isPaidBy,
-  round2,
   type ConceptRef,
   type PagosConcept,
   type Payment,
   type PaymentMethod,
 } from "@/lib/calc/pagos";
 import { monthEnd, monthStart, type YearMonth } from "@/lib/months";
-import { assertOwner, getDataContext, type DataContext } from "./session";
-import { similarityKey } from "@/lib/import/normalize";
+import { assertOwner, type DataContext } from "./session";
 import { fetchAll, num } from "./query";
 
 /**
- * Pagos (fase 4). Tabla `amex_expenses`:
- *  - American Express (`wallet = 'amex'`): compartida, la ven todos los roles.
- *  - Pagos personales (`wallet` = la persona): su dueño y admin.
- * Un gasto con concepto suma en el Balance de ese concepto (decisión de
- * Ricardo, 18/11/2026); los que salen de una compra (`purchase_id`) cuentan
- * en Supermercado.
+ * Gastos que no vienen del banco (tabla `amex_expenses`): los de la American
+ * Express (`wallet = 'amex'`) y los apuntados a mano (`wallet` = la persona
+ * dueña del medio de pago). El concepto decide el Balance en el que cuentan;
+ * los de la Amex sin concepto cuentan en Casa. Los que salen de una compra
+ * (`purchase_id`) cuentan en Supermercado.
  */
 
 const dbError = (e: { message: string }) => new Error(`Error de base de datos: ${e.message}`);
@@ -53,49 +44,39 @@ export function toPayment(r: Record<string, unknown>): Payment {
 }
 
 /**
- * Conceptos de Pagos de Casa, Andrea y Ricardo. Con el script 08, todos
- * (para apuntar un gasto en el Balance del otro); sin él, solo los de los
- * Balances visibles (`complete = false`).
+ * Conceptos en los que se puede poner un gasto, de los tres Balances: los
+ * automáticos (`kind = 'linked'`) de Gastos e Inversión.
  */
-export async function listPagosConcepts(ctx: DataContext): Promise<{ concepts: PagosConcept[]; complete: boolean }> {
+export async function listPagosConcepts(ctx: DataContext): Promise<PagosConcept[]> {
   const supabase = await createClient();
-  const toConcept = (r: Record<string, unknown>): PagosConcept | null =>
-    isOwner(r.owner)
-      ? {
-          id: String(r.id),
-          owner: r.owner,
-          name: String(r.concept),
-          archived: r.archived === true,
-          sortOrder: Number.isFinite(Number(r.sort_order)) ? Number(r.sort_order) : 9999,
-        }
-      : null;
-  const sort = (list: PagosConcept[]) =>
-    list.sort((a, b) => OWNERS.indexOf(a.owner) - OWNERS.indexOf(b.owner) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "es"));
-
-  const rpc = await supabase.rpc("fc_pagos_concepts");
-  if (!rpc.error) {
-    const list = ((rpc.data ?? []) as Record<string, unknown>[]).map(toConcept).filter((c): c is PagosConcept => c !== null);
-    return { concepts: sort(list), complete: true };
-  }
-
-  // Sin el script 08: lo que deja ver RLS (Casa + el propio Balance, o todo si admin).
   const rows = await fetchAll((a, b) =>
     supabase
       .from("andrea_concepts")
-      .select("id, owner, concept, archived, sort_order, kind, link_source, pagos_visible")
+      .select("id, owner, concept, archived, sort_order")
       .in("owner", ctx.allowedOwners)
       .eq("kind", "linked")
+      .neq("section", "ingresos")
       .order("id")
       .range(a, b),
   );
-  const list = rows
-    .filter((r) => r.link_source === "pagos" || r.pagos_visible === true)
-    .map(toConcept)
-    .filter((c): c is PagosConcept => c !== null);
-  return { concepts: sort(list), complete: ctx.allowedOwners.length === OWNERS.length };
+  return rows
+    .flatMap((r) =>
+      isOwner(r.owner)
+        ? [
+            {
+              id: String(r.id),
+              owner: r.owner,
+              name: String(r.concept),
+              archived: r.archived === true,
+              sortOrder: Number.isFinite(Number(r.sort_order)) ? Number(r.sort_order) : 9999,
+            },
+          ]
+        : [],
+    )
+    .sort((a, b) => OWNERS.indexOf(a.owner) - OWNERS.indexOf(b.owner) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "es"));
 }
 
-/** Nombre y Balance de cada concepto usado (los de Pagos y, si se ven, otros). */
+/** Nombre y Balance de cada concepto usado (los del formulario y cualquier otro que lleve un gasto). */
 async function conceptRefs(ctx: DataContext, concepts: PagosConcept[], ids: string[]) {
   const refs: Record<string, ConceptRef> = {};
   for (const c of concepts) refs[c.id] = { owner: c.owner, name: c.name };
@@ -130,129 +111,6 @@ async function suggestionHistory() {
     .map((r) => ({ description: String(r.concept), conceptId: String(r.concept_id), date: String(r.expense_date) }));
 }
 
-export type AmexData = {
-  /** Gastos de la Amex del mes, del más reciente al más antiguo. */
-  month: Payment[];
-  /** Pendientes de traspaso (todas las fechas). */
-  pending: Payment[];
-  spent: number;
-  pendingTotal: number;
-  /** Gastado en el mes según quién lo paga (Ricardo, Andrea o Casa sin traspaso). */
-  byPayer: Record<Owner, number>;
-  /** Cuadre del periodo de la Amex que cierra el 26 de este mes (del 27 anterior al 26). */
-  cycle: ReturnType<typeof amexCycle> & { from: string; to: string };
-  concepts: PagosConcept[];
-  /** false = falta el script 08 (no se ven los conceptos del otro). */
-  conceptsComplete: boolean;
-  refs: Record<string, ConceptRef>;
-  history: { description: string; conceptId: string; date: string }[];
-  /**
-   * Traspasos de Ricardo y Andrea a la cuenta de Casa en el periodo de la Amex
-   * (del 27 al 26, como `cycle`; movimientos de
-   * Casa con concepto «Traspaso Ricardo» / «Traspaso Andrea»; las
-   * transferencias periódicas llevan otro concepto y no entran).
-   */
-  transfers: Record<Person, number>;
-};
-
-/** Conceptos de Casa que son traspasos de cada persona (decisión de Ricardo, 02/12/2026). */
-const TRANSFER_CONCEPTS: Record<Person, string> = { ricardo: "Traspaso Ricardo", andrea: "Traspaso Andrea" };
-
-async function casaTransfers(ctx: DataContext, period: { from: string; to: string }): Promise<Record<Person, number>> {
-  assertOwner(ctx, "casa");
-  const supabase = await createClient();
-  const { data: concepts, error } = await supabase
-    .from("andrea_concepts")
-    .select("id, concept")
-    .eq("owner", "casa")
-    .in("concept", Object.values(TRANSFER_CONCEPTS));
-  if (error) throw dbError(error);
-  const personOf = new Map<string, Person>();
-  for (const c of concepts ?? []) {
-    const person = (Object.keys(TRANSFER_CONCEPTS) as Person[]).find((p) => TRANSFER_CONCEPTS[p] === c.concept);
-    if (person) personOf.set(String(c.id), person);
-  }
-  const out: Record<Person, number> = { ricardo: 0, andrea: 0 };
-  if (!personOf.size) return out;
-  const rows = await fetchAll((a, b) =>
-    supabase
-      .from("transactions")
-      .select("id, amount, concept_id")
-      .eq("owner", "casa")
-      .eq("flow", "normal")
-      .in("concept_id", [...personOf.keys()])
-      .gte("transaction_date", period.from)
-      .lte("transaction_date", period.to)
-      .order("id")
-      .range(a, b),
-  );
-  for (const r of rows) {
-    const person = personOf.get(String(r.concept_id));
-    if (person) out[person] = round2(out[person] + num(r.amount));
-  }
-  return out;
-}
-
-/** American Express del mes (sección compartida, cualquier rol). */
-export async function getAmex(ym: YearMonth): Promise<AmexData> {
-  const ctx = await getDataContext();
-  const supabase = await createClient();
-  const period = amexPeriod(ym);
-  const [monthRows, pendingRows, periodRows, { concepts, complete }, history, transfers] = await Promise.all([
-    fetchAll((a, b) =>
-      supabase
-        .from("amex_expenses")
-        .select(COLUMNS)
-        .eq("wallet", "amex")
-        .gte("expense_date", monthStart(ym))
-        .lte("expense_date", monthEnd(ym))
-        .order("id")
-        .range(a, b),
-    ),
-    fetchAll((a, b) =>
-      supabase.from("amex_expenses").select(COLUMNS).eq("wallet", "amex").eq("pending", true).order("id").range(a, b),
-    ),
-    fetchAll((a, b) =>
-      supabase
-        .from("amex_expenses")
-        .select(COLUMNS)
-        .eq("wallet", "amex")
-        .gte("expense_date", period.from)
-        .lte("expense_date", period.to)
-        .order("id")
-        .range(a, b),
-    ),
-    listPagosConcepts(ctx),
-    suggestionHistory(),
-    casaTransfers(ctx, period),
-  ]);
-
-  const byDate = (a: Payment, b: Payment) => b.date.localeCompare(a.date) || a.description.localeCompare(b.description, "es");
-  const month = monthRows.map(toPayment).sort(byDate);
-  const pending = pendingRows.map(toPayment).sort(byDate);
-  const ids = [...month, ...pending].map((p) => p.conceptId).filter((id): id is string => id !== null);
-  const refs = await conceptRefs(ctx, concepts, ids);
-  const byPayer: Record<Owner, number> = { casa: 0, andrea: 0, ricardo: 0 };
-  for (const p of month) {
-    const o = amexPayer(p);
-    byPayer[o] = round2(byPayer[o] + p.amount);
-  }
-  const cycle = { ...amexCycle(periodRows.map(toPayment)), ...period };
-  return {
-    month,
-    pending,
-    spent: round2(month.reduce((s, p) => s + p.amount, 0)),
-    pendingTotal: round2(pending.reduce((s, p) => s + p.amount, 0)),
-    byPayer,
-    cycle,
-    concepts,
-    conceptsComplete: complete,
-    refs,
-    history,
-    transfers,
-  };
-}
-
 /** Medios de pago de una persona (los archivados solo si se usan). */
 async function paymentMethods(person: Person): Promise<PaymentMethod[]> {
   const supabase = await createClient();
@@ -265,236 +123,65 @@ async function paymentMethods(person: Person): Promise<PaymentMethod[]> {
   if (error) throw dbError(error);
   return (data ?? []).map((r) => ({
     id: String(r.id),
+    owner: person,
     name: String(r.name),
     kind: r.kind === "tarjeta" || r.kind === "efectivo" ? r.kind : "otro",
     archived: r.archived === true,
   }));
 }
 
-/** Ids de los conceptos de un Balance (también los que no son de Pagos). */
-async function conceptIdsOf(owner: Owner): Promise<Set<string>> {
-  const supabase = await createClient();
-  const rows = await fetchAll((a, b) =>
-    supabase.from("andrea_concepts").select("id").eq("owner", owner).order("id").range(a, b),
-  );
-  return new Set(rows.map((r) => String(r.id)));
-}
-
-/** Gasto apuntado a mano, listo para mezclarlo con los movimientos del banco. */
+/** Gasto de la Amex o apuntado a mano, listo para mezclarlo con los movimientos del banco. */
 export type ManualRow = {
   payment: Payment;
-  /** Cómo se pagó: «Amex», el medio de pago o «Efectivo»; en Casa, con quién pagó delante. */
+  /** «Amex», el medio de pago o «Sin medio de pago». */
   means: string;
-  /** Nombre del concepto (del Balance de la pestaña) o null si no tiene. */
+  /** Nombre del concepto o null si no tiene. */
   concept: string | null;
 };
 
 /**
- * Gastos apuntados a mano (`amex_expenses`) de un Balance en un mes, para la
- * lista de Movimientos. Cada gasto sale en una sola pestaña:
- *  - con concepto: en la del Balance de su concepto;
- *  - sin concepto: en la de quien lo pagó (los antiguos «otros», en Casa),
- *    que es el Balance que propone el formulario.
- * Solo los pagados SIN Amex (Bankinter, efectivo…): los de la Amex salen en la
- * pestaña Amex y en Movimientos › Casa (listAmexRows) y suman en Casa
- * (decisión de Ricardo, 04/12/2026). Las compras del Súper (`purchase_id`) no entran: cuentan en
- * Supermercado.
+ * Gastos del Balance activo que no vienen del banco, de un mes (o de todos,
+ * con `ym` null): los que llevan un concepto suyo y, sin concepto, los de la
+ * Amex en Casa y los demás en quien los pagó. Las compras del Súper no entran.
  */
-/** Gastos apuntados a mano de un Balance, de un mes (o de todos, con `ym` null). */
-export async function listManualPayments(ctx: DataContext, ym: YearMonth | null, owner: Owner): Promise<ManualRow[]> {
-  if (!ctx.allowedOwners.includes(owner)) throw new Error("Balance no permitido para este usuario");
+export async function listPayments(ctx: DataContext, ym: YearMonth | null): Promise<ManualRow[]> {
+  assertOwner(ctx, ctx.owner);
   const supabase = await createClient();
-  const people = ctx.allowedOwners.filter((o): o is Person => isPerson(o));
-  const [rows, ids, methodLists] = await Promise.all([
+  const [rows, methodLists, concepts] = await Promise.all([
     fetchAll((a, b) => {
-      let q = supabase
-        .from("amex_expenses")
-        .select(COLUMNS)
-        .is("purchase_id", null)
-        // Los de la Amex no suman en los Balances: solo salen en la pestaña Amex.
-        .neq("wallet", "amex");
+      let q = supabase.from("amex_expenses").select(COLUMNS).is("purchase_id", null);
       if (ym) q = q.gte("expense_date", monthStart(ym)).lte("expense_date", monthEnd(ym));
       return q.order("id").range(a, b);
     }),
-    conceptIdsOf(owner),
-    Promise.all(people.map((p) => paymentMethods(p))),
+    Promise.all(PEOPLE.map(paymentMethods)),
+    listPagosConcepts(ctx),
   ]);
-
-  const methodName = new Map(methodLists.flat().map((m) => [m.id, m.name]));
-  const mine = rows
-    .map(toPayment)
-    .filter((p) => (p.conceptId ? ids.has(p.conceptId) : balanceOf(p, {}) === owner));
-  const { concepts } = await listPagosConcepts(ctx);
-  const refs = await conceptRefs(ctx, concepts, mine.map((p) => p.conceptId).filter((id): id is string => id !== null));
-
-  return mine
-    .sort((a, b) => b.date.localeCompare(a.date) || a.description.localeCompare(b.description, "es"))
-    .map((p) => {
-      const how = p.wallet === "amex" ? "Amex" : ((p.paymentMethodId && methodName.get(p.paymentMethodId)) ?? "Sin medio de pago");
-      const who = p.paidBy && p.paidBy !== "otros" && p.paidBy !== owner ? `${OWNER_LABEL[p.paidBy]} · ` : "";
-      return { payment: p, means: who + how, concept: p.conceptId ? (refs[p.conceptId]?.name ?? null) : null };
-    });
-}
-
-/**
- * Gastos de la American Express (todos, pague quien pague: se cargan en la
- * cuenta principal de Casa) de un mes, o de todos con `ym` null, para
- * Movimientos › Casa (decisión de Ricardo, 03/12/2026). `means` = quién paga.
- */
-export async function listAmexRows(ctx: DataContext, ym: YearMonth | null): Promise<ManualRow[]> {
-  assertOwner(ctx, "casa");
-  const supabase = await createClient();
-  const rows = await fetchAll((a, b) => {
-    let q = supabase.from("amex_expenses").select(COLUMNS).eq("wallet", "amex");
-    if (ym) q = q.gte("expense_date", monthStart(ym)).lte("expense_date", monthEnd(ym));
-    return q.order("id").range(a, b);
-  });
   const payments = rows.map(toPayment);
-  const { concepts } = await listPagosConcepts(ctx);
   const refs = await conceptRefs(ctx, concepts, payments.map((p) => p.conceptId).filter((id): id is string => id !== null));
+  const methodName = new Map(methodLists.flat().map((m) => [m.id, m.name]));
   return payments
+    .filter((p) => balanceOf(p, refs) === ctx.owner)
     .sort((a, b) => b.date.localeCompare(a.date) || a.description.localeCompare(b.description, "es"))
     .map((p) => ({
       payment: p,
-      means: `Paga ${OWNER_LABEL[amexPayer(p)]}`,
+      means: p.wallet === "amex" ? "Amex" : ((p.paymentMethodId && methodName.get(p.paymentMethodId)) ?? "Sin medio de pago"),
       concept: p.conceptId ? (refs[p.conceptId]?.name ?? null) : null,
     }));
 }
 
-/** Días hacia atrás en los que se buscan traspasos sin casar. */
-const TRANSFER_LOOKBACK_DAYS = 60;
-
-/** Traspasos de Ricardo y Andrea a Casa (por concepto) desde una fecha, con su persona. */
-async function casaTransfersSince(from: string): Promise<TransferIn[]> {
-  const supabase = await createClient();
-  const { data: concepts, error } = await supabase
-    .from("andrea_concepts")
-    .select("id, concept")
-    .eq("owner", "casa")
-    .in("concept", Object.values(TRANSFER_CONCEPTS));
-  if (error) throw dbError(error);
-  const personOf = new Map<string, Person>();
-  for (const c of concepts ?? []) {
-    const person = (Object.keys(TRANSFER_CONCEPTS) as Person[]).find((p) => TRANSFER_CONCEPTS[p] === c.concept);
-    if (person) personOf.set(String(c.id), person);
-  }
-  if (!personOf.size) return [];
-  const rows = await fetchAll((a, b) =>
-    supabase
-      .from("transactions")
-      .select("id, transaction_date, amount, concept_id")
-      .eq("owner", "casa")
-      .eq("flow", "normal")
-      .gt("amount", 0)
-      .in("concept_id", [...personOf.keys()])
-      .gte("transaction_date", from)
-      .order("id")
-      .range(a, b),
-  );
-  return rows.flatMap((r) => {
-    const person = personOf.get(String(r.concept_id));
-    return person === "ricardo" || person === "andrea"
-      ? [{ id: String(r.id), date: String(r.transaction_date), amount: round2(num(r.amount)), person }]
-      : [];
-  });
-}
-
-/**
- * Propuestas para casar traspasos con gastos de la Amex (Movimientos › Casa):
- * traspasos de Ricardo o Andrea de los últimos 60 días que aún no cubren
- * ningún gasto (`amex_expenses.transaction_id`), con los gastos pendientes de
- * traspaso de esa persona que suman exactamente su importe (matchTransfers).
- */
-export async function getTransferProposals(ctx: DataContext, today: string): Promise<TransferProposal[]> {
-  assertOwner(ctx, "casa");
-  const from = new Date(Date.parse(`${today}T00:00:00Z`) - TRANSFER_LOOKBACK_DAYS * 86_400_000).toISOString().slice(0, 10);
-  const supabase = await createClient();
-  const [transfers, pendingRows, linkedRows] = await Promise.all([
-    casaTransfersSince(from),
-    fetchAll((a, b) =>
-      supabase
-        .from("amex_expenses")
-        .select(COLUMNS)
-        .eq("wallet", "amex")
-        .eq("pending", true)
-        .in("paid_by", ["ricardo", "andrea"])
-        .order("id")
-        .range(a, b),
-    ),
-    fetchAll((a, b) =>
-      supabase.from("amex_expenses").select("transaction_id").not("transaction_id", "is", null).order("id").range(a, b),
-    ),
-  ]);
-  const linked = new Set(linkedRows.map((r) => String(r.transaction_id)));
-  return matchTransfers(
-    transfers.filter((t) => !linked.has(t.id)),
-    pendingRows.map(toPayment),
-  );
-}
-
-/** Comercio de la Amex con gastos sin concepto (misma descripción sin números). */
-export type AmexMerchant = {
-  /** similarityKey de la descripción: lo que agrupa (y lo que se manda al asignar). */
-  key: string;
-  /** Descripción más reciente, para enseñarla. */
-  label: string;
-  count: number;
-  total: number;
-  lastDate: string;
-};
-
-/**
- * Gastos de la Amex sin concepto agrupados por comercio, de más a menos
- * repetidos (decisión de Ricardo, 04/12/2026: poner concepto a todos los de un
- * comercio de una vez). Sin los que vienen de una compra del Súper.
- */
-export async function listAmexMerchants(ctx: DataContext): Promise<{ merchants: AmexMerchant[]; expenses: number }> {
-  assertOwner(ctx, "casa");
-  const supabase = await createClient();
-  const rows = await fetchAll((a, b) =>
-    supabase
-      .from("amex_expenses")
-      .select("id, expense_date, concept, amount")
-      .eq("wallet", "amex")
-      .is("concept_id", null)
-      .is("purchase_id", null)
-      .order("id")
-      .range(a, b),
-  );
-  const groups = new Map<string, AmexMerchant>();
-  for (const r of rows) {
-    const description = String(r.concept ?? "");
-    const key = similarityKey(description);
-    if (!key) continue;
-    const date = String(r.expense_date);
-    const g = groups.get(key) ?? { key, label: description, count: 0, total: 0, lastDate: date };
-    g.count++;
-    g.total = round2(g.total + num(r.amount));
-    if (date >= g.lastDate) {
-      g.lastDate = date;
-      g.label = description;
-    }
-    groups.set(key, g);
-  }
-  const merchants = [...groups.values()].sort((a, b) => b.count - a.count || b.total - a.total || a.label.localeCompare(b.label, "es"));
-  return { merchants, expenses: rows.length };
-}
-
 export type QuickAddData = {
-  me: Person;
-  visibleOwners: DataContext["allowedOwners"];
+  /** Medios de pago de los dos (cada uno con su dueño). */
   methods: PaymentMethod[];
   concepts: PagosConcept[];
-  conceptsComplete: boolean;
   history: { description: string; conceptId: string; date: string }[];
 };
 
-/** Datos del alta rápida (➕): lo mismo que el formulario de Pagos de la persona. */
+/** Datos del formulario de gasto. */
 export async function getQuickAddData(ctx: DataContext): Promise<QuickAddData> {
-  const [methods, { concepts, complete }, history] = await Promise.all([
-    paymentMethods(ctx.person),
+  const [methods, concepts, history] = await Promise.all([
+    Promise.all(PEOPLE.map(paymentMethods)),
     listPagosConcepts(ctx),
     suggestionHistory(),
   ]);
-  return { me: ctx.person, visibleOwners: ctx.allowedOwners, methods, concepts, conceptsComplete: complete, history };
+  return { methods: methods.flat(), concepts, history };
 }

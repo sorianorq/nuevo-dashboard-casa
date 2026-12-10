@@ -32,5 +32,5 @@ function safeNext(value: FormDataEntryValue | null) {
   const v = typeof value === "string" ? value : "";
   return v.startsWith("/") && !v.startsWith("//") && !v.startsWith("/\\")
     ? v
-    : "/resumen";
+    : "/balances/casa";
 }

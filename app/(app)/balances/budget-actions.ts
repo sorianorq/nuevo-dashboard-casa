@@ -3,10 +3,9 @@
 import { refresh } from "next/cache";
 import { createBudgetConcept, getDataContext, setBudgets } from "@/lib/data";
 import { todayIso } from "@/lib/months";
-import { parseBalanceTab } from "@/lib/balance";
 
 /**
- * Acciones de Presupuesto. El Balance sale de la pestaña (casa | personal)
+ * Acciones de Presupuesto. El Balance sale de la pantalla (casa | ricardo | andrea)
  * resuelta en el servidor con la sesión; el navegador nunca elige owner.
  */
 
@@ -26,7 +25,7 @@ export async function saveBudgets(
     ) {
       throw new Error("Datos no válidos.");
     }
-    const ctx = await getDataContext({ balance: parseBalanceTab(tab) });
+    const ctx = await getDataContext(tab);
     const count = await setBudgets(ctx, items);
     refresh();
     return { ok: true, count };
@@ -66,7 +65,7 @@ export async function createConceptInBudget(
     ) {
       throw new Error("Datos no válidos.");
     }
-    const ctx = await getDataContext({ balance: parseBalanceTab(tab) });
+    const ctx = await getDataContext(tab);
     const created = await createBudgetConcept(ctx, input, Number(todayIso().slice(0, 4)));
     refresh();
     return { ok: true, id: created.id };

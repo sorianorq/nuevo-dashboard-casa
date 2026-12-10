@@ -7,7 +7,7 @@ import {
   listConversations,
   saveConversation,
 } from "@/lib/data";
-import { OWNER_LABEL, parseBalanceTab } from "@/lib/balance";
+import { OWNER_LABEL, ownerFromPath } from "@/lib/balance";
 import { todayIso } from "@/lib/months";
 import { runChat } from "@/lib/assistant/chat";
 import { titleFrom, toChatItems } from "@/lib/assistant/display";
@@ -78,7 +78,7 @@ type Body = {
   history?: unknown;
   text?: unknown;
   attachments?: unknown;
-  page?: { path?: unknown; balance?: unknown };
+  page?: { path?: unknown };
 };
 
 export async function POST(request: Request) {
@@ -96,10 +96,9 @@ export async function POST(request: Request) {
   }
   const text = typed || (rawIds.length === 1 ? "Lee el archivo adjunto y dime qué contiene." : "Lee los archivos adjuntos y dime qué contienen.");
 
-  const tab = parseBalanceTab(body.page?.balance);
   let ctx;
   try {
-    ctx = await getDataContext({ balance: tab });
+    ctx = await getDataContext(typeof body.page?.path === "string" ? ownerFromPath(body.page.path) : null);
   } catch {
     return unauthorized();
   }

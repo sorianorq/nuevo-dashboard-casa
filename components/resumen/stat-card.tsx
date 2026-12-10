@@ -45,7 +45,7 @@ export function StatCard({
     <section className="flex min-w-0 flex-col gap-1 bg-surface p-4 lg:px-5 lg:py-4">
       <h2 className="flex items-center gap-2.5 text-[13px] font-semibold text-muted-foreground">
         {icon && <IconBubble icon={icon} tone={tone} />}
-        <span className="min-w-0 truncate">{label}</span>
+        <span className="line-clamp-2 min-w-0 leading-tight lg:line-clamp-1">{label}</span>
       </h2>
       <p className={cn("mt-1 truncate text-[20px] leading-tight font-extrabold tracking-tight tabular-nums lg:text-[22px]", valueClassName)}>
         {value}

@@ -68,12 +68,11 @@ export async function createAccount(
 
 export type AccountRow = Account & { owner: Owner; movements: number };
 
-/** Cuentas de Casa y de la persona, con cuántos movimientos tiene cada una. */
+/** Cuentas del Balance activo, con cuántos movimientos tiene cada una. */
 export async function listAccountsWithCounts(ctx: DataContext): Promise<AccountRow[]> {
-  const owners = ctx.allowedOwners.filter((o) => o === "casa" || o === ctx.person);
   const supabase = await createClient();
   const out: AccountRow[] = [];
-  for (const owner of owners) {
+  for (const owner of [ctx.owner]) {
     for (const a of await listAccounts(ctx, owner)) {
       const { count, error } = await supabase
         .from("transactions")
@@ -90,7 +89,7 @@ export async function listAccountsWithCounts(ctx: DataContext): Promise<AccountR
 export const RAW_ACCOUNT_NAME = "Cuenta Raw";
 
 async function ownerOf(ctx: DataContext, accountId: string): Promise<Owner | null> {
-  for (const o of ctx.allowedOwners.filter((x) => x === "casa" || x === ctx.person)) {
+  for (const o of ctx.allowedOwners) {
     if (await accountBelongsTo(ctx, accountId, o)) return o;
   }
   return null;

@@ -1,5 +1,6 @@
 "use client";
 
+import { balancePath, type Owner } from "@/lib/balance";
 import Link from "next/link";
 import { createContext, useContext, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -45,13 +46,13 @@ import {
   saveBudgetCell,
   saveCell,
   saveConceptNote,
-} from "@/app/(app)/contabilidad/balances/actions";
+} from "@/app/(app)/balances/sheet-actions";
 import type { DeletePreview } from "@/lib/data/balance-edit";
 
 type Group = { id: string; name: string; section: ConceptSection };
 
 type EditorState = {
-  tab: "casa" | "personal";
+  tab: Owner;
   year: number;
   monthsElapsed: number;
   groups: Group[];
@@ -109,7 +110,7 @@ export function BalanceEditor({
   comments,
   children,
 }: {
-  tab: "casa" | "personal";
+  tab: Owner;
   year: number;
   monthsElapsed: number;
   groups: Group[];
@@ -199,10 +200,10 @@ function CellDialog({ row, monthIndex, onClose }: { row: BalanceRow; monthIndex:
   const automatic = row.automatic[monthIndex];
   const movementsHref =
     linked && row.linkSource === "movimientos" && monthIndex < monthsElapsed
-      ? `/movimientos?${new URLSearchParams({
+      ? `${balancePath(tab)}?${new URLSearchParams({
+          ver: "movimientos",
           mes: `${year}-${String(monthIndex + 1).padStart(2, "0")}`,
           concepto: row.id,
-          ...(tab === "personal" ? { balance: "personal" } : {}),
         })}`
       : null;
 

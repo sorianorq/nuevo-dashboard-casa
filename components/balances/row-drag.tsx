@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { BalanceRow } from "@/lib/calc/balance";
 import type { ConceptSection } from "@/lib/labels";
-import { moveConcept } from "@/app/(app)/contabilidad/balances/actions";
+import { moveConcept } from "@/app/(app)/balances/sheet-actions";
 import { useBalanceEditor } from "./balance-editor";
 
 /**

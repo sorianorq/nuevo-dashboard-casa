@@ -1,5 +1,6 @@
 "use client";
 
+import type { Owner } from "@/lib/balance";
 import { SectionIcon } from "@/components/resumen/stat-card";
 import { PiggyBank, Wallet } from "lucide-react";
 import { useState, useTransition } from "react";
@@ -12,11 +13,11 @@ import { cn } from "@/lib/utils";
 import { formatAmount, formatPercent } from "@/lib/format";
 import { round2, WARN_RATIO, type BudgetLine } from "@/lib/calc/budget";
 import type { BudgetData } from "@/lib/data/budget";
-import { createConceptInBudget, saveBudgets } from "@/app/(app)/contabilidad/presupuesto/actions";
+import { createConceptInBudget, saveBudgets } from "@/app/(app)/balances/budget-actions";
 import { AnimatedNumber } from "@/components/resumen/animated-number";
 
 type Props = {
-  tab: "casa" | "personal";
+  tab: Owner;
   monthLabel: string;
   data: BudgetData;
 };
@@ -342,7 +343,7 @@ function AddDialog({
   base,
   onClose,
 }: {
-  tab: "casa" | "personal";
+  tab: Owner;
   candidates: BudgetLine[];
   groups: BudgetData["groups"];
   section: "gastos" | "ahorro" | null;

@@ -1,10 +1,50 @@
 # Estado del proyecto · traspaso entre sesiones
 
-Última actualización: 02/12/2026 (rediseño minimalista: paleta «Grafito y lima» y barra superior).
+Última actualización: 10/12/2026 (app rehecha más sencilla, en la rama `simple`).
 
 Este documento resume lo hecho, lo pendiente y las decisiones tomadas, para que
 cualquier sesión nueva pueda continuar sin el historial del chat. Léelo después
 de `CLAUDE.md` y `docs/ESPECIFICACION.md`. Actualízalo al terminar cada paso.
+
+## 0. La versión sencilla (10/12/2026) · LEER PRIMERO
+
+Ricardo pidió rehacer el sistema mucho más simple: una sola cuenta, tres Balances
+(Casa, Ricardo y Andrea) cada uno con su pantalla y su presupuesto, la Amex y los
+bancos, y Supermercado tal cual. La especificación (apartados 2, 3, 6 y 7) ya está
+reescrita. **Lo que cuentan los apartados 1 a 7 de este documento sobre roles, Resumen,
+Contabilidad, Pagos, pendientes y traspasos por casar es historia.**
+
+**Dónde está:** rama `simple`, con su vista previa en Vercel. `main` (lo publicado) no se
+toca hasta que Ricardo dé el visto bueno: excepción acordada a «push a `main` siempre».
+
+**Hecho:** menú Balances › Casa/Ricardo/Andrea y Supermercado; pantalla de cada Balance;
+Movimientos y Presupuesto como tablas superpuestas (`?ver=`); Flujo y Bancos por Balance;
+aportaciones en su línea; cada gasto de la Amex en el Balance de su concepto;
+fuera roles, «quién paga», pendientes y traspasos por casar. No se ha borrado ningún dato.
+
+**Comprobado** con la sesión de prueba (Casa y Ricardo) a 390 y 1440 px, claro y oscuro, sin
+errores. Hojas de 2025 y 2026 comparadas con la versión publicada, celda a celda: en Casa
+solo cambia «Total ingresos», por las aportaciones; el resultado es el mismo. En Ricardo
+solo cambia el resultado, por la línea «Aportaciones a Casa».
+
+**Sin comprobar:** el Balance de Andrea con datos (la cuenta de prueba no lo ve hasta el
+script 21), los saldos del banco (Enable Banking no está configurado en este equipo), lo
+adeudado en la Amex (la clave local de Sumanza no es válida) y guardar cambios desde las
+pantallas nuevas.
+
+**Para cambiar a esta versión:**
+1. Ricardo ejecuta `21_un_solo_usuario.sql` (puede hacerlo ya).
+2. Ricardo revisa la vista previa.
+3. Decidir qué hacer con los traspasos de las personas a Casa que en su Balance tienen un
+   concepto de Gastos: ahora restan dos veces (como gasto y como aportación). Lo correcto es
+   marcarlos «Traspaso propio». En Ricardo son unos 50 desde enero de 2025; Andrea, sin mirar.
+4. Unir `simple` a `main` y, ese mismo día, ejecutar `22_bancos_en_la_cuenta_unica.sql`.
+5. Poner `CLAUDE.md` al día (aún habla de roles).
+
+**Mapa nuevo:** `app/(app)/balances/` (acciones `*-actions.ts`), `app/(app)/balances/[owner]/`
+(`page.tsx`, `flujo/`, `bancos/`), `components/balances/overlay.tsx` y `balance-cards.tsx`,
+`components/movimientos/movements-panel.tsx`, `lib/balance.ts` (Balances),
+`lib/data/session.ts` (contexto con el Balance).
 
 ## 1. Situación en una frase
 

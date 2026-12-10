@@ -5,7 +5,6 @@ import {
   assertOwner,
   getBalance,
   getBudget,
-  getSummary,
   getSupermarket,
   listAccounts,
   listConcepts,
@@ -93,6 +92,7 @@ export function buildTools(scope: AssistantScope, onProposal: (p: BudgetProposal
             total_presupuesto: b.total.budget.map(r2),
             filas: walk(b.rows, null),
           })),
+          aportaciones: sheet.contributions && { que_es: sheet.contributions.label, real: sheet.contributions.real.map(r2) },
           resultado_real: sheet.result.real.map(r2),
         };
       },
@@ -100,23 +100,24 @@ export function buildTools(scope: AssistantScope, onProposal: (p: BudgetProposal
     {
       name: "resumen_mes",
       description:
-        "Resumen de un mes de un Balance (como la pantalla Resumen): ingresos, gastos, ahorro y tasa de ahorro del mes y del anterior, gasto por concepto con su presupuesto, Supermercado y Amex.",
+        "Resumen de un mes de un Balance: ingresos, gastos, inversión, aportaciones a Casa, resultado y gasto por concepto con su presupuesto.",
       schema: z.object({ balance, anio: year, mes: month }),
       run: async ({ balance: owner, anio, mes }: { balance: Owner; anio: number; mes: number }) => {
-        const s = await getSummary(ctxFor(owner), { year: anio, month: mes }, today);
+        const sheet = await getBalance(ctxFor(owner), anio, elapsedFor(anio, today));
+        const m = mes - 1;
+        const total = (section: string) => r2(sheet.blocks.find((b) => b.section === section)?.total.real[m]);
         return {
           balance: OWNER_LABEL[owner],
           mes: `${anio}-${String(mes).padStart(2, "0")}`,
-          este_mes: s.current,
-          mes_anterior: s.previous,
-          gasto_por_concepto: s.byConcept.map((c) => ({
-            concepto: c.name,
-            grupo: c.parentName,
-            gastado: r2(c.amount),
-            presupuesto: c.budget,
-          })),
-          supermercado: s.supermarket,
-          amex: s.amex,
+          ingresos: total("ingresos"),
+          gastos: total("gastos"),
+          inversion: total("ahorro"),
+          aportaciones: sheet.contributions && { que_es: sheet.contributions.label, importe: r2(sheet.contributions.real[m]) },
+          resultado: r2(sheet.result.real[m]),
+          gasto_por_concepto: (sheet.blocks.find((b) => b.section === "gastos")?.rows ?? [])
+            .flatMap((r) => (r.kind === "subtotal" ? r.children.map((c) => ({ c, grupo: r.name as string | null })) : [{ c: r, grupo: null }]))
+            .filter(({ c }) => c.real[m] || c.budget[m] !== null)
+            .map(({ c, grupo }) => ({ concepto: c.name, grupo, gastado: r2(c.real[m]), presupuesto: c.budget[m] })),
         };
       },
     },

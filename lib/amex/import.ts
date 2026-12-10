@@ -9,7 +9,7 @@ import { cardMovementsSince, type CardMovement } from "./sumanza";
  *  - solo añade lo que falta: un movimiento ya traído (mismo `sz:<uuid>`) o
  *    con un gasto Amex del mismo importe a ±3 días (apuntado a mano, compra del
  *    Súper con Amex…) no se añade; nunca se cambia nada de lo que ya hay;
- *  - se guarda pendiente de traspaso y pagado por el titular, con concepto solo
+ *  - se guarda pagado por el titular, con concepto solo
  *    si el historial lo deja claro (amexAutoConcept, 04/12/2026);
  *  - los abonos no se guardan: el recibo mensual («RECIBO ENVIADO A SU BANCO»)
  *    ya está en el banco y las devoluciones se avisan para apuntarlas a mano.

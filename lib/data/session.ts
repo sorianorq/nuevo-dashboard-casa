@@ -1,44 +1,31 @@
 import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import {
-  ADMIN_VIEW_COOKIE,
-  allowedOwners,
-  isRole,
-  parseBalanceTab,
-  resolvePerson,
-  type BalanceTab,
-  type Owner,
-  type Person,
-  type Role,
-} from "@/lib/balance";
+import { isPerson, OWNERS, parseOwner, type Owner, type Person } from "@/lib/balance";
 
 export type Session = {
   userId: string;
   email: string;
-  role: Role;
 };
 
 /**
  * Contexto de datos ya validado en el servidor. Todas las funciones de
- * lib/data/ lo reciben y filtran por `owner` y rol a partir de él.
+ * lib/data/ lo reciben y filtran por `owner` (Balance).
  */
 export type DataContext = Session & {
-  /** Persona de la pestaña personal (el propio usuario, o la elegida por admin). */
-  person: Person;
-  tab: BalanceTab;
-  /** Balance activo: casa o la persona. */
+  /** Balance de la pantalla. */
   owner: Owner;
-  /** Balances que el rol puede ver. */
+  /** Persona del Balance; en Casa, Ricardo (dueño por defecto de lo que pide una persona). */
+  person: Person;
+  /** Todos los Balances: la única cuenta lo ve todo. */
   allowedOwners: Owner[];
 };
 
 /**
- * Usuario y rol de la sesión. El usuario sale de Supabase Auth (validado
- * contra el servidor de Auth) y el rol de `user_roles`. Nunca de un
- * parámetro del navegador. Una vez por petición (React cache).
+ * La cuenta de la sesión, validada contra Supabase Auth. Solo entran las
+ * cuentas dadas de alta en `user_roles` (los permisos de la base de datos salen
+ * de ahí); con cualquier otra, /sin-acceso. Una vez por petición (React cache).
  */
 export const getSession = cache(async (): Promise<Session> => {
   const supabase = await createClient();
@@ -48,50 +35,20 @@ export const getSession = cache(async (): Promise<Session> => {
 
   if (!user) redirect("/login");
 
-  const { data, error } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", user.id).maybeSingle();
+  if (error || !data) redirect("/sin-acceso");
 
-  if (error || !data || !isRole(data.role)) redirect("/sin-acceso");
-
-  return { userId: user.id, email: user.email ?? "", role: data.role };
+  return { userId: user.id, email: user.email ?? "" };
 });
 
-/**
- * Contexto de Balance para una pantalla. `tab` viene de la URL; la persona
- * (solo admin) de una cookie de preferencia. Ambos se validan contra el rol:
- * un usuario normal siempre ve Casa o su propio Balance.
- */
-export async function getDataContext(
-  searchParams?: Record<string, string | string[] | undefined>,
-): Promise<DataContext> {
+/** Contexto de un Balance (casa | ricardo | andrea); sin él, Casa. */
+export async function getDataContext(balance?: unknown): Promise<DataContext> {
   const session = await getSession();
-  const cookieStore = await cookies();
-  const person = resolvePerson(
-    session.role,
-    cookieStore.get(ADMIN_VIEW_COOKIE)?.value,
-  );
-  const tab = parseBalanceTab(first(searchParams?.balance));
-  const owner: Owner = tab === "casa" ? "casa" : person;
-
-  return {
-    ...session,
-    person,
-    tab,
-    owner,
-    allowedOwners: allowedOwners(session.role),
-  };
+  const owner = parseOwner(balance);
+  return { ...session, owner, person: isPerson(owner) ? owner : "ricardo", allowedOwners: [...OWNERS] };
 }
 
-/** Lanza si el Balance no es visible para el rol. Úsala en cada consulta. */
+/** Lanza si el Balance no existe. Úsala en cada consulta. */
 export function assertOwner(ctx: Pick<DataContext, "allowedOwners">, owner: Owner) {
-  if (!ctx.allowedOwners.includes(owner)) {
-    throw new Error("Balance no permitido para este usuario");
-  }
-}
-
-function first(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
+  if (!ctx.allowedOwners.includes(owner)) throw new Error("Balance no válido");
 }

@@ -1,6 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { OWNER_LABEL, ROLE_LABEL } from "@/lib/balance";
+import { OWNER_LABEL } from "@/lib/balance";
 import { formatDate } from "@/lib/format";
 import { SUPER_CATEGORIES } from "@/lib/labels";
 import { buildTools, TOOL_STATUS, type AssistantScope } from "./tools";
@@ -23,9 +23,11 @@ const SYSTEM = `Eres el asistente de «Finanzas Casa», la app de cuentas de una
 
 Cómo funciona la app (úsalo para interpretar los datos):
 - Hay Balances: «Casa» (lo común) y el de cada persona. Cada pregunta se refiere a uno; si no está claro cuál, usa el que la persona está mirando o pregunta.
-- Cada mensaje de la persona termina con «(Contexto: …)»: la fecha de hoy, quién pregunta, los Balances que puede ver y la pantalla que está mirando. Usa siempre el contexto del último mensaje.
+- Cada mensaje de la persona termina con «(Contexto: …)»: la fecha de hoy, los Balances y la pantalla que está mirando. Usa siempre el contexto del último mensaje.
 - Cada Balance tiene conceptos en tres bloques: Ingresos, Gastos e Inversión (ahorro invertido). Los conceptos pueden estar agrupados (grupos con subtotal).
 - El importe real de un concepto sale de los movimientos del banco con ese concepto (enlazado) o se escribe a mano en Balances (manual). Ahorro = ingresos − gastos; la tasa de ahorro = ahorro / ingresos.
+- Las aportaciones a Casa (lo que Ricardo y Andrea traspasan a las cuentas de Casa) van en una línea propia: no son ingreso de Casa ni gasto de la persona, pero suman al resultado de Casa y restan del de la persona.
+- Cada gasto de la American Express cuenta en el Balance de su concepto; sin concepto, en Casa.
 - Solo cuentan los movimientos de flujo «normal». Los traspasos entre cuentas propias y las liquidaciones de la tarjeta American Express (el pago mensual de la Amex) no son ingresos ni gastos.
 - El presupuesto es un importe fijo al mes por concepto, el mismo todos los meses. En Presupuesto se compara con lo gastado y con la media de los 6 meses cerrados anteriores.
 - Supermercado es compartido: compras con categorías (${SUPER_CATEGORIES.map((c) => c.name).join(", ")}).
@@ -45,16 +47,15 @@ Cómo responder:
 - Indica el periodo y el Balance de las cifras. Para listas o comparaciones usa tablas Markdown cortas o viñetas.`;
 
 /**
- * Datos de este turno (fecha, quién pregunta, Balances y pantalla). Van en el
+ * Datos de este turno (fecha, Balances y pantalla). Van en el
  * mensaje de la persona y no en `system`: el razonamiento de Claude queda
  * atado al `system` exacto con que se creó, y una fecha ahí rompería las
  * conversaciones al cambiar de día.
  */
 function turnContext(scope: AssistantScope, pageNote: string | null) {
-  const who = ROLE_LABEL[scope.ctx.role];
   const owners = scope.owners.map((o) => `${o} (${OWNER_LABEL[o]})`).join(", ");
   const page = pageNote ? ` La persona ${pageNote}.` : "";
-  return `(Contexto: hoy es ${formatDate(scope.today)} (${scope.today}). Quien pregunta: ${who}. Balances que puede ver (valor del parámetro «balance»): ${owners}.${page})`;
+  return `(Contexto: hoy es ${formatDate(scope.today)} (${scope.today}). Balances (valor del parámetro «balance»): ${owners}.${page})`;
 }
 
 export async function runChat(opts: {

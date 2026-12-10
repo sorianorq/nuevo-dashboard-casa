@@ -1,11 +1,11 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import type { BalanceTab } from "@/lib/balance";
+import type { Owner } from "@/lib/balance";
 import type { ConceptOption } from "@/lib/labels";
 
 type Ctx = {
-  tab: BalanceTab;
+  tab: Owner;
   concepts: ConceptOption[];
   byId: Map<string, ConceptOption>;
   add: (c: ConceptOption) => void;
@@ -19,7 +19,7 @@ export function ConceptsProvider({
   initial,
   children,
 }: {
-  tab: BalanceTab;
+  tab: Owner;
   initial: ConceptOption[];
   children: React.ReactNode;
 }) {

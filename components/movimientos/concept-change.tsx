@@ -16,7 +16,7 @@ import {
   applyToSimilar,
   changeConcept,
   type SimilarTx,
-} from "@/app/(app)/movimientos/actions";
+} from "@/app/(app)/balances/movements-actions";
 import { useConcepts } from "./concepts-context";
 
 type Pending = { conceptId: string; conceptName: string; similar: SimilarTx[] };

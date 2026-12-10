@@ -1,11 +1,14 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { FlowDoc, STARTER_FLOW } from "@/lib/flow/model";
+import type { Owner } from "@/lib/balance";
 import { getSession } from "./session";
 
+const EMPTY_FLOW: FlowDoc = { ...STARTER_FLOW, nodes: [], edges: [] };
+
 /**
- * Flujo de dinero (sección compartida: cualquier rol). Una sola fila
- * `money_flow` (id = 'casa') con el diagrama en JSON. Al guardar se comprueba
+ * Flujo de dinero de un Balance: una fila de `money_flow` por Balance (id =
+ * casa | ricardo | andrea; script 21) con el diagrama en JSON. Al guardar se comprueba
  * que nadie lo haya cambiado desde que se abrió (updated_at).
  */
 
@@ -20,18 +23,18 @@ export type FlowData = {
 const dbError = (e: { message: string }) => new Error(`Error de base de datos: ${e.message}`);
 const missingTable = (m: string) => /money_flow/.test(m) && /does not exist|schema cache/i.test(m);
 
-export async function getFlow(): Promise<FlowData> {
+export async function getFlow(owner: Owner): Promise<FlowData> {
   const session = await getSession();
   const supabase = await createClient();
-  const { data, error } = await supabase.from("money_flow").select("data, updated_at, updated_by").eq("id", "casa").maybeSingle();
+  const { data, error } = await supabase.from("money_flow").select("data, updated_at, updated_by").eq("id", owner).maybeSingle();
   if (error) {
     if (missingTable(error.message)) throw new Error("Falta ejecutar el script 14 (flujo de dinero).");
     throw dbError(error);
   }
-  if (!data) return { doc: STARTER_FLOW, updatedAt: null, updatedByMe: null };
+  if (!data) return { doc: owner === "casa" ? STARTER_FLOW : EMPTY_FLOW, updatedAt: null, updatedByMe: null };
   const parsed = FlowDoc.safeParse(data.data);
   return {
-    doc: parsed.success ? parsed.data : STARTER_FLOW,
+    doc: parsed.success ? parsed.data : EMPTY_FLOW,
     updatedAt: String(data.updated_at),
     updatedByMe: data.updated_by ? data.updated_by === session.userId : null,
   };
@@ -42,6 +45,7 @@ export async function getFlow(): Promise<FlowData> {
  * base hay otra, alguien lo cambió entretanto y no se pisa (conflict).
  */
 export async function saveFlow(
+  owner: Owner,
   doc: unknown,
   baseUpdatedAt: string | null,
 ): Promise<{ ok: true; updatedAt: string } | { ok: false; conflict: true }> {
@@ -53,9 +57,10 @@ export async function saveFlow(
   const row = { data: parsed.data, updated_at: now, updated_by: session.userId };
 
   if (baseUpdatedAt === null) {
-    const { error } = await supabase.from("money_flow").insert({ id: "casa", ...row });
+    const { error } = await supabase.from("money_flow").insert({ id: owner, ...row });
     if (error) {
       if (/duplicate key/i.test(error.message)) return { ok: false, conflict: true };
+      if (/money_flow_id_check/.test(error.message)) throw new Error("Falta ejecutar el script 21 (un flujo por Balance).");
       throw dbError(error);
     }
     return { ok: true, updatedAt: now };
@@ -63,7 +68,7 @@ export async function saveFlow(
   const { data, error } = await supabase
     .from("money_flow")
     .update(row)
-    .eq("id", "casa")
+    .eq("id", owner)
     .eq("updated_at", baseUpdatedAt)
     .select("updated_at");
   if (error) throw dbError(error);

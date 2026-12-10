@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import {
   bankSessionExternalId,
   createPendingBankSession,
@@ -9,6 +9,7 @@ import {
   getDataContext,
   setBankLink,
 } from "@/lib/data";
+import { BANK_OWNER_COOKIE, isOwner } from "@/lib/balance";
 import { BankError, closeSession, listBanks, newState, startAuth } from "@/lib/banking/enable-banking";
 
 /**
@@ -39,10 +40,11 @@ async function requestInfo() {
   };
 }
 
-/** Empieza la conexión: devuelve la página del banco a la que ir. */
-export async function connectBank(aspsp: string) {
+/** Empieza la conexión: devuelve la página del banco a la que ir. A la vuelta se abre «Bancos» de `owner`. */
+export async function connectBank(aspsp: string, owner: string) {
   return run(async () => {
     const ctx = await getDataContext();
+    if (!isOwner(owner)) throw new Error("Balance no válido.");
     if (typeof aspsp !== "string" || !aspsp.trim() || aspsp.length > 200) throw new Error("Elige un banco.");
     try {
       const bank = (await listBanks("ES")).find((b) => b.name === aspsp);
@@ -53,6 +55,13 @@ export async function connectBank(aspsp: string) {
       // Permiso por el máximo que admita el banco, hasta 180 días.
       const days = Math.max(1, Math.min(bank.maxDays ?? 90, 180));
       const url = await startAuth({ aspsp: bank.name, country: bank.country, state, redirectUrl, days }, psu);
+      (await cookies()).set(BANK_OWNER_COOKIE, owner, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/api/banco",
+        maxAge: 60 * 60,
+      });
       return { url };
     } catch (e) {
       if (e instanceof BankError) throw new Error(e.message);

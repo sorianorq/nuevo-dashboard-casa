@@ -15,11 +15,11 @@ const selectClass =
 /** Buscador y filtros de Movimientos. Viven en la URL (se pueden compartir). */
 export function MovementFilters({
   accounts,
-  manualLabel = "Gastos apuntados a mano",
+  manualLabel = "Amex y apuntados a mano",
   concepts,
 }: {
   accounts: Account[];
-  /** Nombre de la opción de los gastos que no son del banco (Casa: «Gastos de la Amex»). */
+  /** Nombre de la opción de los gastos que no son del banco . */
   manualLabel?: string;
   concepts: ConceptOption[];
 }) {

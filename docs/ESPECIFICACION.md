@@ -1,43 +1,40 @@
 # Finanzas Casa · Especificación para desarrollo
 
-App de contabilidad doméstica de Andrea y Ricardo. App nueva, construida desde cero, conectada a la base de datos de Supabase **existente** (sin migrar datos). Documento funcional completo (para humanos): https://claude.ai/artifact/87GvojJjrk5WAT77UMhLj4 · Maquetas: https://claude.ai/artifact/99Yo98ka24Nb727EkDWWzF
+App de contabilidad doméstica de Andrea y Ricardo, conectada a la base de datos de Supabase **existente** (sin migrar datos). **Versión sencilla (10/12/2026, decisión de Ricardo):** una sola cuenta, tres Balances y Supermercado. Los apartados 2, 3, 6 y 7 sustituyen a los anteriores; los documentos y maquetas de antes ya no valen.
 
 ---
 
 ## 1. Stack y principios
 
 - Next.js (App Router) + TypeScript, Tailwind + shadcn/ui, Recharts, `@supabase/ssr`. Despliegue en Vercel.
-- Una sola app **responsive**: móvil (barra inferior) y ordenador (menú lateral).
+- Una sola app **responsive**: móvil y ordenador, con barra superior en los dos.
 - **Seguridad:** todo acceso a datos con la sesión del usuario (clave anon + RLS). La `service_role` solo en el servidor y solo si es imprescindible; **nunca** se acepta un `userId` enviado desde el navegador: el usuario sale siempre de la sesión.
 - Importes con 2 decimales y formato `es-ES` (1.234,56 €), dígitos `tabular-nums`, alineados a la derecha. Fechas dd/mm/aaaa.
 - Código e identificadores en inglés; textos de la interfaz en español.
 
-## 2. Usuarios, roles y Balances
+## 2. Cuenta única y Balances
 
-- 3 usuarios de Supabase Auth. Rol en `user_roles(user_id, role)` con `role ∈ {ricardo, andrea, admin}`. `profiles` **no se usa**.
-- Cada dato pertenece a un **Balance** (`owner`): `casa`, `andrea` o `ricardo`.
-- Visibilidad:
-  - `andrea` → Casa + Andrea · `ricardo` → Casa + Ricardo · `admin` → todo.
-  - Resumen, Supermercado y American Express → todos.
-- **Admin:** en Balances, Movimientos, Presupuesto y Pagos aparece arriba, centrado, el selector `Admin · ver datos de: [Andrea | Ricardo]`; las subpestañas pasan a ser `Casa | <persona elegida>`.
+- **Una sola cuenta** de Supabase Auth, con contraseña, que lo ve y lo edita todo. La app no distingue usuarios ni roles. En `user_roles` esa cuenta tiene `admin` (script 21), que es lo que abre los tres Balances en RLS; una cuenta sin fila va a `/sin-acceso`.
+- Cada dato pertenece a un **Balance** (`owner`): `casa` (principal), `ricardo` o `andrea`. El Balance sale de la dirección (`/balances/<balance>`) y se valida en el servidor.
 - Mapeo de cuentas: `accounts.ownership_scope` = `common` → casa, `ricardo` → ricardo, `andrea` → andrea.
 
 ## 3. Navegación
 
 ```
-Resumen
-Contabilidad
-  ├─ Balances      → pestañas [Casa | <usuario>]
-  ├─ Movimientos   → pestañas [Casa | <usuario>] + botón «Cargar extracto»
-  └─ Presupuesto   → pestañas [Casa | <usuario>]
-Supermercado
-Pagos
-  ├─ American Express (compartida)
-  └─ Pagos (los del usuario)
+Balances (submenú)
+  ├─ Casa      /balances/casa       (pantalla de inicio)
+  ├─ Ricardo   /balances/ricardo
+  └─ Andrea    /balances/andrea
+       Cada uno:  ?ver=movimientos   tabla superpuesta
+                  ?ver=presupuesto   tabla superpuesta
+                  /flujo             flujo de dinero
+                  /bancos            conexiones y cuentas
+Supermercado      /supermercado
 ```
 
-- **Barra superior en todos los anchos** (decisión de Ricardo, 02/12/2026; sustituye al menú lateral y a la barra inferior). Logo a la izquierda; secciones con icono (con nombre desde `lg`, solo icono por debajo); la sección activa con fondo `--accent-soft`; las secciones con subsecciones (Contabilidad) abren un desplegable. A la derecha: botón de modo claro/oscuro (luna/sol), asistente, «+ Añadir gasto» (solo ordenador) y avatar del usuario, que lleva a Ajustes.
-- **Móvil:** el «+» de alta rápida de gasto (hoja inferior) es un botón flotante abajo a la derecha, desde cualquier pantalla. Subsecciones = pestañas segmentadas arriba.
+- **Barra superior en todos los anchos.** Logo; Balances (desplegable) y Supermercado, con icono (y nombre desde `lg`). A la derecha: modo claro/oscuro, asistente, «+ Añadir gasto» (solo ordenador) y Ajustes.
+- **Móvil:** el «+» de alta rápida de gasto es un botón flotante abajo a la derecha. El gasto nuevo empieza en el Balance de la pantalla.
+- Las direcciones antiguas redirigen a su equivalente en Casa.
 
 ## 4. Diseño · estilo A, paleta «Grafito y lima» (minimalista; 02/12/2026)
 
@@ -99,33 +96,48 @@ Categorías de Supermercado (`catId` → nombre): frutas Frutas y Verduras · ca
 
 | Indicador | Cálculo |
 |---|---|
-| Ingresos / gastos del mes | Suma de `transactions` con `flow='normal'` del Balance (ingreso `amount>0`, gasto `amount<0`) |
-| Ahorro | Ingresos − gastos |
-| Tasa de ahorro | Ahorro / ingresos (%); variación en puntos vs mes anterior |
+| Ingresos, gastos e inversión del mes | Suma de los conceptos de cada bloque en la hoja del Balance (`lib/calc/balance.ts`). Solo movimientos con `flow='normal'` |
+| Aportaciones a Casa | Lo que entra en Casa con los conceptos «Traspaso Ricardo/Andrea» y «Transferencia periódica Ricardo/Andrea» (`CONTRIBUTION_CONCEPTS`); un importe escrito a mano manda. Línea propia: **ni ingreso de Casa ni gasto de la persona** |
+| Resultado | Casa: ingresos − gastos − inversión + aportaciones. Persona: ingresos − gastos − inversión − lo aportado a Casa |
+| Queda de presupuesto | Presupuesto de Gastos − gastado en los conceptos que tienen presupuesto. Lo gastado en los demás se dice aparte («fuera») |
+| Saldo en el banco | Suma del saldo real (Enable Banking) de las cuentas conectadas del Balance. Nunca `transactions.balance` |
+| Adeudado en la Amex | Solo en Casa: la deuda que da Amex vía Sumanza (`liability_value`); no se calcula con los gastos |
 | Gasto Supermercado del mes | Suma de `supermarket_purchases.total` del mes |
 | % Supermercado vs mes anterior | Mes en curso: gasto del día 1 a hoy vs gasto del mes anterior del día 1 hasta la **primera fecha de compra igual o posterior** al día de hoy (si no hay, mes completo). Mes cerrado: mes completo vs mes completo |
 | Desvío Supermercado vs media 12 m | € y % frente a la media de los 12 meses cerrados anteriores; en mes en curso, frente a la media proporcional a los días transcurridos |
-| Amex del mes | Suma de `amex_expenses` con `wallet='amex'` del mes; pendiente = suma con `pending=true` (todas las fechas) |
-| Real de un concepto enlazado | Suma de movimientos + pagos + compras con ese `concept_id` en el mes, salvo valor manual en `andrea_balance` |
-| Amex en los Balances (04/12/2026) | Todos los gastos de la Amex (`wallet='amex'`, sin `purchase_id`) son gasto **de Casa**, pague quien pague: en su concepto de Casa o, sin él, en el concepto «Amex» de Casa. El recibo mensual en Sabadell es `card_settlement`. Lo que cada persona traspasa a Casa cuenta en su Balance por la transferencia del banco. Sustituye a la regla del 23/11 (la Amex no sumaba en ningún Balance). |
+| Gastos de la Amex | **Cada gasto cuenta en un solo Balance: el de su concepto.** Sin concepto cuenta en Casa, en el concepto «Amex» |
+| Gastos apuntados a mano | En el Balance de su concepto; sin concepto, en el de quien pagó |
+| Real de un concepto enlazado | Movimientos + gastos (Amex y a mano) + compras con ese `concept_id` en el mes, salvo importe manual en `andrea_balance` |
 | Duplicado al importar | `import_hash` = hash de cuenta + fecha + importe + descripción normalizada |
 
-Doble conteo: los cargos `card_settlement` (recibo de la Amex en el banco) no suman; los gastos reales están en Pagos.
+Doble conteo: los cargos `card_settlement` (recibo de la Amex en el banco) no suman; los gastos reales están en `amex_expenses`. Los traspasos entre cuentas propias (`internal_transfer`) tampoco. No hay pendientes de traspaso, ni «quién paga», ni se casan traspasos con gastos (`pending` y `transaction_id` de `amex_expenses` se conservan, pero no se usan).
 
-## 7. Pantallas de la fase 1
+## 7. Pantallas
 
-### Resumen
-Selector de mes ‹ › y de vista (Casa / usuario). Tarjetas: Ingresos, Gastos, Ahorro, Tasa de ahorro (con variación vs mes anterior). Gráfico 12 meses: barras ingresos/gastos + línea de ahorro. Gasto por concepto (barras; presupuesto cuando exista). Tarjeta Supermercado (gasto, % vs mes anterior, desvío vs media 12 m, minigráfica 12 meses). Tarjeta Amex en 2 columnas (gastado en el mes | pendiente de traspaso). En ordenador: 4 tarjetas en fila, gráfico ⅔ + Supermercado/Amex ⅓, categorías en 2 columnas.
+### Balance (Casa, Ricardo y Andrea)
+Cada Balance tiene su pantalla, con el mismo diseño y solo con lo suyo:
+1. Título y cuatro botones: **Movimientos**, **Presupuesto**, **Flujo** y **Bancos**.
+2. Selector de mes y vista de la hoja (Real · Presupuesto · Desvío).
+3. Cuatro cifras: saldo en el banco; adeudado en la Amex (Casa) o ingresos (persona); gastado; queda de presupuesto. El saldo y la Amex llegan después, sin frenar la página.
+4. **Hoja anual** (concepto × 12 meses; en móvil, el mes elegido) con alta, edición, orden, ocultar, archivar, modo manual y comentarios. En la vista Real, la línea de aportaciones antes del resultado.
 
-### Movimientos
-Pestañas Casa / usuario. Buscador y filtros (mes, cuenta, concepto, tipo). Aviso «N sin concepto · Revisar» (revisión uno a uno). Móvil: lista agrupada por día; ordenador: tabla (fecha, descripción, cuenta, concepto, importe). Concepto editable con desplegable con buscador (conceptos del Balance, agrupados por bloque; opción «+ Nuevo concepto»); al cambiarlo, ofrecer aplicarlo a los movimientos parecidos. `flow` editable (normal / traspaso propio / liquidación de tarjeta). 
-**Casa (04/12/2026, decisión de Ricardo; sustituye a la del 03/12):** la pestaña Casa es sencilla: selector de mes y (1) dos tarjetas: «Saldo en Sabadell Gasto» (saldo real del banco, con la conexión de quien la conectó; la ven Ricardo y Andrea) y «Adeudado en la Amex» (la deuda de las tarjetas tal como la da Amex vía Sumanza, `liability_value`, con la hora de la última actualización de Sumanza; no se calcula con los gastos apuntados); (2) «Traspasos por casar», solo si hay alguno; (3) dos tablas a la misma altura: movimientos del mes de la cuenta principal (`CASA_MAIN_ACCOUNT` = «Sabadell Gasto») a la izquierda y gastos de la American Express del mes (`amex_expenses.wallet = 'amex'`, pague quien pague) a la derecha; en móvil, una debajo de otra; con muchas filas, scroll dentro de cada tabla. Sin cifras de Ingresos/Gastos/Saldo, sin filtros y sin «Todos los meses» en Casa. Los recibos de la Amex en el banco (`card_settlement`) salen en la tabla de Sabadell marcados «no cuenta». Movimientos del banco: cada noche (21:00) se traen solos los de las cuentas conectadas, sin duplicados, con concepto automático si la misma descripción tiene ≥ 2 usos y los 3 últimos con el mismo concepto (si no, sin concepto; igual con «Traer del banco», y con los gastos de la Amex que entran de Sumanza, aprendiendo de los de la Amex con concepto de Casa); En la pestaña Amex, bloque «Sin concepto, por comercio» para poner un concepto de Gastos de Casa a todos los gastos sin concepto de un comercio de una vez; el recibo de la Amex entra como `card_settlement`. «Traspasos por casar»: cada traspaso a Casa («Traspaso Ricardo/Andrea», últimos 60 días, aún sin enlazar) que suma exactamente 1 a 3 gastos de la Amex pendientes de esa persona (de 45 días antes a 3 después) se propone; al confirmar, los gastos pasan a traspasados y guardan el traspaso en `amex_expenses.transaction_id` (no se vuelve a proponer). Sabadell Ahorro y los gastos a mano de Casa no salen en Movimientos.
-En la pestaña de la persona: Bloque «Saldo en cuenta» (bajo las cifras, solo con el mes actual o «Todos los meses»): saldo **real** de cada cuenta del Balance pedido al banco por Enable Banking (contable antes que disponible), con la hora del banco y el total sin préstamos. Nunca se usa `transactions.balance` de los extractos. Cuenta no conectada por quien mira: «No la tienes conectada · Conectar →». Si el banco falla: el motivo, sin cifra. La Cuenta Raw no sale.
+### Movimientos (tabla superpuesta)
+Movimientos del banco, gastos de la Amex y gastos a mano del Balance, juntos y por fecha (las compras del súper solo salen en Supermercado). Mes o todos, buscador y filtros (cuenta, concepto, tipo), 50 por página, «N sin concepto» y «Traer del banco» (solo las cuentas del Balance). El concepto se cambia en la propia tabla y se ofrece aplicarlo a los parecidos. Al editar un gasto de la Amex sin concepto se puede poner el mismo a todos los de ese comercio que no tengan.
 
-**Cargar extracto** (3 pasos): (1) Balance (Casa o el del usuario) + cuenta (filtrada por Balance; crear nueva) + archivo CSV/XLS/XLSX (los .xls de los bancos pueden ser HTML); plantilla de columnas recordada por cuenta en `import_templates`. (2) Previsualización: duplicados marcados (no se importan), concepto **sugerido por historial** (movimiento anterior más parecido del mismo Balance: misma descripción normalizada → su concepto; si no, similitud de texto), editable. (3) Resumen «N nuevos · N duplicados · N sin concepto». Sin reglas fijas.
+### Presupuesto (tabla superpuesta)
+Importe fijo al mes por concepto (`andrea_concepts.monthly_budget`), **independiente en cada Balance**, editable. En las personas, % sobre la nómina o los ingresos del mes; en Casa, sin %.
 
-### Resto de secciones (fases 2–5, no en la fase 1)
-Balances (hoja anual Real/Presupuesto/Desvío), Presupuesto, Supermercado, American Express y Pagos personales: en la fase 1 solo existen sus rutas con una pantalla «Próximamente» dentro del layout, para validar navegación y permisos.
+### Flujo de dinero
+Un diagrama por Balance (`money_flow`, una fila por Balance).
+
+### Bancos
+Conexiones de Enable Banking con alguna cuenta del Balance (las demás, plegadas) y las cuentas del Balance. Un mismo banco puede dar cuentas a varios Balances. Los movimientos se traen solos cada noche (21:00), sin duplicados y con concepto automático si el historial lo deja claro; el recibo de la Amex entra como `card_settlement`.
+
+### Añadir gasto
+Importe, fecha, descripción, Balance, Amex o medio de pago, concepto (sugerido por gastos parecidos) y comentario.
+
+### Supermercado, asistente y ajustes
+Supermercado sigue igual. El asistente usa el Balance de la pantalla si no se dice otro. Ajustes: cuenta, apariencia y cerrar sesión.
 
 ## 8. Fuera de alcance por ahora
 Alertas (email/WhatsApp), lectura de tickets por foto, análisis avanzado de extractos.

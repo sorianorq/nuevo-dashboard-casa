@@ -6,26 +6,23 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SectionIcon } from "@/components/resumen/stat-card";
-import { OWNER_LABEL, type Owner, type Person } from "@/lib/balance";
+import { OWNER_LABEL, type Owner } from "@/lib/balance";
 import { ACCOUNT_TYPES, type AccountType } from "@/lib/labels";
-import { addAccount, removeAccount } from "@/app/(app)/movimientos/actions";
+import { addAccount, removeAccount } from "@/app/(app)/balances/movements-actions";
 
 type Row = { id: string; name: string; bank: string | null; owner: Owner; movements: number };
 
 const selectClass = "h-11 w-full min-w-0 rounded-xl border bg-surface px-3 text-sm hover:bg-accent";
 
-/** Cuentas de Casa y de la persona: añadir y quitar (solo las que no tienen movimientos). */
-export function AccountsManager({ accounts, person, banks }: { accounts: Row[]; person: Person; banks: Record<string, string> }) {
-  const owners: Owner[] = ["casa", person];
+/** Cuentas de un Balance: añadir y quitar (solo las que no tienen movimientos). */
+export function AccountsManager({ accounts, owner, banks }: { accounts: Row[]; owner: Owner; banks: Record<string, string> }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
         Las cuentas son a las que se cargan los movimientos (desde el banco). Al quitar una cuenta, sus movimientos no
         se borran: pasan a otra cuenta del mismo Balance o a la «Cuenta Raw», y los Balances no cambian.
       </p>
-      {owners.map((owner) => (
-        <OwnerAccounts key={owner} owner={owner} rows={accounts.filter((a) => a.owner === owner)} banks={banks} />
-      ))}
+      <OwnerAccounts owner={owner} rows={accounts} banks={banks} />
     </div>
   );
 }
@@ -56,7 +53,7 @@ function OwnerAccounts({ owner, rows, banks }: { owner: Owner; rows: Row[]; bank
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 id={id} className="flex items-center gap-2 text-base font-bold">
           <SectionIcon icon={Wallet} />
-          {OWNER_LABEL[owner]}
+          Cuentas de {OWNER_LABEL[owner]}
         </h2>
         {!adding && (
           <Button variant="outline" size="sm" className="h-9 rounded-lg" onClick={() => setAdding(true)}>
@@ -179,7 +176,7 @@ function NewAccountForm({ owner, onDone }: { owner: Owner; onDone: () => void })
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const res = await addAccount(owner === "casa" ? "casa" : "personal", { name, bank, accountType: type });
+          const res = await addAccount(owner, { name, bank, accountType: type });
           if (!res.ok) return void toast.error(res.error);
           toast.success(`Cuenta «${res.account.name}» creada.`);
           onDone();

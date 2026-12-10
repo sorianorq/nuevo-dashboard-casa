@@ -99,7 +99,10 @@ export const PAYMENT_TYPE_LABEL: Record<PaymentType, string> = {
 export const MANUAL_ACCOUNT = "a-mano";
 
 /**
- * Cuenta de Casa que se enseña en Movimientos › Casa, junto con los gastos de
- * la American Express, que se cargan en ella (decisión de Ricardo, 03/12/2026).
+ * Conceptos de Casa con lo que aporta cada persona. No son ingresos: van en la
+ * línea «Aportaciones» (especificación, apartado 6).
  */
-export const CASA_MAIN_ACCOUNT = "Sabadell Gasto";
+export const CONTRIBUTION_CONCEPTS: Record<"ricardo" | "andrea", readonly string[]> = {
+  ricardo: ["Traspaso Ricardo", "Transferencia periódica Ricardo"],
+  andrea: ["Traspaso Andrea", "Transferencia periódica Andrea"],
+};

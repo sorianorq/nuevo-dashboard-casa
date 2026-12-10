@@ -1,17 +1,20 @@
 "use server";
 
 import { saveFlow } from "@/lib/data";
+import { isOwner } from "@/lib/balance";
 
-/** Guarda el diagrama del flujo de dinero (sección compartida). */
+/** Guarda el diagrama del flujo de dinero de un Balance. */
 export async function saveFlowAction(
+  owner: string,
   doc: unknown,
   baseUpdatedAt: string | null,
 ): Promise<{ ok: true; updatedAt: string } | { ok: false; conflict?: true; error?: string }> {
   try {
+    if (!isOwner(owner)) throw new Error("Balance no válido.");
     if (baseUpdatedAt !== null && (typeof baseUpdatedAt !== "string" || baseUpdatedAt.length > 64)) {
       throw new Error("Datos no válidos.");
     }
-    return await saveFlow(doc, baseUpdatedAt);
+    return await saveFlow(owner, doc, baseUpdatedAt);
   } catch (e) {
     console.error(e);
     const message = e instanceof Error ? e.message : "";

@@ -1,7 +1,5 @@
 import {
-  ArrowLeftRight,
   BookOpenText,
-  LayoutDashboard,
   ShoppingBasket,
   type LucideProps,
 } from "lucide-react";
@@ -9,10 +7,8 @@ import { AnimatedIcon } from "@/components/ui/animated-icon";
 import type { NavIconName } from "@/lib/nav";
 
 const ICONS = {
-  resumen: LayoutDashboard,
-  contabilidad: BookOpenText,
+  balances: BookOpenText,
   supermercado: ShoppingBasket,
-  movimientos: ArrowLeftRight,
 } satisfies Record<NavIconName, unknown>;
 
 /** Icono de una sección del menú, animado al pasar por encima del enlace. */

@@ -3,17 +3,19 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Redirecciones fijas (sin datos de la petición).
   async redirects() {
+    // Direcciones de antes de los tres Balances (10/12/2026).
+    const casa = "/balances/casa";
     return [
-      { source: "/", destination: "/resumen", permanent: false },
-      { source: "/contabilidad", destination: "/contabilidad/balances", permanent: false },
-      // Movimientos (banco + gastos a mano + Amex) sustituye a Pagos y sale de Contabilidad.
-      // La pantalla de extractos se quitó: los movimientos se traen del banco desde Movimientos.
-      { source: "/contabilidad/movimientos/cargar", destination: "/movimientos", permanent: false },
-      { source: "/movimientos/extractos", destination: "/movimientos", permanent: false },
-      { source: "/contabilidad/movimientos/:path*", destination: "/movimientos/:path*", permanent: false },
-      { source: "/pagos/amex", destination: "/movimientos?ver=amex", permanent: false },
-      { source: "/pagos/personales", destination: "/movimientos?balance=personal", permanent: false },
-      { source: "/pagos", destination: "/movimientos?balance=personal", permanent: false },
+      { source: "/", destination: casa, permanent: false },
+      { source: "/balances", destination: casa, permanent: false },
+      { source: "/resumen", destination: casa, permanent: false },
+      { source: "/contabilidad/presupuesto", destination: `${casa}?ver=presupuesto`, permanent: false },
+      { source: "/contabilidad/flujo", destination: `${casa}/flujo`, permanent: false },
+      { source: "/contabilidad/:path*", destination: casa, permanent: false },
+      { source: "/movimientos/bancos", destination: `${casa}/bancos`, permanent: false },
+      { source: "/movimientos/cuentas", destination: `${casa}/bancos`, permanent: false },
+      { source: "/movimientos/:path*", destination: `${casa}?ver=movimientos`, permanent: false },
+      { source: "/pagos/:path*", destination: `${casa}?ver=movimientos`, permanent: false },
     ];
   },
   // pdfmake (PDF del asistente) con require de Node, sin empaquetar.

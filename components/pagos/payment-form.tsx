@@ -8,12 +8,12 @@ import { Input } from "@/components/ui/input";
 import { parseAmount } from "@/components/balances/balance-editor";
 import { isPerson, OWNER_LABEL, OWNERS, type Owner, type Person } from "@/lib/balance";
 import {
+  balanceOf,
   isOthersName,
   OTHERS_NAME,
   PAYMENT_METHOD_KIND_LABEL,
   PAYMENT_METHOD_KINDS,
   type PagosConcept,
-  type PaidBy,
   type Payment,
   type PaymentMethod,
   type PaymentMethodKind,
@@ -23,27 +23,16 @@ import {
   deletePaymentAction,
   newPaymentMethodAction,
   savePaymentAction,
-} from "@/app/(app)/movimientos/pagos-actions";
+} from "@/app/(app)/balances/payments-actions";
 
 export type PaymentFormProps = {
-  /**
-   * Solo cambia el valor inicial de la casilla Amex en un gasto nuevo:
-   * amex (lista de la Amex) = marcada; personal (➕, Movimientos) = sin marcar.
-   */
-  mode?: "amex" | "personal";
-  /** Medios de pago de quien apunta (para los gastos sin Amex). */
-  methods?: PaymentMethod[];
+  /** Medios de pago de los dos (para los gastos sin Amex). */
+  methods: PaymentMethod[];
   /** null = gasto nuevo. */
   payment: Payment | null;
   concepts: PagosConcept[];
-  /** false = falta el script 08: no se ven los conceptos del otro. */
-  conceptsComplete: boolean;
   history: HistoryRow[];
-  /** Persona de la sesión (o la elegida por admin). */
-  me: Person;
-  /** Balances visibles para el rol. */
-  visibleOwners: Owner[];
-  /** Balance de un gasto nuevo (por defecto, el de quien apunta). */
+  /** Balance de un gasto nuevo: el de la pantalla. */
   defaultOwner?: Owner;
   today: string;
   /** Tras guardar o borrar. */
@@ -61,25 +50,13 @@ const toInput = (v: number) =>
   });
 
 /**
- * Formulario de gasto apuntado a mano: importe, fecha, descripción, Balance
- * (Casa, Ricardo o Andrea), concepto (sugerido por gastos parecidos; si no,
- * «Otros gastos»), casilla Amex (o medio de pago), pendiente y comentario.
- * El importe suma en el Balance elegido y, con Amex, sale en la lista de la Amex.
+ * Formulario de gasto (de la Amex o apuntado a mano): importe, fecha,
+ * descripción, Balance (Casa, Ricardo o Andrea), concepto (sugerido por gastos
+ * parecidos; si no, «Otros gastos»), casilla Amex (o medio de pago) y
+ * comentario. El importe suma en el Balance elegido.
  */
 export function PaymentForm(props: PaymentFormProps) {
-  const {
-    payment,
-    concepts,
-    conceptsComplete,
-    history,
-    me,
-    visibleOwners,
-    today,
-    onDone,
-    onCancel,
-    idPrefix,
-  } = props;
-  const mode = props.mode ?? "amex";
+  const { payment, concepts, history, today, onDone, onCancel, idPrefix } = props;
   const editing = payment !== null;
   const suggest = useMemo(() => buildSuggester(history), [history]);
   const byId = useMemo(
@@ -91,21 +68,9 @@ export function PaymentForm(props: PaymentFormProps) {
     concepts.find(
       (c) => c.owner === owner && !c.archived && isOthersName(c.name),
     )?.id ?? null;
-  // Balances a los que se puede apuntar: todos con el script 08; si no, los visibles.
-  const owners: Owner[] = OWNERS.filter(
-    (o) => conceptsComplete || visibleOwners.includes(o),
-  ).sort((x, y) => ["casa", "ricardo", "andrea"].indexOf(x) - ["casa", "ricardo", "andrea"].indexOf(y));
 
-  const initialConcept = payment?.conceptId
-    ? byId.get(payment.conceptId)
-    : undefined;
-  const initialOwner: Owner =
-    initialConcept?.owner ??
-    (payment
-      ? payment.paidBy === "otros" || payment.paidBy === null
-        ? "casa"
-        : payment.paidBy
-      : (props.defaultOwner ?? me));
+  const initialConcept = payment?.conceptId ? byId.get(payment.conceptId) : undefined;
+  const initialOwner: Owner = payment ? balanceOf(payment, initialConcept ? { [initialConcept.id]: initialConcept } : {}) : (props.defaultOwner ?? "casa");
 
   const [amount, setAmount] = useState(payment ? toInput(payment.amount) : "");
   const [date, setDate] = useState(payment?.date ?? today);
@@ -116,37 +81,24 @@ export function PaymentForm(props: PaymentFormProps) {
   );
   const [suggested, setSuggested] = useState(false);
   const [conceptTouched, setConceptTouched] = useState(Boolean(initialConcept));
-  const [pending, setPending] = useState(
-    payment ? payment.pending : initialOwner !== "casa",
-  );
-  const [pendingTouched, setPendingTouched] = useState(editing);
   const [comment, setComment] = useState(payment?.comment ?? "");
-  const [amex, setAmex] = useState(
-    payment ? payment.wallet === "amex" : mode === "amex",
-  );
-  const [methods, setMethods] = useState<PaymentMethod[]>(props.methods ?? []);
+  const [amex, setAmex] = useState(payment?.wallet === "amex");
+  // Gasto de la Amex sin concepto: ponerlo también a los demás de ese comercio.
+  const canSpread = payment !== null && payment.wallet === "amex" && payment.conceptId === null;
+  const [spread, setSpread] = useState(false);
+  const [methods, setMethods] = useState<PaymentMethod[]>(props.methods);
   const activeMethods = methods.filter(
     (m) => !m.archived || m.id === payment?.paymentMethodId,
   );
   const [methodId, setMethodId] = useState<string | null>(
-    payment?.paymentMethodId ?? activeMethods[0]?.id ?? null,
+    payment?.paymentMethodId ?? null,
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, start] = useTransition();
 
-  /**
-   * Quién consta como pagador: con Amex, la persona del Balance (en Casa, el
-   * que ya tenía o quien apunta); sin Amex, el dueño del medio de pago.
-   */
-  // Con Amex, «Lo paga»: la persona (traspasa a la cuenta de Casa) o Casa
-  // (sin traspaso; en la base de datos «otros»). Decisión de Ricardo, 23/11/2026.
-  const paidBy: PaidBy = amex
-    ? isPerson(owner)
-      ? owner
-      : "otros"
-    : payment && payment.wallet !== "amex" && isPerson(payment.paidBy)
-      ? payment.paidBy
-      : me;
+  /** Dueño del medio de pago: en el Balance de una persona, los suyos primero. */
+  const sortedMethods = isPerson(owner) ? [...activeMethods].sort((a, b) => Number(b.owner === owner) - Number(a.owner === owner)) : activeMethods;
+  const currentMethod = methodId ?? sortedMethods[0]?.id ?? null;
 
   /** Recoloca Balance y concepto tras cambiar la descripción o el Balance. */
   const settle = (next: { description: string; owner: Owner; ownerChosen: boolean }) => {
@@ -154,7 +106,7 @@ export function PaymentForm(props: PaymentFormProps) {
     if (!conceptTouched) {
       const s = next.description.trim() ? suggest(next.description) : null;
       const sc = s ? byId.get(s.conceptId) : undefined;
-      const fits = sc && !sc.archived && owners.includes(sc.owner);
+      const fits = sc && !sc.archived;
       if (fits && (!next.ownerChosen || sc.owner === o)) {
         o = sc.owner;
         setConceptId(sc.id);
@@ -169,7 +121,6 @@ export function PaymentForm(props: PaymentFormProps) {
       setSuggested(false);
     }
     setOwner(o);
-    if (!pendingTouched) setPending(o !== "casa");
   };
 
   const parsed = parseAmount(amount);
@@ -178,15 +129,14 @@ export function PaymentForm(props: PaymentFormProps) {
     (c) => c.owner === owner && (!c.archived || c.id === payment?.conceptId),
   );
   const hasOthers = options.some((c) => isOthersName(c.name));
-  // Sin «Otros gastos» en un Balance visible: se crea al guardar (conceptId null).
-  const canCreateOthers = !hasOthers && visibleOwners.includes(owner);
-  const blindOwner = !conceptsComplete && !visibleOwners.includes(owner);
+  // Sin «Otros gastos» en el Balance: se crea al guardar (conceptId null).
+  const canCreateOthers = !hasOthers;
   const conceptOk =
     conceptId !== null
       ? options.some((c) => c.id === conceptId)
       : canCreateOthers;
   const methodOk =
-    amex || (methodId !== null && activeMethods.some((m) => m.id === methodId));
+    amex || activeMethods.some((m) => m.id === currentMethod);
   const canSave =
     amountValid &&
     description.trim() !== "" &&
@@ -203,16 +153,20 @@ export function PaymentForm(props: PaymentFormProps) {
         description,
         amount: parsed,
         amex,
-        paidBy,
         owner,
         conceptId,
-        paymentMethodId: amex ? null : methodId,
-        pending: amex && owner !== "casa" && pending,
+        paymentMethodId: amex ? null : currentMethod,
         comment,
-      });
+      }, canSpread && spread && amex);
       if (!res.ok) return void toast.error(res.error);
       start(() => {
-        toast.success(editing ? "Gasto actualizado" : "Gasto guardado");
+        toast.success(
+          res.others > 0
+            ? `Concepto puesto también a ${res.others} ${res.others === 1 ? "gasto" : "gastos"} de ese comercio`
+            : editing
+              ? "Gasto actualizado"
+              : "Gasto guardado",
+        );
         onDone();
       });
     });
@@ -286,9 +240,9 @@ export function PaymentForm(props: PaymentFormProps) {
       </div>
 
       <fieldset className="space-y-1.5">
-        <legend className={label}>{amex ? "Lo paga" : "Balance"}</legend>
+        <legend className={label}>Balance</legend>
         <div className="flex flex-wrap gap-2">
-          {owners.map((o) => (
+          {OWNERS.map((o) => (
             <Chip
               key={o}
               active={owner === o}
@@ -307,29 +261,15 @@ export function PaymentForm(props: PaymentFormProps) {
       <PaymentMeans
         amex={amex}
         onAmex={setAmex}
-        methods={activeMethods}
-        methodId={methodId}
+        methods={sortedMethods}
+        methodId={currentMethod}
         onMethod={setMethodId}
         onCreated={(m) => {
           setMethods((prev) => [...prev, m]);
           setMethodId(m.id);
         }}
         idPrefix={idPrefix}
-        person={paidBy === "otros" ? me : paidBy}
-        pendingSlot={
-          owner !== "casa" && <label className="flex min-h-11 items-center gap-3 px-3 text-sm font-semibold">
-            <input
-              type="checkbox"
-              checked={pending}
-              onChange={(e) => {
-                setPending(e.target.checked);
-                setPendingTouched(true);
-              }}
-              className="size-5 accent-brand"
-            />
-            Pendiente de traspaso
-          </label>
-        }
+        person={isPerson(owner) ? owner : "ricardo"}
       />
 
       <fieldset className="space-y-1.5">
@@ -341,15 +281,6 @@ export function PaymentForm(props: PaymentFormProps) {
             </span>
           )}
         </legend>
-        {blindOwner ? (
-          <p
-            role="alert"
-            className="rounded-xl border border-warning/40 p-3 text-xs"
-          >
-            Para apuntar en el Balance de {OWNER_LABEL[owner]} falta ejecutar el
-            script 08 (conceptos de Pagos).
-          </p>
-        ) : (
           <div className="flex flex-wrap gap-2">
             {options.map((c) => (
               <Chip
@@ -378,14 +309,20 @@ export function PaymentForm(props: PaymentFormProps) {
               </Chip>
             )}
           </div>
-        )}
-        {canCreateOthers && conceptId === null && !blindOwner && (
+        {canCreateOthers && conceptId === null && (
           <p className="text-xs text-muted-foreground">
             {OWNER_LABEL[owner]} aún no tiene «{OTHERS_NAME}»: se creará al
             guardar.
           </p>
         )}
       </fieldset>
+
+      {canSpread && amex && (
+        <label className="flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2 text-sm font-semibold">
+          <input type="checkbox" checked={spread} onChange={(e) => setSpread(e.target.checked)} className="size-5 shrink-0 accent-brand" />
+          Poner este concepto a todos los gastos de este comercio que no tienen ninguno
+        </label>
+      )}
 
       <div className="space-y-1.5">
         <label htmlFor={`${idPrefix}-comment`} className={label}>
@@ -443,7 +380,7 @@ export function PaymentForm(props: PaymentFormProps) {
   );
 }
 
-/** Casilla Amex (con «Pendiente de traspaso») o, sin ella, medio de pago (con «+ Nuevo»). */
+/** Casilla Amex o, sin ella, medio de pago (con «+ Nuevo», que se crea para `person`). */
 function PaymentMeans({
   amex,
   onAmex,
@@ -453,11 +390,8 @@ function PaymentMeans({
   onCreated,
   idPrefix,
   person,
-  pendingSlot,
 }: {
   person: Person;
-  /** Casilla «Pendiente de traspaso»: se muestra bajo la casilla Amex cuando está marcada. */
-  pendingSlot: React.ReactNode;
   amex: boolean;
   onAmex: (v: boolean) => void;
   methods: PaymentMethod[];
@@ -496,11 +430,10 @@ function PaymentMeans({
         <span>
           Amex
           <span className="block text-xs font-normal text-muted-foreground">
-            Márcala si se pagó con la American Express: va a su lista (no suma en el Balance; cuenta el traspaso o el cargo en Casa).
+            Márcala si se pagó con la American Express.
           </span>
         </span>
       </label>
-      {amex && pendingSlot}
       {!amex && (
         <fieldset className="space-y-1.5">
           <legend className={label}>Medio de pago</legend>
@@ -511,7 +444,7 @@ function PaymentMeans({
                 active={methodId === m.id}
                 onClick={() => onMethod(m.id)}
               >
-                {m.name}
+                {m.name} · {OWNER_LABEL[m.owner]}
                 {m.archived && " (archivado)"}
               </Chip>
             ))}

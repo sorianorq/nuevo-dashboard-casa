@@ -9,7 +9,7 @@ import { formatDate, formatDayHeading, formatSignedAmount } from "@/lib/format";
 import { FLOWS, type Account, type Flow, type Transaction } from "@/lib/labels";
 import type { ManualRow, QuickAddData } from "@/lib/data/pagos";
 import type { Payment } from "@/lib/calc/pagos";
-import { changeFlow } from "@/app/(app)/movimientos/actions";
+import { changeFlow } from "@/app/(app)/balances/movements-actions";
 import { ManualPaymentDialog } from "./manual-payment-dialog";
 import { ConceptPicker } from "./concept-picker";
 import { useConceptChange } from "./concept-change";
@@ -22,23 +22,19 @@ type Item = { kind: "bank"; date: string; tx: Transaction } | { kind: "manual"; 
 /**
  * Lista de movimientos: los del banco y los gastos apuntados a mano, por
  * fecha. Móvil: agrupada por día (tocar abre la edición). Ordenador: tabla
- * fecha · descripción · cuenta · concepto · importe. `compact` (Casa, dos tablas
- * lado a lado): sin columna de cuenta, columnas más estrechas y sin fondo
- * propio (lo pone quien la contiene).
+ * fecha · descripción · cuenta · concepto · importe.
  */
 export function MovementsList({
   rows,
   accounts,
   manual = [],
   form,
-  compact = false,
   empty = "No hay movimientos con estos filtros.",
 }: {
   rows: Transaction[];
   accounts: Account[];
   manual?: ManualRow[];
   form: ManualForm;
-  compact?: boolean;
   empty?: string;
 }) {
   const accountName = new Map(accounts.map((a) => [a.id, a.name]));
@@ -50,7 +46,7 @@ export function MovementsList({
 
   if (rows.length === 0 && manual.length === 0) {
     return (
-      <p className={cn("px-6 py-12 text-center text-muted-foreground", !compact && "fc-float")}>{empty}</p>
+      <p className="fc-float px-6 py-12 text-center text-muted-foreground">{empty}</p>
     );
   }
 
@@ -89,7 +85,7 @@ export function MovementsList({
                       <span className="min-w-0 flex-1">
                         <span className="block text-[13px] leading-snug font-semibold break-words">{it.row.payment.description || "Sin descripción"}</span>
                         <span className="block truncate text-xs text-muted-foreground">
-                          <ManualConcept row={it.row} /> · <ManualTag amex={it.row.payment.wallet === "amex"} /> {it.row.means}
+                          <ManualConcept row={it.row} /> · <ManualTag amex={it.row.payment.wallet === "amex"} /> {it.row.payment.wallet !== "amex" && it.row.means}
                         </span>
                       </span>
                       <ManualAmount row={it.row} />
@@ -120,16 +116,16 @@ export function MovementsList({
       </div>
 
       {/* Ordenador */}
-      <div className={cn("hidden lg:block", !compact && "overflow-hidden fc-float")}>
+      <div className="hidden overflow-hidden fc-float lg:block">
         <table className="w-full table-fixed text-sm">
-          <thead className={cn("border-b bg-surface text-xs text-muted-foreground", compact && "sticky top-0 z-10")}>
+          <thead className="border-b bg-surface text-xs text-muted-foreground">
             <tr>
-              <th scope="col" className={cn("px-4 py-3 text-left font-semibold", compact ? "w-[76px]" : "w-[104px]")}>Fecha</th>
+              <th scope="col" className="px-4 py-3 text-left font-semibold w-[104px]">Fecha</th>
               <th scope="col" className="px-3 py-3 text-left font-semibold">Descripción</th>
-              {!compact && <th scope="col" className="w-[160px] px-3 py-3 text-left font-semibold">Cuenta</th>}
-              <th scope="col" className={cn("px-3 py-3 text-left font-semibold", compact ? "w-[150px]" : "w-[240px]")}>Concepto</th>
-              <th scope="col" className={cn("px-3 py-3 text-right font-semibold", compact ? "w-[108px]" : "w-[136px]")}>Importe</th>
-              <th scope="col" className={cn("px-2 py-3", compact ? "w-[52px]" : "w-[56px]")}><span className="sr-only">Acciones</span></th>
+              <th scope="col" className="w-[160px] px-3 py-3 text-left font-semibold">Cuenta</th>
+              <th scope="col" className="px-3 py-3 text-left font-semibold w-[240px]">Concepto</th>
+              <th scope="col" className="px-3 py-3 text-right font-semibold w-[136px]">Importe</th>
+              <th scope="col" className="px-2 py-3 w-[56px]"><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -138,16 +134,13 @@ export function MovementsList({
                 const p = it.row.payment;
                 return (
                   <tr key={`m-${p.id}`} className="align-middle hover:bg-accent/40">
-                    <td className="px-4 py-2 tabular-nums">{compact ? formatDate(p.date).slice(0, 5) : formatDate(p.date)}</td>
+                    <td className="px-4 py-2 tabular-nums">{formatDate(p.date)}</td>
                     <td className="px-3 py-2">
                       <span className="block text-xs leading-snug font-medium break-words">{p.description || "Sin descripción"}</span>
-                      {compact && <span className="block truncate text-[11px] text-muted-foreground">{it.row.means}</span>}
                     </td>
-                    {compact ? null : (
-                      <td className="truncate px-3 py-2 text-muted-foreground">
-                        <ManualTag amex={it.row.payment.wallet === "amex"} /> {it.row.means}
+                    <td className="truncate px-3 py-2 text-muted-foreground">
+                        <ManualTag amex={it.row.payment.wallet === "amex"} /> {it.row.payment.wallet !== "amex" && it.row.means}
                       </td>
-                    )}
                     <td className="px-3 py-2">
                       <button type="button" onClick={() => openManual(p)} className="block max-w-full truncate px-3 text-left hover:underline">
                         <ManualConcept row={it.row} />
@@ -170,7 +163,7 @@ export function MovementsList({
               const r = it.tx;
               return (
               <tr key={r.id} className="align-middle hover:bg-accent/40">
-                <td className="px-4 py-2 tabular-nums">{compact ? formatDate(r.date).slice(0, 5) : formatDate(r.date)}</td>
+                <td className="px-4 py-2 tabular-nums">{formatDate(r.date)}</td>
                 <td className="px-3 py-2">
                   <span className="block text-xs leading-snug font-medium break-words">{r.description}</span>
                   {r.flow !== "normal" && (
@@ -179,7 +172,7 @@ export function MovementsList({
                     </span>
                   )}
                 </td>
-                {!compact && <td className="truncate px-3 py-2 text-muted-foreground">{accountName.get(r.accountId ?? "") ?? "—"}</td>}
+                <td className="truncate px-3 py-2 text-muted-foreground">{accountName.get(r.accountId ?? "") ?? "—"}</td>
                 <td className="px-3 py-1.5">
                   <InlineConcept tx={r} onOptimistic={patch} />
                 </td>
@@ -220,7 +213,7 @@ export function MovementsList({
   );
 }
 
-/** Etiqueta de los gastos apuntados a mano (o de la Amex, en Casa). */
+/** Etiqueta de los gastos de la Amex o apuntados a mano. */
 function ManualTag({ amex = false }: { amex?: boolean }) {
   return (
     <span className="rounded-md bg-track px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">{amex ? "Amex" : "A mano"}</span>
@@ -235,7 +228,6 @@ function ManualAmount({ row }: { row: ManualRow }) {
   return (
     <span className="flex shrink-0 flex-col items-end gap-0.5">
       <span className="amount block font-bold">{formatSignedAmount(-row.payment.amount)}</span>
-      {row.payment.pending && <span className="text-[11px] font-bold text-warning">PENDIENTE</span>}
     </span>
   );
 }
