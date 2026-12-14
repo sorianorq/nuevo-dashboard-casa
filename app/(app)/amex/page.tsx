@@ -12,7 +12,6 @@ import {
   getAmexLive,
   getAmexOwed,
   getDataContext,
-  getQuickAddData,
   listBalanceAccounts,
   listBankBalances,
   type DataContext,
@@ -65,7 +64,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/amex">["sea
   const requested = parseYm(typeof sp.mes === "string" ? sp.mes : undefined);
   const ym = requested && compareYm(requested, currentYm) <= 0 ? requested : currentYm;
 
-  const [data, live, form, accounts] = await Promise.all([getAmex(ctx, ym), getAmexLive(ym), getQuickAddData(ctx), listBalanceAccounts(ctx)]);
+  const [data, live, accounts] = await Promise.all([getAmex(ctx, ym), getAmexLive(ym), listBalanceAccounts(ctx)]);
   const account = accounts.find((a) => a.name.trim().toLowerCase() === CASA_ACCOUNT);
   // En directo desde Sumanza, enlazado con lo guardado; sin Sumanza, lo guardado.
   const rows = live.ok ? linkAmex(live.movements, data.month, live.edge) : data.month.map((payment) => ({ kind: "app" as const, payment }));
@@ -85,11 +84,6 @@ async function Content({ searchParams }: { searchParams: PageProps<"/amex">["sea
         data={data}
         rows={rows}
         live={live.ok ? { ok: true, updatedAt: live.updatedAt } : { ok: false, error: live.error }}
-        methods={form.methods}
-        concepts={form.concepts}
-        history={form.history}
-        defaultOwner="casa"
-        defaultAmex
         today={today}
       />
     </>

@@ -22,19 +22,19 @@ App de contabilidad doméstica de Andrea y Ricardo, conectada a la base de datos
 
 ```
 Balances (submenú)
-  ├─ Casa      /balances/casa       (pantalla de inicio)
+  ├─ Casa      /balances/casa       (inicio en el ordenador)
   ├─ Ricardo   /balances/ricardo
   └─ Andrea    /balances/andrea
        Cada uno:  ?ver=movimientos   tabla superpuesta
                   ?ver=presupuesto   tabla superpuesta
                   /flujo             flujo de dinero
                   /bancos            conexiones y cuentas
-Amex              /amex                (registro aparte, 14/12/2026)
+Amex              /amex                (registro aparte; inicio en el móvil)
 Supermercado      /supermercado
 ```
 
 - **Barra superior en todos los anchos.** Logo; Balances (desplegable), Amex y Supermercado, con icono (y nombre desde `lg`). A la derecha: modo claro/oscuro, asistente, «+ Añadir gasto» (solo ordenador) y Ajustes.
-- **Móvil:** el «+» de alta rápida de gasto es un botón flotante abajo a la derecha. El gasto nuevo empieza en el Balance de la pantalla.
+- **Móvil:** al entrar (y desde el logo) se abre la pantalla Amex, con Sabadell, Amex y la diferencia lo primero (Ricardo, 14/12/2026). El «+» de alta rápida de gasto es un botón flotante abajo a la derecha.
 - Las direcciones antiguas redirigen a su equivalente en Casa.
 
 ## 4. Diseño · estilo A, paleta «Grafito y lima» (minimalista; 02/12/2026)
@@ -126,7 +126,7 @@ Cada Balance tiene su pantalla, con el mismo diseño y solo con lo suyo:
 Movimientos del banco y gastos a mano del Balance, juntos y por fecha (la Amex tiene su módulo y las compras del súper solo salen en Supermercado). Mes o todos, buscador y filtros (cuenta, concepto, tipo), 50 por página, «N sin concepto» y «Traer del banco» (solo las cuentas del Balance). El concepto se cambia en la propia tabla y se ofrece aplicarlo a los parecidos.
 
 ### Amex (módulo del menú, Ricardo 14/12/2026)
-Arriba, un cuadro con dos cifras de hoy: **saldo de Sabadell Gasto** (del banco) y **adeudado en la Amex** (de Amex vía Sumanza); sin más cuadros (Ricardo, 14/12/2026). Debajo, el mes y la lista del mes en directo desde Sumanza, enlazada con lo guardado (por id o mismo importe a ±3 días): cada cargo con quién lo paga, concepto y si está pendiente; «Sin apuntar» si está en Sumanza y no en la app (se añade con un botón); buscador y filtros (quién paga, concepto, solo pendientes). Al pulsar un cargo se edita: fecha, importe, descripción, quién lo paga, pendiente, concepto y comentario; si no tiene concepto, se puede poner el mismo a todos los de ese comercio que no tengan. Los cargos se traen solos cada noche, pagados por el titular de la tarjeta y pendientes de abonar.
+Arriba, un cuadro con tres cifras de hoy: **saldo de Sabadell Gasto** (del banco), **adeudado en la Amex** (de Amex vía Sumanza) y la **diferencia**; sin más cuadros (Ricardo, 14/12/2026). Debajo, el mes, la tabla principal **«Gastos imputados»** (Fecha, Importe, Descripción, Pagado por, Pendiente), la tabla **«Otros gastos»** (los mismos campos; pagados por Ricardo o Andrea sin la Amex, `wallet = 'otros'`, script 23; no suman en ningún Balance) y la lista del mes en directo desde Sumanza, enlazada con lo guardado (por id o mismo importe a ±3 días): cada cargo con quién lo paga, concepto y si está pendiente; «Sin apuntar» si está en Sumanza y no en la app (se añade con un botón); buscador y filtros (quién paga, concepto, solo pendientes). Al pulsar un gasto se edita con el formulario sencillo (abajo); su concepto se conserva. Los cargos se traen solos cada noche, pagados por el titular de la tarjeta y pendientes de abonar.
 
 ### Presupuesto (tabla superpuesta)
 Importe fijo al mes por concepto (`andrea_concepts.monthly_budget`), **independiente en cada Balance**, editable. En las personas, % sobre la nómina o los ingresos del mes; en Casa, sin %.
@@ -138,7 +138,7 @@ Un diagrama por Balance (`money_flow`, una fila por Balance).
 Conexiones de Enable Banking con alguna cuenta del Balance (las demás, plegadas) y las cuentas del Balance. Un mismo banco puede dar cuentas a varios Balances. Los movimientos se traen solos cada noche (21:00), sin duplicados y con concepto automático si el historial lo deja claro; el recibo de la Amex entra como gasto normal (concepto «Amex» de Casa por el historial).
 
 ### Añadir gasto
-Importe, fecha, descripción, Balance, Amex o medio de pago, concepto (sugerido por gastos parecidos) y comentario. Con Amex, «Balance» pasa a ser «Lo paga», aparece «Pendiente de abonar a Casa» (si paga una persona) y el gasto no suma en ningún Balance. Desde el módulo Amex, el ➕ abre con Amex marcada.
+Formulario sencillo (Ricardo, 14/12/2026), en móvil y ordenador: pestaña **Amex u Otros**; fecha (hoy), importe, descripción, **pagado por** (Amex: Casa, Ricardo o Andrea; Otros: Ricardo o Andrea) y **pendiente de abonar a Casa** (si paga una persona; marcado de entrada). Ni Amex ni Otros suman en ningún Balance. Los gastos apuntados a mano de un Balance se siguen cambiando desde sus Movimientos con el formulario completo.
 
 ### Supermercado, asistente y ajustes
 Supermercado sigue igual. El asistente usa el Balance de la pantalla si no se dice otro. Ajustes: cuenta, apariencia y cerrar sesión.

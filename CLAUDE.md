@@ -6,7 +6,7 @@
 - Nunca escribas datos reales en código, tests, logs ni commits. Las claves solo en `.env.local` (fuera de git).
 - Sesión obligatoria en todas las rutas salvo `/login`. Una sola cuenta (rol `admin`) que ve los tres Balances: Casa, Ricardo y Andrea. El usuario y su rol salen siempre de la sesión en el servidor; nunca de un parámetro del navegador.
 - Todo el acceso a datos pasa por un único módulo (`lib/data/`), que aplica el filtro por Balance (`owner`). Las pantallas no hacen consultas sueltas.
-- Amex: la lista (`amex_expenses` con `wallet = 'amex'`) es un registro aparte y no suma en ningún Balance; Casa cuenta la Amex por el recibo mensual del banco.
+- Amex: la lista (`amex_expenses` con `wallet = 'amex'`) es un registro aparte y no suma en ningún Balance; Casa cuenta la Amex por el recibo mensual del banco. Los gastos «Otros» (`wallet = 'otros'`) tampoco suman en ningún Balance.
 - Movimientos: solo `flow = 'normal'` cuenta en ingresos y gastos.
 - Supermercado: usar `supermarket_purchases` y agrupar por `catId`. No usar `purchase_batches` / `purchase_items`.
 - Estilo A: colores solo mediante los tokens de la especificación; Manrope; cifras `tabular-nums` y formato `es-ES`.

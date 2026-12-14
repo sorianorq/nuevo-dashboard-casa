@@ -31,7 +31,7 @@ export function TopBar() {
   return (
     <header className="sticky top-0 z-30 border-b bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-[1240px] items-center gap-1 px-3 lg:h-16 lg:gap-3 lg:px-8">
-        <Link href="/balances/casa" aria-label="Finanzas Casa · Balance de Casa" className="mr-1 shrink-0 rounded-xl">
+        <Link href="/" aria-label="Finanzas Casa · Inicio" className="mr-1 shrink-0 rounded-xl">
           <Logo compact className="xl:hidden" />
           <Logo className="hidden xl:inline-flex" />
         </Link>

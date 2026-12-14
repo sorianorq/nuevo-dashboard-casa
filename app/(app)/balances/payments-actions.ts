@@ -6,10 +6,11 @@ import {
   createPaymentMethod,
   deletePayment,
   getDataContext,
-  getQuickAddData,
   spreadAmexConcept,
   savePayment,
+  saveSimpleExpense,
   type PaymentInput,
+  type SimpleExpenseInput,
 } from "@/lib/data";
 import { todayIso } from "@/lib/months";
 import type { PaymentMethodKind } from "@/lib/calc/pagos";
@@ -67,6 +68,25 @@ export async function savePaymentAction(id: string | null, input: PaymentInput, 
   });
 }
 
+/** Formulario sencillo: Amex u Otros (no suman en ningún Balance). */
+export async function saveSimpleExpenseAction(id: string | null, input: SimpleExpenseInput) {
+  return run(async () => {
+    const i = input as SimpleExpenseInput;
+    const valid =
+      !!i &&
+      (i.kind === "amex" || i.kind === "otros") &&
+      typeof i.date === "string" &&
+      typeof i.description === "string" &&
+      typeof i.amount === "number" &&
+      typeof i.payer === "string" &&
+      typeof i.pending === "boolean";
+    if ((id !== null && !isId(id)) || !valid) throw new Error("Datos no válidos.");
+    const result = await saveSimpleExpense(id, i);
+    refresh();
+    return result;
+  });
+}
+
 export async function deletePaymentAction(id: string) {
   return run(async () => {
     if (!isId(id)) throw new Error("Datos no válidos.");
@@ -97,7 +117,8 @@ export async function newPaymentMethodAction(name: string, kind: PaymentMethodKi
 /** Datos para abrir el alta rápida (➕) desde cualquier pantalla. */
 export async function quickAddDataAction() {
   return run(async () => {
-    const ctx = await getDataContext();
-    return { data: await getQuickAddData(ctx), today: todayIso() };
+    // Sesión antes de leer la fecha de hoy.
+    await getDataContext();
+    return { today: todayIso() };
   });
 }

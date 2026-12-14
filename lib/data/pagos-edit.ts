@@ -182,6 +182,63 @@ export async function savePayment(id: string | null, input: PaymentInput): Promi
   return { id: String(data.id) };
 }
 
+/**
+ * Formulario sencillo (Ricardo, 14/12/2026): Amex u Otros, fecha, importe,
+ * descripción, quién lo paga y si está pendiente de abonar a Casa.
+ *  - Amex: `wallet = 'amex'`; lo paga Casa (`paid_by = 'otros'`, nunca
+ *    pendiente), Ricardo o Andrea.
+ *  - Otros: `wallet = 'otros'` (script 23); lo paga Ricardo o Andrea.
+ * Ninguno de los dos suma en un Balance. Al cambiar un gasto se conservan su
+ * concepto, medio de pago y comentario.
+ */
+export type SimpleExpenseInput = {
+  kind: "amex" | "otros";
+  date: string;
+  description: string;
+  amount: number;
+  payer: Owner;
+  pending: boolean;
+};
+
+export async function saveSimpleExpense(id: string | null, input: SimpleExpenseInput): Promise<{ id: string }> {
+  const ctx = await getDataContext();
+  if (input.kind !== "amex" && input.kind !== "otros") throw new Error("Elige Amex u Otros.");
+  const c = clean({ ...input, amex: input.kind === "amex", owner: input.payer, conceptId: null, paymentMethodId: null, comment: "" });
+  if (input.kind === "otros" && !isPerson(input.payer)) throw new Error("En «Otros» lo paga Ricardo o Andrea.");
+  const existing = id ? await loadExisting(id) : null;
+  if (existing && existing.wallet !== "amex" && existing.wallet !== "otros") {
+    throw new Error("Este gasto es de un Balance: cámbialo desde su Balance.");
+  }
+  const paidBy: PaidBy = isPerson(input.payer) ? input.payer : "otros";
+  const fields = {
+    expense_date: input.date,
+    concept: c.description,
+    amount: c.amount,
+    paid_by: paidBy,
+    wallet: input.kind,
+    pending: paidBy !== "otros" && input.pending === true,
+  };
+  const supabase = await createClient();
+  if (existing) {
+    const { data, error } = await supabase.from("amex_expenses").update(fields).eq("id", existing.id).select("id");
+    if (error) throw dbError(error);
+    if (!data?.length) throw new Error("No se pudo cambiar el gasto (sin permiso).");
+    return { id: String(existing.id) };
+  }
+  const { data, error } = await supabase
+    .from("amex_expenses")
+    .insert({ ...fields, concept_id: null, payment_method_id: null, comments: null, user_id: ctx.userId })
+    .select("id")
+    .single();
+  if (error) {
+    if (input.kind === "otros" && /row-level security/i.test(error.message)) {
+      throw new Error("Para guardar gastos «Otros» falta ejecutar el script 23 en Supabase.");
+    }
+    throw dbError(error);
+  }
+  return { id: String(data.id) };
+}
+
 export async function deletePayment(id: string) {
   await getDataContext();
   const existing = await loadExisting(id);

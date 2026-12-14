@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { homePath } from "@/lib/home";
 
 // /api/cron: tareas de Vercel, sin sesión; la propia ruta exige CRON_SECRET.
 const PUBLIC_PATHS = ["/login", "/privacidad", "/condiciones", "/api/cron"];
@@ -55,9 +56,11 @@ export async function updateSession(request: NextRequest) {
     return copyCookies(response, NextResponse.redirect(url));
   }
 
-  if (user && pathname === "/login") {
+  // Portada: en el móvil, la pantalla Amex (Ricardo, 14/12/2026: lo primero, Sabadell,
+  // Amex y la diferencia); en el ordenador, el Balance de Casa.
+  if (user && (pathname === "/login" || pathname === "/")) {
     const url = request.nextUrl.clone();
-    url.pathname = "/balances/casa";
+    url.pathname = homePath(request.headers);
     url.search = "";
     return copyCookies(response, NextResponse.redirect(url));
   }

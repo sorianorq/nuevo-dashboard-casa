@@ -17,15 +17,14 @@ import type { AmexData } from "@/lib/data/pagos";
 import { addSumanzaChargeAction } from "@/app/(app)/balances/payments-actions";
 import type { LiveMovement, LiveRow } from "@/lib/amex/link";
 import type { SumanzaRecord } from "@/lib/amex/sumanza";
-import { PaymentForm, type PaymentFormProps } from "@/components/pagos/payment-form";
+import { SimpleExpenseForm } from "@/components/pagos/simple-expense-form";
 
-type Shared = Omit<PaymentFormProps, "payment" | "onDone" | "onCancel" | "idPrefix">;
-
-type Props = Shared & {
+type Props = {
   data: AmexData;
   /** Lista del mes: movimientos de Sumanza enlazados con los gastos guardados. */
   rows: LiveRow[];
   live: { ok: true; updatedAt: string | null } | { ok: false; error: string };
+  today: string;
 };
 
 const NO_CONCEPT = "__none";
@@ -36,7 +35,7 @@ const SUPER = "__super";
  * de la American Express, con quién lo paga, fecha, concepto y si está
  * pendiente de abonar a Casa. No suma en ningún Balance.
  */
-export function AmexView({ data, rows, live, ...shared }: Props) {
+export function AmexView({ data, rows, live, today }: Props) {
   const [editing, setEditing] = useState<{ payment: Payment | null; key: number } | null>(null);
   const [adding, setAdding] = useState<LiveMovement | null>(null);
 
@@ -51,7 +50,20 @@ export function AmexView({ data, rows, live, ...shared }: Props) {
       {/* Ricardo, 14/12/2026: sin cuadros arriba; la tabla principal es la de gastos imputados
           y, debajo, los movimientos de Sumanza para comprobar que no falta ninguno. */}
       <div className="space-y-8 lg:space-y-10">
-        <ImputedTable payments={data.month} onOpen={(p) => setEditing({ payment: p, key: Date.now() })} />
+        <ImputedTable
+          id="imputed"
+          title="Gastos imputados"
+          payments={data.month}
+          empty="Sin gastos imputados este mes."
+          onOpen={(p) => setEditing({ payment: p, key: Date.now() })}
+        />
+        <ImputedTable
+          id="others"
+          title="Otros gastos (Ricardo y Andrea)"
+          payments={data.others}
+          empty="Sin otros gastos este mes."
+          onOpen={(p) => setEditing({ payment: p, key: Date.now() })}
+        />
         <ExpenseList
           rows={rows}
           live={live}
@@ -68,7 +80,7 @@ export function AmexView({ data, rows, live, ...shared }: Props) {
         <EditDialog
           key={editing.key}
           payment={editing.payment}
-          shared={shared}
+          today={today}
           onClose={() => setEditing(null)}
         />
       )}
@@ -82,10 +94,16 @@ export function AmexView({ data, rows, live, ...shared }: Props) {
  * Pulsar una fila abre el gasto para cambiarlo.
  */
 function ImputedTable({
+  id,
+  title,
   payments,
+  empty,
   onOpen,
 }: {
+  id: string;
+  title: string;
   payments: Payment[];
+  empty: string;
   onOpen: (p: Payment) => void;
 }) {
   const [onlyPending, setOnlyPending] = useState(false);
@@ -97,10 +115,10 @@ function ImputedTable({
   const cell = "border-b px-2 py-2.5 sm:px-3";
 
   return (
-    <section aria-labelledby="imputed-title" className="space-y-3">
+    <section aria-labelledby={`${id}-title`} data-table={id} className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="imputed-title" className="text-base font-bold lg:text-[17px]">
-          Gastos imputados
+        <h2 id={`${id}-title`} className="text-base font-bold lg:text-[17px]">
+          {title}
         </h2>
         <Chip active={onlyPending} onClick={() => setOnlyPending((v) => !v)} className="rounded-xl">
           Solo pendientes
@@ -112,7 +130,7 @@ function ImputedTable({
       </p>
       {shown.length === 0 ? (
         <p className="fc-float p-4 text-sm text-muted-foreground">
-          {sorted.length ? "Ningún gasto pendiente este mes." : "Sin gastos imputados este mes."}
+          {sorted.length ? "Ningún gasto pendiente este mes." : empty}
         </p>
       ) : (
         <div className="overflow-x-auto fc-float">
@@ -539,14 +557,14 @@ function AddMissingDialog({ movement, onClose }: { movement: LiveMovement; onClo
   );
 }
 
-function EditDialog({ payment, shared, onClose }: { payment: Payment | null; shared: Shared; onClose: () => void }) {
+function EditDialog({ payment, today, onClose }: { payment: Payment | null; today: string; onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{payment ? "Editar gasto" : "Nuevo gasto"}</DialogTitle>
           <DialogDescription>
-            {payment?.purchaseId ? "Compra de Supermercado pagada con Amex." : "American Express · no suma en ningún Balance."}
+            {payment?.purchaseId ? "Compra de Supermercado pagada con Amex." : "No suma en ningún Balance."}
           </DialogDescription>
         </DialogHeader>
         {payment?.purchaseId ? (
@@ -567,7 +585,7 @@ function EditDialog({ payment, shared, onClose }: { payment: Payment | null; sha
             </div>
           </div>
         ) : (
-          <PaymentForm {...shared} payment={payment} idPrefix="dlg" onDone={onClose} onCancel={onClose} />
+          <SimpleExpenseForm payment={payment} today={today} idPrefix="dlg" onDone={onClose} onCancel={onClose} />
         )}
       </DialogContent>
     </Dialog>

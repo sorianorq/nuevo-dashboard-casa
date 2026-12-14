@@ -105,7 +105,7 @@ export async function getBalance(
             .select("id, expense_date, amount, concept_id")
             .in("concept_id", pagosIds)
             .is("purchase_id", null)
-            .neq("wallet", "amex")
+            .not("wallet", "in", "(amex,otros)")
             .gte("expense_date", from)
             .lte("expense_date", to)
             .order("id")

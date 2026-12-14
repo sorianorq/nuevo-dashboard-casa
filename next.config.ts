@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
     // Direcciones de antes de los tres Balances (10/12/2026).
     const casa = "/balances/casa";
     return [
-      { source: "/", destination: casa, permanent: false },
+      // «/» lo decide el proxy: Amex en el móvil, Casa en el ordenador.
       { source: "/balances", destination: casa, permanent: false },
       { source: "/resumen", destination: casa, permanent: false },
       { source: "/contabilidad/presupuesto", destination: `${casa}?ver=presupuesto`, permanent: false },

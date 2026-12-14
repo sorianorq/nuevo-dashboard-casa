@@ -151,7 +151,8 @@ export async function listPayments(ctx: DataContext, ym: YearMonth | null): Prom
   const supabase = await createClient();
   const [rows, methodLists, concepts] = await Promise.all([
     fetchAll((a, b) => {
-      let q = supabase.from("amex_expenses").select(COLUMNS).is("purchase_id", null).neq("wallet", "amex");
+      // Ni la Amex ni «Otros» (registros aparte que no suman en ningún Balance).
+      let q = supabase.from("amex_expenses").select(COLUMNS).is("purchase_id", null).not("wallet", "in", "(amex,otros)");
       if (ym) q = q.gte("expense_date", monthStart(ym)).lte("expense_date", monthEnd(ym));
       return q.order("id").range(a, b);
     }),
@@ -193,6 +194,8 @@ export async function getQuickAddData(ctx: DataContext): Promise<QuickAddData> {
 export type AmexData = {
   /** Gastos de la Amex del mes, del más reciente al más antiguo. */
   month: Payment[];
+  /** Gastos «Otros» del mes (`wallet = 'otros'`): pagados por Ricardo o Andrea sin la Amex. */
+  others: Payment[];
   refs: Record<string, ConceptRef>;
 };
 
@@ -204,7 +207,7 @@ export async function getAmex(ctx: DataContext, ym: YearMonth): Promise<AmexData
       supabase
         .from("amex_expenses")
         .select(COLUMNS)
-        .eq("wallet", "amex")
+        .in("wallet", ["amex", "otros"])
         .gte("expense_date", monthStart(ym))
         .lte("expense_date", monthEnd(ym))
         .order("id")
@@ -212,9 +215,11 @@ export async function getAmex(ctx: DataContext, ym: YearMonth): Promise<AmexData
     ),
     listPagosConcepts(ctx),
   ]);
-  const month = rows.map(toPayment).sort((a, b) => b.date.localeCompare(a.date) || a.description.localeCompare(b.description, "es"));
+  const all = rows.map(toPayment).sort((a, b) => b.date.localeCompare(a.date) || a.description.localeCompare(b.description, "es"));
+  const month = all.filter((p) => p.wallet === "amex");
+  const others = all.filter((p) => p.wallet === "otros");
   const refs = await conceptRefs(ctx, concepts, month.map((p) => p.conceptId).filter((id): id is string => id !== null));
-  return { month, refs };
+  return { month, others, refs };
 }
 
 /** Gastos de la Amex de los 3 días antes y después del mes (para enlazar cargos del borde con Sumanza). */

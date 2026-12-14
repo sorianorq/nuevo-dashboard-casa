@@ -1,6 +1,8 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { homePath } from "@/lib/home";
 import { createClient } from "@/lib/supabase/server";
 
 export type LoginState = { error?: string; email?: string };
@@ -24,7 +26,7 @@ export async function signIn(
     return { error: "Email o contraseña incorrectos.", email };
   }
 
-  redirect(next);
+  redirect(next === "/" ? homePath(await headers()) : next);
 }
 
 /** Solo rutas internas: evita redirecciones abiertas. */
@@ -32,5 +34,5 @@ function safeNext(value: FormDataEntryValue | null) {
   const v = typeof value === "string" ? value : "";
   return v.startsWith("/") && !v.startsWith("//") && !v.startsWith("/\\")
     ? v
-    : "/balances/casa";
+    : "/"; // el proxy lleva a la portada (Amex en el móvil, Casa en el ordenador)
 }

@@ -1,13 +1,10 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState, useTransition } from "react";
-import { usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { ownerFromPath } from "@/lib/balance";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PaymentForm } from "@/components/pagos/payment-form";
-import type { QuickAddData } from "@/lib/data/pagos";
+import { SimpleExpenseForm } from "@/components/pagos/simple-expense-form";
 import { quickAddDataAction } from "@/app/(app)/balances/payments-actions";
 
 type QuickAddContextValue = { open: () => void };
@@ -20,13 +17,11 @@ export function useQuickAdd() {
   return ctx;
 }
 
-/** Alta rápida de gasto (➕ en móvil, «+ Añadir gasto» en ordenador), con el Balance de la pantalla ya elegido. */
+/** Alta rápida de gasto (➕ en móvil, «+ Añadir gasto» en ordenador): el formulario sencillo, Amex u Otros (Ricardo, 14/12/2026). */
 export function QuickAddProvider({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
-  const [state, setState] = useState<{ data: QuickAddData; today: string; key: number } | null>(null);
+  const [state, setState] = useState<{ today: string; key: number } | null>(null);
   const [, start] = useTransition();
-  const onAmex = pathname === "/amex" || pathname.startsWith("/amex/");
 
   const value = useMemo(
     () => ({
@@ -40,7 +35,7 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
             start(() => setIsOpen(false));
             return;
           }
-          start(() => setState({ data: res.data, today: res.today, key: Date.now() }));
+          start(() => setState({ today: res.today, key: Date.now() }));
         });
       },
     }),
@@ -57,18 +52,13 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
         >
           <SheetHeader className="pt-6">
             <SheetTitle className="text-[22px] font-extrabold tracking-tight">Nuevo gasto</SheetTitle>
-            <SheetDescription>{onAmex ? "Con la Amex: no suma en ningún Balance." : "Cuenta en el Balance que elijas."}</SheetDescription>
+            <SheetDescription>Amex u otros pagos. No suma en ningún Balance.</SheetDescription>
           </SheetHeader>
           <div className="px-4 pb-2">
             {state ? (
-              <PaymentForm
+              <SimpleExpenseForm
                 key={state.key}
                 payment={null}
-                methods={state.data.methods}
-                concepts={state.data.concepts}
-                history={state.data.history}
-                defaultOwner={ownerFromPath(pathname) ?? "casa"}
-                defaultAmex={onAmex}
                 today={state.today}
                 idPrefix="quick"
                 onDone={() => setIsOpen(false)}

@@ -47,6 +47,14 @@ control exhaustivo»; sustituye a «cada gasto de la Amex en el Balance de su co
 - Formulario: con Amex, «Lo paga» + «Pendiente de abonar a Casa»; el concepto puede ser de otro
   Balance («Casa › Amazon»). El ➕ en /amex abre con Amex marcada. Importación diaria y «Añadir»:
   pagado por el titular y pendiente (Casa, nunca pendiente).
+- **Móvil más sencillo (14/12/2026, Ricardo):**
+  - En el móvil la portada es **/amex** (`lib/home.ts`, usado por el proxy para «/» y /login y por
+    el inicio de sesión); en el ordenador, /balances/casa. `start_url` del manifiesto y el logo: «/».
+  - **Formulario sencillo** (`components/pagos/simple-expense-form.tsx`, `saveSimpleExpense`): pestaña
+    Amex/Otros, fecha, importe, descripción, pagado por y pendiente. Lo usan el ➕ y editar en /amex.
+  - **Otros** = `wallet = 'otros'`, pagado por Ricardo o Andrea, sin concepto; tabla «Otros gastos»
+    en /amex; excluido de `getBalance` y `listPayments`. **Necesita el script
+    `23_gastos_otros.sql`** (permisos RLS para `wallet = 'otros'`); sin él, guardar «Otros» avisa.
 - Comprobado en local (390 y 1440 px, sin errores, sin desbordes): resumen, cuadre, lista (sin
   Sumanza, lo guardado), editar (sin guardar) y ➕. Sin probar en local: Sumanza en directo (clave
   local no válida) y guardar / marcar como abonados (datos reales).
