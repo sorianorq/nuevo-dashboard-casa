@@ -47,7 +47,7 @@ export function BalanceMonthList({
             strong ? "font-extrabold" : "font-semibold",
             v === null && "font-medium text-muted-foreground",
             tone === "positive" && "text-positive",
-            tone === "warning" && "text-warning",
+            tone === "warning" && "text-negative",
           )}
         >
           {v === null ? "—" : view === "desvio" ? formatSignedAmount(v) : formatAmount(v)}
@@ -152,7 +152,7 @@ export function BalanceMonthList({
             className={cn(
               "text-lg font-extrabold tabular-nums",
               result > 0.004 && "text-positive",
-              result < -0.004 && "text-warning",
+              result < -0.004 && "text-negative",
             )}
           >
             {result > 0.004 ? "▲ " : result < -0.004 ? "▼ " : ""}

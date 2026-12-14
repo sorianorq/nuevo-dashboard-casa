@@ -76,14 +76,14 @@ function Tile({ row, month, income }: { row: BalanceRow; month: number; income: 
       <span className="truncate text-xs font-semibold text-muted-foreground" title={row.name}>
         {row.name}
       </span>
-      <span className={cn("text-[17px] leading-none font-extrabold tabular-nums", over && "text-warning")}>
+      <span className={cn("text-[17px] leading-none font-extrabold tabular-nums", over && "text-negative")}>
         {formatAmount(real)}
       </span>
       {hasBudget ? (
         <span className="space-y-1">
           <span className="block h-1 overflow-hidden rounded-full bg-track" aria-hidden>
             <span
-              className={cn("block h-full rounded-full", over ? "bg-warning" : "bg-brand")}
+              className={cn("block h-full rounded-full", over ? "bg-negative" : "bg-brand")}
               style={{ width: `${Math.min(100, Math.max(0, share * 100))}%` }}
             />
           </span>

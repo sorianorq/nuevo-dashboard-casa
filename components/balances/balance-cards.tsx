@@ -83,10 +83,10 @@ export function BalanceCards({
       />
       <StatCard
         icon={Wallet}
-        tone={over ? "var(--warning)" : "var(--positive)"}
+        tone={over ? "var(--negative)" : "var(--positive)"}
         label={over ? "Te pasas del presupuesto" : "Queda de presupuesto"}
         value={left ? <AnimatedNumber value={Math.abs(left.budget - left.spent)} kind="amount" /> : "—"}
-        valueClassName={over ? "text-warning" : undefined}
+        valueClassName={over ? "text-negative" : undefined}
         note={
           left ? (
             <>
@@ -164,7 +164,7 @@ async function Difference({
     <StatCard
       {...card}
       value={<AnimatedNumber value={value} kind="amount" />}
-      valueClassName={cn(value < 0 && "text-warning")}
+      valueClassName={cn(value < 0 && "text-negative")}
       note={value < 0 ? `Falta en ${account} para cubrir la Amex` : `${account} menos lo adeudado en la Amex`}
     />
   );
@@ -181,7 +181,7 @@ async function Balance({ card, balances }: { card: CardBase; balances: Promise<L
     <StatCard
       {...card}
       value={ok.length ? <AnimatedNumber value={total} kind="amount" /> : "—"}
-      valueClassName={cn(ok.length && total < 0 && "text-warning")}
+      valueClassName={cn(ok.length && total < 0 && "text-negative")}
       note={
         error ? (
           <span className="line-clamp-2 text-warning" title={error}>

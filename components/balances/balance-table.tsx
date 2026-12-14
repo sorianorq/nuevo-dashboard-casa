@@ -103,7 +103,7 @@ export function BalanceTable({
                 i + 1 === currentMonth && "bg-brand-soft/60",
                 v === null && "text-muted-foreground",
                 (tone ?? resultTone) === "positive" && "text-positive",
-                (tone ?? resultTone) === "warning" && "text-warning",
+                (tone ?? resultTone) === "warning" && "text-negative",
                 opts.strong && "font-extrabold",
               )}
             >
@@ -138,9 +138,9 @@ export function BalanceTable({
             "border-b py-2 pr-4 pl-2 text-right font-extrabold whitespace-nowrap tabular-nums",
             total === null && "text-muted-foreground",
             signed && total !== null && deviationTone(total, section) === "positive" && "text-positive",
-            signed && total !== null && deviationTone(total, section) === "warning" && "text-warning",
+            signed && total !== null && deviationTone(total, section) === "warning" && "text-negative",
             !signed && section === "resultado" && total !== null && total > 0 && "text-positive",
-            !signed && section === "resultado" && total !== null && total < 0 && "text-warning",
+            !signed && section === "resultado" && total !== null && total < 0 && "text-negative",
           )}
         >
           {total === null ? "—" : signed || section === "resultado" ? formatCellSigned(total) : formatCellRounded(total)}

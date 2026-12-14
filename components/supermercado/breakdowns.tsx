@@ -38,7 +38,7 @@ export function CategoryList({ categories, isCurrentMonth }: { categories: Categ
                       <span
                         className={cn(
                           "text-xs font-semibold",
-                          tone === "warning" && "text-warning",
+                          tone === "warning" && "text-negative",
                           tone === "positive" && "text-positive",
                           tone === null && "text-muted-foreground",
                         )}

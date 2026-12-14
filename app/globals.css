@@ -3,19 +3,19 @@
 @import "shadcn/tailwind.css";
 
 /*
- * Finanzas Casa · Estilo A, paleta «Grafito y lima» · especificación, apartado 4.
+ * Finanzas Casa · Estilo A, paleta «Crema y ámbar» · especificación, apartado 4.
  *
  * Los colores SOLO se definen aquí. Los componentes usan utilidades de
  * Tailwind que apuntan a estos tokens; nunca valores sueltos.
  *
  * Variables CSS (nombres exactos de la especificación):
  *   --bg --surface --border --text --muted --accent --accent-soft
- *   --positive --warning --track --hl --on-hl
+ *   --positive --warning --negative --track --hl --on-hl
  *
  * Ojo con dos nombres que en shadcn significan otra cosa:
  *   - shadcn usa `bg-muted` / `bg-accent` como FONDOS suaves (hover, menús).
  *     Aquí se enlazan a --track y --accent-soft.
- *   - El dorado (--accent) se usa con `bg-brand`, `text-brand`, `border-brand`.
+ *   - El acento (--accent) se usa con `bg-brand`, `text-brand`, `border-brand`.
  *   - El gris de texto (--muted) se usa con `text-muted-foreground`.
  *
  * Modo oscuro: otro juego de los mismos tokens en [data-theme="dark"].
@@ -24,26 +24,30 @@
 @custom-variant dark (&:is([data-theme="dark"] *));
 
 :root {
-  /* Tokens de la especificación (paleta «Grafito y lima», 02/12/2026) */
-  --bg: #f4f4f2;
+  /* Tokens de la especificación (paleta «Crema y ámbar», cálida; 14/12/2026) */
+  --bg: #faf7f2;
   --surface: #ffffff;
-  --border: #e8e8e6;
-  --text: #0b0b0c;
-  --muted: #5e6066;
-  --accent: #0b0b0c;
-  --accent-soft: #eff7dc;
-  --positive: #1a7f4b;
-  --warning: #c2410c;
-  --track: #ececea;
-  /* Campo de color (lima) y el texto que va encima: cifra principal, logo. */
-  --hl: #c7f26b;
-  --on-hl: #0b0b0c;
+  --border: #e8e0d4;
+  --text: #1f1a17;
+  --muted: #6e6259;
+  /* Acento en texto, barras y foco (contraste ≥ 4,5:1 sobre --bg y --surface). */
+  --accent: #9a4a12;
+  --accent-soft: #fbebd3;
+  --positive: #2f7d4f;
+  /* Avisos: pendiente, sin concepto, errores de conexión. */
+  --warning: #a35208;
+  /* Excesos y negativos: te pasas del presupuesto, falta dinero. */
+  --negative: #b42318;
+  --track: #f3eee6;
+  /* Campo de color (ámbar) y el texto que va encima: cifra principal, logo. */
+  --hl: #e08a1e;
+  --on-hl: #1f1a17;
 
   /* Series de los gráficos (contraste ≥ 3:1 sobre --surface). El color sigue
-     al concepto en todo el Resumen: ingresos, gastos, ahorro. */
-  --series-income: #0b0b0c;
-  --series-expense: #8e8e8a;
-  --series-savings: #4e9f1f;
+     al concepto: ingresos, gastos, ahorro. */
+  --series-income: #2f7d4f;
+  --series-expense: #c0562b;
+  --series-savings: #a87a12;
 
   /* Papeles de shadcn → tokens */
   --background: var(--bg);
@@ -52,13 +56,14 @@
   --card-foreground: var(--text);
   --popover: var(--surface);
   --popover-foreground: var(--text);
-  --primary: var(--text);
-  --primary-foreground: var(--surface);
+  /* Botón principal en ámbar con texto oscuro (paleta cálida, 14/12/2026). */
+  --primary: var(--hl);
+  --primary-foreground: var(--on-hl);
   --secondary: var(--track);
   --secondary-foreground: var(--text);
   --muted-foreground: var(--muted);
   --accent-foreground: var(--text);
-  --destructive: var(--warning);
+  --destructive: var(--negative);
   --input: var(--border);
   --ring: var(--accent);
 
@@ -90,21 +95,23 @@
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0b0b0c;
-  --surface: #161618;
-  --border: #26262a;
-  --text: #f2f2f0;
-  --muted: #a0a2a8;
-  --accent: #c7f26b;
-  --accent-soft: #23291a;
-  --positive: #6fd08c;
-  --warning: #ff8a5b;
-  --track: #222225;
-  --hl: #c7f26b;
-  --on-hl: #0b0b0c;
-  --series-income: #f2f2f0;
-  --series-expense: #6b6b70;
-  --series-savings: #c7f26b;
+  /* Oscuro cálido: marrón tostado en vez de gris (14/12/2026). */
+  --bg: #171311;
+  --surface: #221c19;
+  --border: #352d28;
+  --text: #f5efe6;
+  --muted: #b3a597;
+  --accent: #f0a04b;
+  --accent-soft: #3a2a1a;
+  --positive: #7fcf98;
+  --warning: #f2b45c;
+  --negative: #ff8a7a;
+  --track: #2c2420;
+  --hl: #e08a1e;
+  --on-hl: #1f1a17;
+  --series-income: #7fcf98;
+  --series-expense: #e8875e;
+  --series-savings: #e0b44a;
 }
 
 /* Lienzo de Flujo de dinero (React Flow) con los tokens, en claro y oscuro. */
@@ -152,6 +159,7 @@
   --color-on-hl: var(--on-hl);
   --color-positive: var(--positive);
   --color-warning: var(--warning);
+  --color-negative: var(--negative);
   --color-series-income: var(--series-income);
   --color-series-expense: var(--series-expense);
   --color-series-savings: var(--series-savings);

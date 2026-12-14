@@ -47,6 +47,10 @@ control exhaustivo»; sustituye a «cada gasto de la Amex en el Balance de su co
 - Formulario: con Amex, «Lo paga» + «Pendiente de abonar a Casa»; el concepto puede ser de otro
   Balance («Casa › Amazon»). El ➕ en /amex abre con Amex marcada. Importación diaria y «Añadir»:
   pagado por el titular y pendiente (Casa, nunca pendiente).
+- **Paleta «Crema y ámbar» (14/12/2026, Ricardo):** propuesta con ui-ux-pro-max y aprobada; sustituye a
+  «Grafito y lima» en `app/globals.css` (claro y oscuro cálido) y en la especificación, apartado 4.
+  Token nuevo `--negative` (rojo) para excesos y negativos; `--warning` queda para avisos. Botón
+  principal en ámbar (`--primary` = `--hl`). Contrastes comprobados (texto ≥ 4,5:1, series ≥ 3:1).
 - **Fichas por concepto (14/12/2026, Ricardo):** en la pantalla de cada Balance, bajo las cuatro
   cifras, «Gastos de <mes>»: una ficha pequeña por concepto de Gastos con lo del mes (y barra sobre
   su presupuesto, en naranja si se pasa), en el orden y los grupos de la hoja (Casa empieza por

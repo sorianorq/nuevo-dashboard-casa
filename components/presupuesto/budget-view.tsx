@@ -225,7 +225,7 @@ function Summary({
           {isExpense ? "Gastos" : "Inversión"} de {monthLabel}
         </h2>
         {ratio !== null && (
-          <span className={cn("text-[13px] font-bold", warn ? "text-warning" : "text-brand")}>{formatPercent(ratio)}</span>
+          <span className={cn("text-[13px] font-bold", warn ? "text-negative" : "text-brand")}>{formatPercent(ratio)}</span>
         )}
       </div>
       {budgetTotal > 0 ? (
@@ -243,7 +243,7 @@ function Summary({
             />
           )}
           {isExpense ? (
-            <p className={cn("mt-2 text-sm font-bold", left < 0 ? "text-warning" : "text-positive")}>
+            <p className={cn("mt-2 text-sm font-bold", left < 0 ? "text-negative" : "text-positive")}>
               {left >= 0 ? `Quedan ${formatAmount(left)}` : `▲ Te pasas en ${formatAmount(-left)}`}
               {data.isCurrentMonth && <span className="font-normal text-muted-foreground"> · a día {data.day}</span>}
             </p>
@@ -614,7 +614,7 @@ function Bar({ ratio, warn, className, label }: { ratio: number; warn?: boolean;
       className={cn("overflow-hidden rounded-full bg-track", className)}
     >
       <div
-        className={cn("fc-grow-x h-full rounded-full", warn ? "bg-warning" : "bg-brand")}
+        className={cn("fc-grow-x h-full rounded-full", warn ? "bg-negative" : "bg-brand")}
         style={{ width: `${Math.min(100, Math.max(0, ratio * 100))}%` }}
       />
     </div>
@@ -758,7 +758,7 @@ function BudgetTable({
                   {showPct && (
                     <td className={cn(td, "hidden text-muted-foreground sm:table-cell")}>{hasAmount && !gone ? pct : "—"}</td>
                   )}
-                  <td className={cn(td, warn && "font-bold text-warning")}>{formatAmount(l.spent)}</td>
+                  <td className={cn(td, warn && "font-bold text-negative")}>{formatAmount(l.spent)}</td>
                   {editing ? (
                     <td className={cn(td, "px-1")}>
                       <Button
@@ -773,7 +773,7 @@ function BudgetTable({
                       </Button>
                     </td>
                   ) : (
-                    <td className={cn(td, "font-bold whitespace-nowrap", over ? "text-warning" : "text-foreground")}>
+                    <td className={cn(td, "font-bold whitespace-nowrap", over ? "text-negative" : "text-foreground")}>
                       {diff === null ? (
                         <span className="font-normal text-muted-foreground">sin presup.</span>
                       ) : isExpense ? (
