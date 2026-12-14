@@ -43,7 +43,7 @@ export function BudgetRings({ block, month, title }: { block: BalanceBlock | und
   const label = rings.map((r) => `${r.name} al ${Math.round((r.real / r.budget) * 100)} % de su presupuesto`).join(", ");
 
   return (
-    <section aria-labelledby="anillos" className="mb-6 fc-float p-4 lg:mb-8 lg:p-5">
+    <section aria-labelledby="anillos" className="fc-float p-4 lg:p-5">
       <h2 id="anillos" className="mb-3 text-base font-bold lg:text-[17px]">
         {title}
       </h2>
@@ -74,7 +74,7 @@ export function BudgetRings({ block, month, title }: { block: BalanceBlock | und
             );
           })}
         </svg>
-        <ul className="flex min-w-40 flex-1 flex-col gap-3 lg:grid lg:grid-cols-3 lg:gap-6">
+        <ul className="flex min-w-40 flex-1 flex-col gap-3">
           {rings.map((r, i) => {
             const over = r.real > r.budget + 0.005;
             return (
