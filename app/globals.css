@@ -3,7 +3,7 @@
 @import "shadcn/tailwind.css";
 
 /*
- * Finanzas Casa · Estilo A, paleta «Crema y ámbar» · especificación, apartado 4.
+ * Finanzas Casa · Estilo A, colores de Apple · especificación, apartado 4.
  *
  * Los colores SOLO se definen aquí. Los componentes usan utilidades de
  * Tailwind que apuntan a estos tokens; nunca valores sueltos.
@@ -24,30 +24,30 @@
 @custom-variant dark (&:is([data-theme="dark"] *));
 
 :root {
-  /* Tokens de la especificación (paleta «Crema y ámbar», cálida; 14/12/2026) */
-  --bg: #faf7f2;
+  /* Tokens de la especificación (colores de Apple, 14/12/2026). En texto se usan
+     las variantes oscuras de Apple para que lleguen a 4,5:1. */
+  --bg: #f2f2f7;
   --surface: #ffffff;
-  --border: #e8e0d4;
-  --text: #1f1a17;
-  --muted: #6e6259;
-  /* Acento en texto, barras y foco (contraste ≥ 4,5:1 sobre --bg y --surface). */
-  --accent: #9a4a12;
-  --accent-soft: #fbebd3;
-  --positive: #2f7d4f;
-  /* Avisos: pendiente, sin concepto, errores de conexión. */
-  --warning: #a35208;
-  /* Excesos y negativos: te pasas del presupuesto, falta dinero. */
-  --negative: #b42318;
-  --track: #f3eee6;
-  /* Campo de color (ámbar) y el texto que va encima: cifra principal, logo. */
-  --hl: #e08a1e;
-  --on-hl: #1f1a17;
+  --border: #e5e5ea;
+  --text: #1c1c1e;
+  --muted: #6c6c70;
+  /* Azul de Apple para enlaces, barras y foco. */
+  --accent: #0066cc;
+  --accent-soft: #e5f0ff;
+  --positive: #1f7a35;
+  /* Avisos: pendiente, sin concepto, errores de conexión (naranja de Apple). */
+  --warning: #c93400;
+  /* Excesos y negativos: te pasas del presupuesto, falta dinero (rojo de Apple). */
+  --negative: #d70015;
+  --track: #e3e3e8;
+  /* Botón principal: azul de Apple con texto blanco. */
+  --hl: #0071e3;
+  --on-hl: #ffffff;
 
-  /* Series de los gráficos (contraste ≥ 3:1 sobre --surface). El color sigue
-     al concepto: ingresos, gastos, ahorro. */
-  --series-income: #2f7d4f;
-  --series-expense: #c0562b;
-  --series-savings: #a87a12;
+  /* Series de los gráficos y color de las etiquetas de las cifras (≥ 4,5:1). */
+  --series-income: #1f7a35;
+  --series-expense: #c93400;
+  --series-savings: #5856d6;
 
   /* Papeles de shadcn → tokens */
   --background: var(--bg);
@@ -56,7 +56,7 @@
   --card-foreground: var(--text);
   --popover: var(--surface);
   --popover-foreground: var(--text);
-  /* Botón principal en ámbar con texto oscuro (paleta cálida, 14/12/2026). */
+  /* Botón principal en azul de Apple con texto blanco. */
   --primary: var(--hl);
   --primary-foreground: var(--on-hl);
   --secondary: var(--track);
@@ -95,23 +95,23 @@
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  /* Oscuro cálido: marrón tostado en vez de gris (14/12/2026). */
-  --bg: #171311;
-  --surface: #221c19;
-  --border: #352d28;
-  --text: #f5efe6;
-  --muted: #b3a597;
-  --accent: #f0a04b;
-  --accent-soft: #3a2a1a;
-  --positive: #7fcf98;
-  --warning: #f2b45c;
-  --negative: #ff8a7a;
-  --track: #2c2420;
-  --hl: #e08a1e;
-  --on-hl: #1f1a17;
-  --series-income: #7fcf98;
-  --series-expense: #e8875e;
-  --series-savings: #e0b44a;
+  /* Oscuro de Apple (14/12/2026). */
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --border: #38383a;
+  --text: #ffffff;
+  --muted: #aeaeb2;
+  --accent: #0a84ff;
+  --accent-soft: #0a2a4d;
+  --positive: #30d158;
+  --warning: #ff9f0a;
+  --negative: #ff453a;
+  --track: #2c2c2e;
+  --hl: #0071e3;
+  --on-hl: #ffffff;
+  --series-income: #30d158;
+  --series-expense: #ff9f0a;
+  --series-savings: #a5a3ff;
 }
 
 /* Lienzo de Flujo de dinero (React Flow) con los tokens, en claro y oscuro. */
@@ -128,7 +128,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  /* Letra del sistema de Apple (SF) en iPhone y Mac; Manrope en el resto. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
 
   --color-background: var(--background);
@@ -186,8 +187,8 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  /* Tarjetas: 20 px (especificación) */
-  --radius-card: 20px;
+  /* Tarjetas: 22 px, como los widgets de Apple */
+  --radius-card: 22px;
 }
 
 @layer base {
@@ -235,12 +236,18 @@
     color: var(--accent);
   }
   /*
-   * Tarjeta: plana, sin borde ni sombra; se separa del fondo solo por el
-   * color de --surface sobre --bg (estilo minimalista, 02/12/2026).
+   * Tarjeta tipo widget de Apple (14/12/2026): blanca, esquinas de 22 px y
+   * sombra muy suave; en oscuro, sin sombra.
    */
   .fc-float {
     background: var(--surface);
     border-radius: var(--radius-card);
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.04),
+      0 8px 24px rgb(0 0 0 / 0.06);
+  }
+  [data-theme="dark"] .fc-float {
+    box-shadow: none;
   }
   /* Barra de scroll siempre visible (macOS la oculta si no se define). */
   .scrollbar-visible {

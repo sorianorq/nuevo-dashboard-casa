@@ -3,12 +3,12 @@ import { cn } from "@/lib/utils";
 import { AnimatedIcon } from "@/components/ui/animated-icon";
 
 /**
- * Grupo de cifras en una sola tarjeta (estilo del Resumen): celdas separadas
- * por una línea fina. 2 columnas en móvil y 4 desde `lg`.
+ * Grupo de cifras: cada una en su tarjeta tipo widget de Apple (14/12/2026).
+ * 2 columnas en móvil y 4 desde `lg`.
  */
 export function StatGroup({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-card bg-border lg:grid-cols-4", className)}>
+    <div className={cn("grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4", className)}>
       {children}
     </div>
   );
@@ -42,18 +42,28 @@ export function StatCard({
   tone?: string;
 }) {
   return (
-    <section className="flex min-w-0 flex-col gap-1 bg-surface p-4 lg:px-5 lg:py-4">
-      <h2 className="flex items-center gap-2.5 text-[13px] font-semibold text-muted-foreground">
-        {icon && <IconBubble icon={icon} tone={tone} />}
+    <section className="fc-float flex min-w-0 flex-col gap-1 px-4 pt-3.5 pb-4 lg:px-[18px] lg:pt-4 lg:pb-5">
+      {/* Cabecera como en los widgets de Apple: icono y nombre en el color de la cifra. */}
+      <h2 className="flex items-center gap-1.5 text-[15px] font-semibold" style={tone ? { color: tone } : undefined}>
+        {icon && <WidgetIcon icon={icon} />}
         <span className="line-clamp-2 min-w-0 leading-tight lg:line-clamp-1">{label}</span>
       </h2>
-      <p className={cn("mt-1 truncate text-[20px] leading-tight font-extrabold tracking-tight tabular-nums lg:text-[22px]", valueClassName)}>
+      <p className={cn("mt-2.5 truncate text-[24px] leading-tight font-bold tracking-[-0.03em] tabular-nums lg:text-[30px]", valueClassName)}>
         {value}
       </p>
       {spark && <div className="pt-1">{spark}</div>}
       {footer && <div className="min-h-4">{footer}</div>}
       {note && <p className="text-xs leading-snug text-muted-foreground tabular-nums lg:truncate">{note}</p>}
     </section>
+  );
+}
+
+/** Icono de un widget: sin burbuja, del color del texto de su cabecera. */
+function WidgetIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <AnimatedIcon name={Icon.displayName} className="size-[18px] shrink-0">
+      <Icon className="size-[18px]" strokeWidth={2.3} aria-hidden />
+    </AnimatedIcon>
   );
 }
 

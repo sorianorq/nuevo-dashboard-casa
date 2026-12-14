@@ -57,7 +57,7 @@ export function MonthSelect({
   };
 
   return (
-    <div className={cn("relative", className)}>
+    <div className={cn("relative", className ?? "w-fit")}>
       <select
         aria-label="Mes"
         value={ym ? ymKey(ym) : ALL}

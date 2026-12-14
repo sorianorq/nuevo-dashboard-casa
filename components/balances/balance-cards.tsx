@@ -125,7 +125,7 @@ export function AccountAndAmexCards({
   const amex = { icon: CreditCard, tone: "var(--series-expense)", label: "Adeudado en la Amex" };
   const diff = { icon: Scale, tone: "var(--series-income)", label: "Diferencia" };
   return (
-    <div className="mb-5 grid grid-cols-1 gap-px overflow-hidden rounded-card bg-border sm:grid-cols-3 lg:mb-6">
+    <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:mb-6 lg:gap-4">
       {linked ? (
         <Suspense fallback={<StatCard {...bank} value={<Pulse />} note="Preguntando al banco…" />}>
           <Balance card={bank} balances={balances} />

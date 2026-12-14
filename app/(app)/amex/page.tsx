@@ -78,7 +78,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/amex">["sea
         owed={getAmexOwed()}
       />
       <div className="mb-5 lg:mb-6">
-        <MonthSelect ym={ym} minYm={{ year: currentYm.year - 2, month: 1 }} maxYm={currentYm} pathname={PATH} params={{}} />
+        <MonthSelect ym={ym} minYm={{ year: currentYm.year - 2, month: 1 }} maxYm={currentYm} pathname={PATH} params={{}} className="w-full sm:w-72" />
       </div>
       <AmexView
         data={data}

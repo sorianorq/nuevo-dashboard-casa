@@ -1158,3 +1158,5 @@ lib/import/                            normalize, suggest, hash (servidor)
 lib/balance.ts, lib/labels.ts          roles, Balances, etiquetas compartidas
 supabase/sql/                          scripts para que Ricardo los revise y ejecute
 ```
+
+- **Estilo Apple (14/12/2026):** Ricardo aprobó el dashboard de prueba y pidió pasarlo a la app. Colores del sistema de Apple (fondo `#F2F2F7`, azul `#0071E3` en el botón principal, verde/naranja/rojo/índigo de Apple en sus variantes legibles), letra del sistema con Manrope de respaldo, tarjetas tipo widget (radio 22 px, sombra suave), menú como control segmentado y barra translúcida. Claro y oscuro comprobados a 390 y 1440 px. Pendiente si lo pide: anillos de presupuesto, barras por mes tipo Salud y lista agrupada de iOS.

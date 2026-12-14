@@ -37,33 +37,33 @@ Supermercado      /supermercado
 - **Móvil:** al entrar (y desde el logo) se abre la pantalla Amex, con Sabadell, Amex y la diferencia lo primero (Ricardo, 14/12/2026). El «+» de alta rápida de gasto es un botón flotante abajo a la derecha.
 - Las direcciones antiguas redirigen a su equivalente en Casa.
 
-## 4. Diseño · estilo A, paleta «Crema y ámbar» (minimalista y cálida; 14/12/2026)
+## 4. Diseño · estilo A, colores y tarjetas de Apple (14/12/2026)
 
-Propuesta con ui-ux-pro-max (estilo minimalista/suizo, paleta «tinta cálida + ámbar sobre crema»), aprobada por Ricardo el 14/12/2026; sustituye a «Grafito y lima». Definir como tokens (CSS variables + tema Tailwind/shadcn), nunca colores sueltos en componentes:
+Aprobado por Ricardo el 14/12/2026 a partir del dashboard de prueba; sustituye a «Crema y ámbar». Colores del sistema de Apple; en texto se usan sus variantes oscuras para llegar a 4,5:1. Definir como tokens (CSS variables + tema Tailwind/shadcn), nunca colores sueltos en componentes:
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--bg` | `#FAF7F2` | Fondo app (crema) |
-| `--surface` | `#FFFFFF` | Tarjetas, barra superior, tablas |
-| `--border` | `#E8E0D4` | Bordes y separadores |
-| `--text` | `#1F1A17` | Texto principal |
-| `--muted` | `#6E6259` | Texto secundario |
-| `--accent` | `#9A4A12` | Acento en texto, barras y foco |
-| `--accent-soft` | `#FBEBD3` | Fondos activos |
-| `--positive` | `#2F7D4F` | Ingresos, mejoras |
-| `--warning` | `#A35208` | Avisos: pendiente, sin concepto, errores de conexión |
-| `--negative` | `#B42318` | Excesos y negativos: te pasas, falta dinero |
-| `--track` | `#F3EEE6` | Fondo de barras de progreso, pestañas e iconos |
-| `--hl` | `#E08A1E` | Ámbar: botón principal, cifra destacada, logo |
-| `--on-hl` | `#1F1A17` | Texto sobre `--hl` |
+| `--bg` | `#F2F2F7` | Fondo app (gris de iOS) |
+| `--surface` | `#FFFFFF` | Tarjetas, tablas |
+| `--border` | `#E5E5EA` | Bordes y separadores |
+| `--text` | `#1C1C1E` | Texto principal |
+| `--muted` | `#6C6C70` | Texto secundario |
+| `--accent` | `#0066CC` | Azul de Apple en texto, enlaces, barras y foco |
+| `--accent-soft` | `#E5F0FF` | Fondos activos |
+| `--positive` | `#1F7A35` | Ingresos, mejoras |
+| `--warning` | `#C93400` | Avisos: pendiente, sin concepto, errores de conexión (naranja) |
+| `--negative` | `#D70015` | Excesos y negativos: te pasas, falta dinero (rojo) |
+| `--track` | `#E3E3E8` | Fondo de barras de progreso y del control segmentado |
+| `--hl` | `#0071E3` | Botón principal y logo |
+| `--on-hl` | `#FFFFFF` | Texto sobre `--hl` |
 
-Series de gráficos: ingresos `#2F7D4F`, gastos `#C0562B`, ahorro `#A87A12`. Para categorías (hasta seis, ≥ 3:1 sobre blanco): terracota `#C0562B`, mostaza `#A87A12`, salvia `#5E8C61`, petróleo `#2F7480`, ciruela `#8A5A8C`, piedra `#8C7B6B`. Comparar conceptos con barras horizontales ordenadas y el importe escrito; evolución con líneas (presupuesto en discontinua); nada de tartas de más de 5 partes.
+Series de gráficos: ingresos `#1F7A35`, gastos `#C93400`, ahorro `#5856D6` (índigo). Comparar conceptos con barras horizontales ordenadas y el importe escrito; evolución con líneas o barras por mes (presupuesto en discontinua); nada de tartas de más de 5 partes. Si un color de Apple no llega a 3:1 sobre blanco, la cifra va escrita al lado.
 
-- Tipografía **Manrope** (400–800) vía `next/font`. Título de página 28 px (móvil) / 32 px (ordenador); etiqueta de sección encima en mayúsculas 12 px acento; texto 14 px; mínimo 11 px.
-- Tarjetas planas: radio 20 px, sin borde ni sombra (se separan del fondo por color); iconos de sección dentro de una burbuja `--track`; botones ≥ 44 px de alto; pestañas segmentadas sobre `--track`.
+- Tipografía del sistema de Apple (`-apple-system`, SF Pro) en iPhone y Mac; Manrope (vía `next/font`) en el resto. Título de página 28 px (móvil) / 32 px (ordenador); texto 14 px; mínimo 11 px; cifras grandes en negrita con interletra negativa.
+- Tarjetas tipo widget: blancas, radio 22 px, sin borde y con sombra muy suave (sin sombra en oscuro); cabecera con icono y nombre en el color de la cifra. Botones ≥ 44 px de alto; el botón principal es redondeado. Menú superior como control segmentado sobre `--track`, con la barra translúcida.
 - Ingresos con «+» en `--positive`; gastos con «−». El color nunca es la única señal (▲/▼ o signo).
 - Accesibilidad: contraste ≥ 4,5:1, foco visible, `aria-label` en botones de solo icono.
-- **Modo oscuro** (cálido, 14/12/2026): los mismos tokens en `[data-theme="dark"]` — `--bg #171311`, `--surface #221C19`, `--border #352D28`, `--text #F5EFE6`, `--muted #B3A597`, `--accent #F0A04B`, `--accent-soft #3A2A1A`, `--positive #7FCF98`, `--warning #F2B45C`, `--negative #FF8A7A`, `--track #2C2420`, `--hl #E08A1E`, `--on-hl #1F1A17`; series: ingresos `#7FCF98`, gastos `#E8875E`, ahorro `#E0B44A`. Por defecto sigue al sistema; en Ajustes › Apariencia se elige Sistema, Claro u Oscuro (se guarda en el navegador).
+- **Modo oscuro** (Apple, 14/12/2026): los mismos tokens en `[data-theme="dark"]` — `--bg #000000`, `--surface #1C1C1E`, `--border #38383A`, `--text #FFFFFF`, `--muted #AEAEB2`, `--accent #0A84FF`, `--accent-soft #0A2A4D`, `--positive #30D158`, `--warning #FF9F0A`, `--negative #FF453A`, `--track #2C2C2E`, `--hl #0071E3`, `--on-hl #FFFFFF`; series: ingresos `#30D158`, gastos `#FF9F0A`, ahorro `#A5A3FF`. Por defecto sigue al sistema; en Ajustes › Apariencia se elige Sistema, Claro u Oscuro (se guarda en el navegador).
 
 ## 5. Base de datos (existente, ya preparada con los scripts 01 y 03)
 

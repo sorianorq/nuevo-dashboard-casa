@@ -9,7 +9,7 @@
 - Amex: la lista (`amex_expenses` con `wallet = 'amex'`) es un registro aparte y no suma en ningún Balance; Casa cuenta la Amex por el recibo mensual del banco. Los gastos «Otros» (`wallet = 'otros'`) tampoco suman en ningún Balance.
 - Movimientos: solo `flow = 'normal'` cuenta en ingresos y gastos.
 - Supermercado: usar `supermarket_purchases` y agrupar por `catId`. No usar `purchase_batches` / `purchase_items`.
-- Estilo A: colores solo mediante los tokens de la especificación; Manrope; cifras `tabular-nums` y formato `es-ES`.
+- Estilo A: colores solo mediante los tokens de la especificación (colores de Apple); letra del sistema de Apple con Manrope de respaldo; cifras `tabular-nums` y formato `es-ES`.
 - Next.js: esta versión puede traer cambios incompatibles con lo que conoces. Antes de usar una API, consulta la documentación incluida en `node_modules/next/dist/docs/` y respeta los avisos de obsolescencia.
 - Antes de dar algo por terminado: `npm run lint`, `npm run build` y prueba manual en ancho móvil (390 px) y ordenador (1440 px).
 - Commits pequeños y con mensaje en español. Después de cada commit, haz push a `main` sin preguntar (decisión de Ricardo, 30/11/2026); cada push publica en Vercel.

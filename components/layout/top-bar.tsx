@@ -13,10 +13,11 @@ import { NavIcon } from "./nav-icon";
 import { ThemeToggle } from "./theme-picker";
 import { useQuickAdd } from "./quick-add";
 
+/* Menú como control segmentado de Apple (14/12/2026): la sección activa, en blanco con sombra. */
 const LINK =
-  "flex min-h-11 items-center justify-center gap-2 rounded-xl px-2.5 text-sm font-bold transition-colors lg:px-3.5";
+  "flex min-h-10 items-center justify-center gap-2 rounded-[9px] px-2.5 text-[13px] font-semibold transition-colors lg:px-3.5";
 const LINK_STATE = (active: boolean) =>
-  active ? "bg-brand-soft text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground";
+  active ? "bg-surface text-foreground shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-foreground/80 hover:text-foreground";
 
 /**
  * Barra superior (sustituye al menú lateral y a la barra inferior; decisión de
@@ -29,7 +30,7 @@ export function TopBar() {
   const quickAdd = useQuickAdd();
 
   return (
-    <header className="sticky top-0 z-30 border-b bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-border/80 bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150">
       <div className="mx-auto flex h-14 w-full max-w-[1240px] items-center gap-1 px-3 lg:h-16 lg:gap-3 lg:px-8">
         <Link href="/" aria-label="Finanzas Casa · Inicio" className="mr-1 shrink-0 rounded-xl">
           <Logo compact className="xl:hidden" />
@@ -37,7 +38,7 @@ export function TopBar() {
         </Link>
 
         <nav aria-label="Principal" className="min-w-0 flex-1 lg:flex lg:justify-center">
-          <ul className="flex items-center lg:gap-1">
+          <ul className="flex w-fit items-center gap-0.5 rounded-[11px] bg-track p-0.5">
             {NAV.map((section) => (
               <li key={section.id}>
                 {section.children ? (
@@ -56,7 +57,7 @@ export function TopBar() {
           <button
             type="button"
             onClick={quickAdd.open}
-            className="hidden h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition-transform active:scale-95 lg:flex"
+            className="hidden h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-transform active:scale-95 lg:flex"
           >
             <AnimatedIcon name={Plus.displayName} className="size-4">
               <Plus className="size-4" aria-hidden />
