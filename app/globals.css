@@ -48,6 +48,13 @@
   --series-income: #1f7a35;
   --series-expense: #c93400;
   --series-savings: #5856d6;
+  /* Anillos de presupuesto (Actividad de Apple): rojo, naranja y verde, con su pista suave. */
+  --activity-1: #ff3b30;
+  --activity-1-soft: #ffe1df;
+  --activity-2: #ff9500;
+  --activity-2-soft: #ffeacc;
+  --activity-3: #34c759;
+  --activity-3-soft: #ddf5e3;
 
   /* Papeles de shadcn → tokens */
   --background: var(--bg);
@@ -112,6 +119,12 @@
   --series-income: #30d158;
   --series-expense: #ff9f0a;
   --series-savings: #a5a3ff;
+  --activity-1: #ff453a;
+  --activity-1-soft: #3d1614;
+  --activity-2: #ff9f0a;
+  --activity-2-soft: #3d2a0b;
+  --activity-3: #30d158;
+  --activity-3-soft: #0f3319;
 }
 
 /* Lienzo de Flujo de dinero (React Flow) con los tokens, en claro y oscuro. */
@@ -164,6 +177,12 @@
   --color-series-income: var(--series-income);
   --color-series-expense: var(--series-expense);
   --color-series-savings: var(--series-savings);
+  --color-activity-1: var(--activity-1);
+  --color-activity-1-soft: var(--activity-1-soft);
+  --color-activity-2: var(--activity-2);
+  --color-activity-2-soft: var(--activity-2-soft);
+  --color-activity-3: var(--activity-3);
+  --color-activity-3-soft: var(--activity-3-soft);
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);

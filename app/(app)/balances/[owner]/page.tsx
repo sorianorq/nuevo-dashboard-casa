@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Landmark, LayoutList, TriangleAlert, Wallet, Waypoints, type LucideIcon } from "lucide-react";
+import { BudgetRings } from "@/components/balances/budget-rings";
 import { ConceptTiles } from "@/components/balances/concept-tiles";
 import { BalanceCards, type BudgetLeft } from "@/components/balances/balance-cards";
 import { AddConceptButton, BalanceEditor, ManualModeButton } from "@/components/balances/balance-editor";
@@ -155,6 +156,7 @@ async function Content(props: Props) {
         left={budgetLeft(data, m)}
       />
 
+      <BudgetRings block={data.blocks.find((b) => b.section === "gastos")} month={m} title="Presupuesto del mes" />
       <ConceptTiles block={data.blocks.find((b) => b.section === "gastos")} month={m} title={`Gastos de ${formatMonthTitle(ym.year, ym.month).toLowerCase()}`} />
       <ConceptTiles
         block={data.blocks.find((b) => b.section === "ingresos")}
