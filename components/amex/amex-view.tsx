@@ -48,15 +48,19 @@ export function AmexView({ data, rows, live, ...shared }: Props) {
 
   return (
     <>
-      {/* Solo la lista (Ricardo, 14/12/2026: sin los cuadros de arriba). */}
-      <ExpenseList
-        rows={rows}
-        live={live}
-        describe={describe}
-        balance={balance}
-        onOpen={(p) => setEditing({ payment: p, key: Date.now() })}
-        onAdd={setAdding}
-      />
+      {/* Ricardo, 14/12/2026: sin cuadros arriba; la tabla principal es la de gastos imputados
+          y, debajo, los movimientos de Sumanza para comprobar que no falta ninguno. */}
+      <div className="space-y-8 lg:space-y-10">
+        <ImputedTable payments={data.month} describe={describe} onOpen={(p) => setEditing({ payment: p, key: Date.now() })} />
+        <ExpenseList
+          rows={rows}
+          live={live}
+          describe={describe}
+          balance={balance}
+          onOpen={(p) => setEditing({ payment: p, key: Date.now() })}
+          onAdd={setAdding}
+        />
+      </div>
 
       {adding && <AddMissingDialog movement={adding} onClose={() => setAdding(null)} />}
 
@@ -69,6 +73,104 @@ export function AmexView({ data, rows, live, ...shared }: Props) {
         />
       )}
     </>
+  );
+}
+
+/**
+ * Tabla principal (Ricardo, 14/12/2026): los gastos imputados en la app este mes,
+ * con Fecha, Importe, Concepto, Pagado por y si está pendiente de abonar a Casa.
+ * Pulsar una fila abre el gasto para cambiarlo.
+ */
+function ImputedTable({
+  payments,
+  describe,
+  onOpen,
+}: {
+  payments: Payment[];
+  describe: (p: Payment) => string;
+  onOpen: (p: Payment) => void;
+}) {
+  const [onlyPending, setOnlyPending] = useState(false);
+  const sorted = [...payments].sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount);
+  const shown = onlyPending ? sorted.filter((p) => p.pending) : sorted;
+  const total = (list: Payment[]) => Math.round(list.reduce((s, p) => s + p.amount, 0) * 100) / 100;
+  const pending = sorted.filter((p) => p.pending);
+  const head = "border-b px-2 py-3 text-left whitespace-nowrap sm:px-3";
+  const cell = "border-b px-2 py-2.5 sm:px-3";
+
+  return (
+    <section aria-labelledby="imputed-title" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="imputed-title" className="text-base font-bold lg:text-[17px]">
+          Gastos imputados
+        </h2>
+        <Chip active={onlyPending} onClick={() => setOnlyPending((v) => !v)} className="rounded-xl">
+          Solo pendientes
+        </Chip>
+      </div>
+      <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+        {sorted.length === 1 ? "1 gasto" : `${sorted.length} gastos`} · {formatAmount(total(sorted))}
+        {pending.length > 0 && ` · pendiente de abonar ${formatAmount(total(pending))}`}
+      </p>
+      {shown.length === 0 ? (
+        <p className="fc-float p-4 text-sm text-muted-foreground">
+          {sorted.length ? "Ningún gasto pendiente este mes." : "Sin gastos imputados este mes."}
+        </p>
+      ) : (
+        <div className="overflow-x-auto fc-float">
+          <table className="w-full border-collapse text-[13px]">
+            <thead>
+              <tr className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                <th scope="col" className={head}>Fecha</th>
+                <th scope="col" className={cn(head, "text-right")}>Importe</th>
+                <th scope="col" className={head}>Concepto</th>
+                <th scope="col" className={head}>
+                  <span className="sm:hidden">Paga</span>
+                  <span className="hidden sm:inline">Pagado por</span>
+                </th>
+                <th scope="col" className={cn(head, "text-center")}>
+                  <span className="sm:hidden">Pend.</span>
+                  <span className="hidden sm:inline">Pendiente</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((p) => {
+                const concept = describe(p);
+                return (
+                  <tr key={p.id} onClick={() => onOpen(p)} className="cursor-pointer align-top hover:bg-accent">
+                    <td className={cn(cell, "whitespace-nowrap tabular-nums")}>
+                      <span className="sm:hidden">{dmy(p.date).slice(0, 5)}</span>
+                      <span className="hidden sm:inline">{dmy(p.date)}</span>
+                    </td>
+                    <td className={cn(cell, "text-right font-bold whitespace-nowrap tabular-nums")}>{formatAmount(p.amount)}</td>
+                    <td className={cn(cell, "w-full max-w-0")}>
+                      <button
+                        type="button"
+                        onClick={(e) => (e.stopPropagation(), onOpen(p))}
+                        title={p.description || undefined}
+                        className={cn("block max-w-full truncate text-left font-semibold hover:underline", !p.conceptId && !p.purchaseId && "text-warning")}
+                      >
+                        {concept}
+                      </button>
+                      {p.description && <span className="block truncate text-[12px] text-muted-foreground">{p.description}</span>}
+                    </td>
+                    <td className={cn(cell, "whitespace-nowrap")}>{OWNER_LABEL[amexPayer(p)]}</td>
+                    <td className={cn(cell, "text-center whitespace-nowrap")}>
+                      {p.pending ? (
+                        <span className="text-[11px] font-bold text-warning">SÍ</span>
+                      ) : (
+                        <span className="text-[11px] font-bold text-muted-foreground">NO</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 
