@@ -295,7 +295,7 @@ function ExpenseList({
   return (
     <section aria-labelledby="list-title" className="order-3 space-y-3 lg:order-none">
       <h2 id="list-title" className="text-base font-bold lg:text-[17px]">
-        {live.ok ? "Movimientos de la tarjeta (Sumanza)" : "Gastos del mes"}
+        {live.ok ? "Movimientos de la tarjeta" : "Gastos del mes"}
       </h2>
       <SourceNote live={live} missing={missing} />
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
@@ -469,7 +469,7 @@ function SourceNote({ live, missing }: { live: Props["live"]; missing: number })
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
       <RefreshCw className="size-3.5 shrink-0" aria-hidden />
-      <span>En directo desde Sumanza{when ? ` · actualizado el ${when}` : ""}</span>
+      <span>En directo{when ? ` · actualizado el ${when}` : ""}</span>
       {missing > 0 && (
         <span className="font-semibold text-warning">
           · {missing === 1 ? "1 cargo sin apuntar" : `${missing} cargos sin apuntar`}
@@ -510,7 +510,7 @@ function AddMissingDialog({ movement, onClose }: { movement: LiveMovement; onClo
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Cargo sin apuntar</DialogTitle>
-          <DialogDescription>Está en Sumanza pero no en la app.</DialogDescription>
+          <DialogDescription>Está en la tarjeta pero no en la app.</DialogDescription>
         </DialogHeader>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           <dt className="text-muted-foreground">Fecha</dt>
