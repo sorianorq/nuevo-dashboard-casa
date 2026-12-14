@@ -60,13 +60,14 @@ pantallas nuevas.
    Balance de Andrea (lectura, 14/12): sin cuentas ni movimientos de banco; la hoja es a mano
    (conceptos manuales, `andrea_balance`). «Gastos comunes casa» es un importe fijo al mes, y lo
    que Andrea abona a Casa por la Amex («Traspaso Andrea») no está en su Balance. Pantallas de
-   Andrea comprobadas a 390 y 1440 px, sin errores. Pendiente de que Ricardo decida qué hacer.
+   Andrea comprobadas a 390 y 1440 px, sin errores. **Decidido por Ricardo (14/12/2026): se deja
+   a mano**; lo que abone por la Amex se apunta a mano si se quiere. No se tocan sus traspasos.
 2. Ricardo revisa la vista previa.
 3. Al publicar, poner el concepto «Traspasos» (Gastos) a los traspasos de Ricardo a Casa
    (70 desde enero de 2025, emparejados por importe y fecha con su entrada en Casa; casi todos
    están en «Transferencias (gasto)» o sin concepto). Autorizado por Ricardo el 10/12/2026.
    Se quedan con `flow = 'normal'`: cuentan como gasto. Guardar antes el concepto que tenían.
-   Los de Andrea, por mirar tras el script 21.
+   Los de Andrea no: su Balance es a mano (decisión del 14/12/2026).
 4. Unir `simple` a `main` y, ese mismo día, ejecutar `22_bancos_en_la_cuenta_unica.sql`.
    Ese mismo día, con permiso de Ricardo: los recibos de la Amex de Casa pasan de
    `card_settlement` a `normal` con concepto «Amex»: **los 20** desde mayo de 2025 (decidido por
