@@ -26,9 +26,10 @@ fuera roles y traspasos por casar. No se ha borrado ningún dato.
 control exhaustivo»; sustituye a «cada gasto de la Amex en el Balance de su concepto»):**
 - Menú Balances · **Amex** · Supermercado (`app/(app)/amex/page.tsx`, `components/amex/amex-view.tsx`,
   traída de la pestaña Amex de `main` y adaptada). Cada cargo: fecha, quién lo paga, concepto y
-  pendiente de abonar. Resumen del mes, «Gastado y abonado a Casa», pendientes con «Marcar como
-  abonados», cuadre del periodo 27 → 26 y lista en directo desde Sumanza (`lib/amex/link.ts`,
-  `getAmexLive`; «Añadir» los que falten).
+  pendiente de abonar. Arriba solo un cuadro: saldo de hoy de Sabadell Gasto y adeudado hoy en la
+  Amex (`AccountAndAmexCards`); Ricardo pidió quitar el resto de cuadros (resumen, abonado a Casa,
+  pendientes, cuadre) el 14/12/2026. Debajo, la lista en directo desde Sumanza
+  (`lib/amex/link.ts`, `getAmexLive`; «Añadir» los que falten), con filtro «Solo pendientes».
 - **La lista de la Amex no suma en ningún Balance** (`.neq("wallet","amex")` en `getBalance` y
   `listPayments`). Casa cuenta la Amex por el **recibo mensual** (concepto «Amex»): Ricardo eligió
   esta opción. Los recibos nuevos entran como `normal` (`initialFlow`).

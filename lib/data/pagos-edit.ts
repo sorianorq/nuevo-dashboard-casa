@@ -191,23 +191,6 @@ export async function deletePayment(id: string) {
   if (!data?.length) throw new Error("No se pudo borrar el gasto (sin permiso).");
 }
 
-/** Marca gastos de la Amex como abonados (ya no pendientes). Devuelve cuántos cambian. */
-export async function markAmexPaid(ids: string[]): Promise<number> {
-  await getDataContext();
-  const clean = [...new Set(ids)].filter((id) => UUID.test(id));
-  if (!clean.length || clean.length !== ids.length || clean.length > 500) throw new Error("Selección no válida.");
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("amex_expenses")
-    .update({ pending: false })
-    .in("id", clean)
-    .eq("wallet", "amex")
-    .eq("pending", true)
-    .select("id");
-  if (error) throw dbError(error);
-  return data?.length ?? 0;
-}
-
 /**
  * Pone el concepto de un gasto de la Amex a todos los del mismo comercio
  * (misma descripción sin números) que aún no tienen ninguno. No toca los que

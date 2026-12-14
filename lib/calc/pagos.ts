@@ -76,34 +76,3 @@ export function conceptLabel(ref: ConceptRef | undefined, payer: Owner): string 
   if (!ref) return "Sin concepto";
   return ref.owner === payer ? ref.name : `${OWNER_LABEL[ref.owner]} › ${ref.name}`;
 }
-
-/** Día de corte del extracto de la Amex: el periodo va del 27 al 26 y se cobra hacia el 2. */
-export const AMEX_CUTOFF_DAY = 26;
-
-/** Periodo de la Amex que cierra el día de corte del mes `ym`: del 27 del mes anterior al 26. */
-export function amexPeriod(ym: { year: number; month: number }): { from: string; to: string } {
-  const prev = ym.month === 1 ? { year: ym.year - 1, month: 12 } : { year: ym.year, month: ym.month - 1 };
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return {
-    from: `${prev.year}-${pad(prev.month)}-${pad(AMEX_CUTOFF_DAY + 1)}`,
-    to: `${ym.year}-${pad(ym.month)}-${pad(AMEX_CUTOFF_DAY)}`,
-  };
-}
-
-export type AmexPersonCycle = { total: number; paid: number; pending: number };
-
-/** Cuadre de un periodo: por persona, gastado / abonado / pendiente; y lo de Casa. */
-export function amexCycle(rows: Payment[]): { ricardo: AmexPersonCycle; andrea: AmexPersonCycle; casa: number; total: number } {
-  const person = (who: Person): AmexPersonCycle => {
-    const mine = rows.filter((p) => amexPayer(p) === who);
-    const total = round2(mine.reduce((s, p) => s + p.amount, 0));
-    const pending = round2(mine.filter((p) => p.pending).reduce((s, p) => s + p.amount, 0));
-    return { total, paid: round2(total - pending), pending };
-  };
-  return {
-    ricardo: person("ricardo"),
-    andrea: person("andrea"),
-    casa: round2(rows.filter((p) => amexPayer(p) === "casa").reduce((s, p) => s + p.amount, 0)),
-    total: round2(rows.reduce((s, p) => s + p.amount, 0)),
-  };
-}

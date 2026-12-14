@@ -4,7 +4,6 @@ import { refresh } from "next/cache";
 import {
   addSumanzaCharge,
   createPaymentMethod,
-  markAmexPaid,
   deletePayment,
   getDataContext,
   getQuickAddData,
@@ -74,16 +73,6 @@ export async function deletePaymentAction(id: string) {
     await deletePayment(id);
     refresh();
     return {};
-  });
-}
-
-/** Amex: marca como abonados los gastos elegidos. */
-export async function markAmexPaidAction(ids: string[]) {
-  return run(async () => {
-    if (!Array.isArray(ids) || !ids.every(isId)) throw new Error("Datos no válidos.");
-    const count = await markAmexPaid(ids);
-    refresh();
-    return { count };
   });
 }
 

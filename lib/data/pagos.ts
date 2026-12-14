@@ -1,13 +1,9 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { isOwner, OWNERS, PEOPLE, type Owner, type Person } from "@/lib/balance";
+import { isOwner, OWNERS, PEOPLE, type Person } from "@/lib/balance";
 import {
-  amexCycle,
-  amexPayer,
-  amexPeriod,
   balanceOf,
   isPaidBy,
-  round2,
   type ConceptRef,
   type PagosConcept,
   type Payment,
@@ -197,97 +193,28 @@ export async function getQuickAddData(ctx: DataContext): Promise<QuickAddData> {
 export type AmexData = {
   /** Gastos de la Amex del mes, del más reciente al más antiguo. */
   month: Payment[];
-  /** Pendientes de abonar (todas las fechas). */
-  pending: Payment[];
-  spent: number;
-  pendingTotal: number;
-  /** Gastado en el mes según quién lo paga. */
-  byPayer: Record<Owner, number>;
-  /** Cuadre del periodo de la Amex que cierra el 26 de este mes (del 27 anterior al 26). */
-  cycle: ReturnType<typeof amexCycle> & { from: string; to: string };
   refs: Record<string, ConceptRef>;
-  /**
-   * Lo que Ricardo y Andrea han pasado a la cuenta de Casa en ese periodo:
-   * movimientos de Casa con concepto «Traspaso Ricardo» / «Traspaso Andrea»
-   * (las transferencias periódicas llevan otro concepto y no entran).
-   */
-  transfers: Record<Person, number>;
 };
 
-/** Conceptos de Casa que son traspasos de cada persona (decisión de Ricardo, 02/12/2026). */
-const TRANSFER_CONCEPTS: Record<Person, string> = { ricardo: "Traspaso Ricardo", andrea: "Traspaso Andrea" };
-
-async function casaTransfers(ctx: DataContext, period: { from: string; to: string }): Promise<Record<Person, number>> {
-  assertOwner(ctx, "casa");
-  const supabase = await createClient();
-  const { data: concepts, error } = await supabase
-    .from("andrea_concepts")
-    .select("id, concept")
-    .eq("owner", "casa")
-    .in("concept", Object.values(TRANSFER_CONCEPTS));
-  if (error) throw dbError(error);
-  const personOf = new Map<string, Person>();
-  for (const c of concepts ?? []) {
-    const person = PEOPLE.find((p) => TRANSFER_CONCEPTS[p] === c.concept);
-    if (person) personOf.set(String(c.id), person);
-  }
-  const out: Record<Person, number> = { ricardo: 0, andrea: 0 };
-  if (!personOf.size) return out;
-  const rows = await fetchAll((a, b) =>
-    supabase
-      .from("transactions")
-      .select("id, amount, concept_id")
-      .eq("owner", "casa")
-      .eq("flow", "normal")
-      .in("concept_id", [...personOf.keys()])
-      .gte("transaction_date", period.from)
-      .lte("transaction_date", period.to)
-      .order("id")
-      .range(a, b),
-  );
-  for (const r of rows) {
-    const person = personOf.get(String(r.concept_id));
-    if (person) out[person] = round2(out[person] + num(r.amount));
-  }
-  return out;
-}
-
-/** Módulo Amex: gastos del mes, pendientes de abonar y cuadre del periodo. */
+/** Módulo Amex: los gastos del mes con el nombre y el Balance de su concepto. */
 export async function getAmex(ctx: DataContext, ym: YearMonth): Promise<AmexData> {
   const supabase = await createClient();
-  const period = amexPeriod(ym);
-  const amexBetween = (from: string, to: string) =>
+  const [rows, concepts] = await Promise.all([
     fetchAll((a, b) =>
-      supabase.from("amex_expenses").select(COLUMNS).eq("wallet", "amex").gte("expense_date", from).lte("expense_date", to).order("id").range(a, b),
-    );
-  const [monthRows, pendingRows, periodRows, concepts, transfers] = await Promise.all([
-    amexBetween(monthStart(ym), monthEnd(ym)),
-    fetchAll((a, b) => supabase.from("amex_expenses").select(COLUMNS).eq("wallet", "amex").eq("pending", true).order("id").range(a, b)),
-    amexBetween(period.from, period.to),
+      supabase
+        .from("amex_expenses")
+        .select(COLUMNS)
+        .eq("wallet", "amex")
+        .gte("expense_date", monthStart(ym))
+        .lte("expense_date", monthEnd(ym))
+        .order("id")
+        .range(a, b),
+    ),
     listPagosConcepts(ctx),
-    casaTransfers(ctx, period),
   ]);
-
-  const byDate = (a: Payment, b: Payment) => b.date.localeCompare(a.date) || a.description.localeCompare(b.description, "es");
-  const month = monthRows.map(toPayment).sort(byDate);
-  const pending = pendingRows.map(toPayment).sort(byDate);
-  const ids = [...month, ...pending].map((p) => p.conceptId).filter((id): id is string => id !== null);
-  const refs = await conceptRefs(ctx, concepts, ids);
-  const byPayer: Record<Owner, number> = { casa: 0, andrea: 0, ricardo: 0 };
-  for (const p of month) {
-    const o = amexPayer(p);
-    byPayer[o] = round2(byPayer[o] + p.amount);
-  }
-  return {
-    month,
-    pending,
-    spent: round2(month.reduce((s, p) => s + p.amount, 0)),
-    pendingTotal: round2(pending.reduce((s, p) => s + p.amount, 0)),
-    byPayer,
-    cycle: { ...amexCycle(periodRows.map(toPayment)), ...period },
-    refs,
-    transfers,
-  };
+  const month = rows.map(toPayment).sort((a, b) => b.date.localeCompare(a.date) || a.description.localeCompare(b.description, "es"));
+  const refs = await conceptRefs(ctx, concepts, month.map((p) => p.conceptId).filter((id): id is string => id !== null));
+  return { month, refs };
 }
 
 /** Gastos de la Amex de los 3 días antes y después del mes (para enlazar cargos del borde con Sumanza). */

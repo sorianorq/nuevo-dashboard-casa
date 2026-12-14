@@ -104,6 +104,41 @@ export function BalanceCards({
 
 type CardBase = { icon: typeof Landmark; tone: string; label: string };
 
+/**
+ * Módulo Amex (Ricardo, 14/12/2026): un solo cuadro con el saldo de hoy de la
+ * cuenta de Casa donde se carga la Amex y lo adeudado hoy en la Amex. Las dos
+ * cifras llegan después de pintar la página, sin frenarla.
+ */
+export function AccountAndAmexCards({
+  account,
+  linked,
+  balances,
+  owed,
+}: {
+  account: string;
+  /** La cuenta está conectada al banco. */
+  linked: boolean;
+  balances: Promise<LiveBalance[]>;
+  owed: Promise<AmexOwed>;
+}) {
+  const bank = { icon: Landmark, tone: "var(--series-savings)", label: `Saldo en ${account}` };
+  const amex = { icon: CreditCard, tone: "var(--series-expense)", label: "Adeudado en la Amex" };
+  return (
+    <div className="mb-5 grid grid-cols-1 gap-px overflow-hidden rounded-card bg-border sm:grid-cols-2 lg:mb-6">
+      {linked ? (
+        <Suspense fallback={<StatCard {...bank} value={<Pulse />} note="Preguntando al banco…" />}>
+          <Balance card={bank} balances={balances} />
+        </Suspense>
+      ) : (
+        <StatCard {...bank} value="—" note="La cuenta no está conectada al banco" />
+      )}
+      <Suspense fallback={<StatCard {...amex} value={<Pulse />} note="Preguntando a Amex…" />}>
+        <Owed card={amex} owed={owed} />
+      </Suspense>
+    </div>
+  );
+}
+
 async function Balance({ card, balances }: { card: CardBase; balances: Promise<LiveBalance[]> }) {
   const list = await balances;
   const ok = list.filter((b) => b.ok);

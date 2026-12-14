@@ -1,10 +1,8 @@
 "use client";
 
-import { SectionIcon } from "@/components/resumen/stat-card";
-import { ArrowLeftRight, CreditCard, RefreshCw, Scale } from "lucide-react";
+import { ChevronRight, RefreshCw, Search } from "lucide-react";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Search } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -13,11 +11,10 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { formatAmount, formatDate, formatDayHeading } from "@/lib/format";
-import { todayIso } from "@/lib/months";
 import { amexPayer, conceptLabel, type Payment } from "@/lib/calc/pagos";
 import { OWNER_LABEL, type Owner } from "@/lib/balance";
 import type { AmexData } from "@/lib/data/pagos";
-import { addSumanzaChargeAction, markAmexPaidAction } from "@/app/(app)/balances/payments-actions";
+import { addSumanzaChargeAction } from "@/app/(app)/balances/payments-actions";
 import type { LiveMovement, LiveRow } from "@/lib/amex/link";
 import type { SumanzaRecord } from "@/lib/amex/sumanza";
 import { PaymentForm, type PaymentFormProps } from "@/components/pagos/payment-form";
@@ -29,8 +26,6 @@ type Props = Shared & {
   /** Lista del mes: movimientos de Sumanza enlazados con los gastos guardados. */
   rows: LiveRow[];
   live: { ok: true; updatedAt: string | null } | { ok: false; error: string };
-  /** Mes en pantalla, para el título del formulario. */
-  monthLabel: string;
 };
 
 const NO_CONCEPT = "__none";
@@ -41,7 +36,7 @@ const SUPER = "__super";
  * de la American Express, con quién lo paga, fecha, concepto y si está
  * pendiente de abonar a Casa. No suma en ningún Balance.
  */
-export function AmexView({ data, rows, live, monthLabel, ...shared }: Props) {
+export function AmexView({ data, rows, live, ...shared }: Props) {
   const [editing, setEditing] = useState<{ payment: Payment | null; key: number } | null>(null);
   const [adding, setAdding] = useState<LiveMovement | null>(null);
 
@@ -53,35 +48,15 @@ export function AmexView({ data, rows, live, monthLabel, ...shared }: Props) {
 
   return (
     <>
-      {/*
-        Ordenador, dos columnas (Ricardo, 02/12/2026): gastado en el mes | gastado y
-        abonado a Casa; debajo, pendientes | cuadre; y la lista a todo el ancho.
-        Móvil: el mismo orden, una tarjeta debajo de otra.
-      */}
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-5">
-        <Kpis data={data} monthLabel={monthLabel} />
-        <TransfersCard cycle={data.cycle} transfers={data.transfers} />
-        <PendingCard
-          pending={data.pending}
-          total={data.pendingTotal}
-          describe={describe}
-          balance={balance}
-          onOpen={(p) => setEditing({ payment: p, key: Date.now() })}
-        />
-        <CycleCard cycle={data.cycle} />
-
-        {/* Registro de Sumanza: tabla central, a todo el ancho. */}
-        <div className="order-3 lg:order-none lg:col-span-2">
-          <ExpenseList
-            rows={rows}
-            live={live}
-            describe={describe}
-            balance={balance}
-            onOpen={(p) => setEditing({ payment: p, key: Date.now() })}
-            onAdd={setAdding}
-          />
-        </div>
-      </div>
+      {/* Solo la lista (Ricardo, 14/12/2026: sin los cuadros de arriba). */}
+      <ExpenseList
+        rows={rows}
+        live={live}
+        describe={describe}
+        balance={balance}
+        onOpen={(p) => setEditing({ payment: p, key: Date.now() })}
+        onAdd={setAdding}
+      />
 
       {adding && <AddMissingDialog movement={adding} onClose={() => setAdding(null)} />}
 
@@ -94,137 +69,6 @@ export function AmexView({ data, rows, live, monthLabel, ...shared }: Props) {
         />
       )}
     </>
-  );
-}
-
-function Kpis({ data, monthLabel }: { data: Props["data"]; monthLabel: string }) {
-  const owners: Owner[] = ["casa", "ricardo", "andrea"];
-  return (
-    <section aria-label={`Datos clave de ${monthLabel}`} className="order-1 fc-float p-4 lg:order-none lg:flex lg:flex-col lg:justify-between lg:p-5">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-            <SectionIcon icon={CreditCard} tone="var(--series-expense)" />
-            Gastado en el mes
-          </h2>
-          <p className="truncate text-2xl font-extrabold tabular-nums">{formatAmount(data.spent)}</p>
-        </div>
-        <div className="min-w-0 border-l pl-3">
-          <h2 className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-            <SectionIcon icon={ArrowLeftRight} />
-            Pendiente de abonar
-          </h2>
-          <p className="truncate text-2xl font-extrabold text-brand tabular-nums">{formatAmount(data.pendingTotal)}</p>
-        </div>
-      </div>
-      <ul className="mt-3.5 grid grid-cols-3 gap-2">
-        {owners.map((o) => (
-          <li key={o} className="min-w-0 rounded-[10px] bg-brand-soft px-2.5 py-2">
-            <span className="block text-xs text-muted-foreground">{o === "casa" ? "Casa" : OWNER_LABEL[o]}</span>
-            <span className="block truncate text-sm font-bold tabular-nums">{formatAmount(data.byPayer[o])}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function PendingCard({
-  pending,
-  total,
-  describe,
-  balance,
-  onOpen,
-}: {
-  pending: Payment[];
-  total: number;
-  describe: (p: Payment) => string;
-  balance: (p: Payment) => string;
-  onOpen: (p: Payment) => void;
-}) {
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [busy, start] = useTransition();
-  const chosen = pending.filter((p) => selected.has(p.id));
-  const chosenTotal = Math.round(chosen.reduce((s, p) => s + p.amount, 0) * 100) / 100;
-  const all = pending.length > 0 && chosen.length === pending.length;
-
-  const mark = () =>
-    start(async () => {
-      const res = await markAmexPaidAction(chosen.map((p) => p.id));
-      if (!res.ok) return void toast.error(res.error);
-      start(() => {
-        toast.success(res.count === 1 ? "1 gasto marcado como abonado" : `${res.count} gastos marcados como abonados`);
-        setSelected(new Set());
-      });
-    });
-
-  return (
-    <section aria-labelledby="pending-title" className="order-2 fc-float p-4 lg:order-none lg:p-5">
-      <div className="mb-1 flex items-baseline justify-between gap-2">
-        <h2 id="pending-title" className="text-base font-bold lg:text-[17px]">
-          Pendiente de abonar
-          <span className="block text-sm font-semibold text-muted-foreground tabular-nums">
-            {pending.length === 1 ? "1 gasto" : `${pending.length} gastos`} · {formatAmount(total)}
-          </span>
-        </h2>
-        {pending.length > 1 && (
-          <button
-            type="button"
-            onClick={() => setSelected(all ? new Set() : new Set(pending.map((p) => p.id)))}
-            className="min-h-11 shrink-0 px-1 text-xs font-bold text-brand"
-          >
-            {all ? "Quitar todos" : "Elegir todos"}
-          </button>
-        )}
-      </div>
-      {pending.length === 0 ? (
-        <p className="py-2 text-sm text-muted-foreground">No hay nada pendiente.</p>
-      ) : (
-        <ul>
-          {pending.map((p) => (
-            <li key={p.id} className="flex items-center gap-3 border-b last:border-b-0">
-              <input
-                type="checkbox"
-                aria-label={`Elegir ${p.description} de ${formatDate(p.date)}, ${formatAmount(p.amount)}`}
-                checked={selected.has(p.id)}
-                onChange={(e) =>
-                  setSelected((prev) => {
-                    const next = new Set(prev);
-                    if (e.target.checked) next.add(p.id);
-                    else next.delete(p.id);
-                    return next;
-                  })
-                }
-                className="size-5 shrink-0 accent-brand"
-              />
-              <button
-                type="button"
-                onClick={() => onOpen(p)}
-                className="flex min-h-12 min-w-0 flex-1 items-center gap-3 py-1.5 text-left hover:bg-accent"
-              >
-                <span className="w-11 shrink-0 text-[13px] text-muted-foreground tabular-nums">{formatDate(p.date).slice(0, 5)}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{p.description || "Sin descripción"}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {balance(p)} · {describe(p)}
-                  </span>
-                </span>
-                <span className="text-[15px] font-bold tabular-nums">{formatAmount(p.amount)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {pending.length > 0 && (
-        <Button variant="outline" disabled={!chosen.length || busy} onClick={mark} className="mt-3 h-11 w-full">
-          {busy
-            ? "Guardando…"
-            : chosen.length
-              ? `Marcar como abonados (${chosen.length} · ${formatAmount(chosenTotal)})`
-              : "Marcar como abonados"}
-        </Button>
-      )}
-    </section>
   );
 }
 
@@ -632,160 +476,6 @@ function EditDialog({ payment, shared, onClose }: { payment: Payment | null; sha
   );
 }
 
-/**
- * Cuadre en vivo del periodo de la Amex (del 27 al 26, se cobra hacia el 2):
- * por persona, lo gastado, lo ya abonado a la cuenta de Casa y lo pendiente.
- */
-function CycleCard({ cycle }: { cycle: Props["data"]["cycle"] }) {
-  const short = (iso: string) => formatDate(iso).slice(0, 5);
-  // Cerrado cuando ya ha pasado el día de corte.
-  const closed = todayIso() > cycle.to;
-  const people = [
-    ["Ricardo", cycle.ricardo],
-    ["Andrea", cycle.andrea],
-  ] as const;
-  return (
-    <section aria-labelledby="cycle-title" className="order-2 fc-float p-4 lg:order-none lg:p-5">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id="cycle-title" className="flex items-center gap-2 text-base font-bold">
-          <SectionIcon icon={Scale} />
-          Cuadre del periodo
-        </h2>
-        <p className="text-xs text-muted-foreground">
-          {short(cycle.from)} – {short(cycle.to)} · {closed ? "cerrado" : "en curso"} · total {formatAmount(cycle.total)}
-        </p>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[20rem] text-sm">
-          <thead>
-            <tr className="text-left text-xs text-muted-foreground">
-              <th scope="col" className="pb-2 font-semibold">Lo paga</th>
-              <th scope="col" className="pb-2 text-right font-semibold">Gastado</th>
-              <th scope="col" className="pb-2 text-right font-semibold">Abonado</th>
-              <th scope="col" className="pb-2 text-right font-semibold">Pendiente</th>
-            </tr>
-          </thead>
-          <tbody>
-            {people.map(([name, c]) => (
-              <tr key={name} className="border-t">
-                <th scope="row" className="py-2 text-left font-semibold">{name}</th>
-                <td className="py-2 text-right tabular-nums">{formatAmount(c.total)}</td>
-                <td className="py-2 text-right text-positive tabular-nums">{formatAmount(c.paid)}</td>
-                <td className={cn("py-2 text-right font-bold tabular-nums", c.pending > 0 ? "text-warning" : "text-muted-foreground")}>
-                  {formatAmount(c.pending)}
-                </td>
-              </tr>
-            ))}
-            <tr className="border-t text-muted-foreground">
-              <th scope="row" className="py-2 text-left font-semibold">Casa</th>
-              <td className="py-2 text-right tabular-nums">{formatAmount(cycle.casa)}</td>
-              <td className="py-2 text-right">—</td>
-              <td className="py-2 text-right">—</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
-
-/**
- * Gastado con la Amex en el periodo (del 27 al 26) frente a lo que cada uno ha
- * abonado a la cuenta de Casa en ese mismo periodo (sin las transferencias
- * periódicas). Petición de Ricardo, 02/12/2026.
- */
-function TransfersCard({ cycle, transfers }: { cycle: Props["data"]["cycle"]; transfers: Props["data"]["transfers"] }) {
-  const short = (iso: string) => formatDate(iso).slice(0, 5);
-  const people = [
-    { name: "Ricardo", spent: cycle.ricardo.total, sent: transfers.ricardo },
-    { name: "Andrea", spent: cycle.andrea.total, sent: transfers.andrea },
-  ];
-  const total = people.reduce((s, p) => s + (p.sent - p.spent), 0);
-  return (
-    <section aria-labelledby="transfers-title" className="order-2 fc-float p-4 lg:order-none lg:p-5">
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id="transfers-title" className="flex items-center gap-2 text-base font-bold">
-          <SectionIcon icon={ArrowLeftRight} />
-          Gastado y abonado a Casa
-        </h2>
-        <p className="text-xs text-muted-foreground">
-          {short(cycle.from)} – {short(cycle.to)} · sin periódicas
-        </p>
-      </div>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {people.map((p) => (
-          <TransferPerson key={p.name} {...p} />
-        ))}
-      </ul>
-      <p className="mt-3 flex items-center justify-between gap-3 border-t pt-3 text-sm">
-        <span className="text-muted-foreground">Entre los dos</span>
-        <DiffLabel diff={total} />
-      </p>
-    </section>
-  );
-}
-
-/** Una persona: barras de gastado y abonado a la misma escala, y la diferencia. */
-function TransferPerson({ name, spent, sent }: { name: string; spent: number; sent: number }) {
-  const max = Math.max(spent, sent, 0.01);
-  const bars = [
-    { label: "Gastado con la Amex", value: spent, color: "bg-series-expense" },
-    { label: "Abonado a Casa", value: sent, color: "bg-series-income" },
-  ];
-  return (
-    <li className="rounded-[12px] bg-brand-soft/60 p-3.5">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="font-bold">{name}</span>
-        <DiffBadge diff={sent - spent} />
-      </div>
-      <dl className="space-y-2.5">
-        {bars.map((b) => (
-          <div key={b.label}>
-            <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
-              <dt className="text-muted-foreground">{b.label}</dt>
-              <dd className="text-sm font-bold tabular-nums">{formatAmount(b.value)}</dd>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-track" aria-hidden="true">
-              <div className={cn("h-full rounded-full", b.color)} style={{ width: `${(Math.max(b.value, 0) / max) * 100}%` }} />
-            </div>
-          </div>
-        ))}
-      </dl>
-    </li>
-  );
-}
-
-const diffTone = (d: number) => (Math.abs(d) < 0.05 ? "even" : d < 0 ? "short" : "over");
-
-/** Etiqueta de la diferencia: ✓ cuadrado, ▲ de más o ▼ por abonar (no solo color). */
-function DiffBadge({ diff }: { diff: number }) {
-  const tone = diffTone(diff);
-  return (
-    <span
-      className={cn(
-        "rounded-full bg-surface px-2.5 py-1 text-xs font-bold tabular-nums",
-        tone === "even" ? "text-muted-foreground" : tone === "short" ? "text-warning" : "text-positive",
-      )}
-    >
-      <DiffText diff={diff} />
-    </span>
-  );
-}
-
-function DiffLabel({ diff }: { diff: number }) {
-  const tone = diffTone(diff);
-  return (
-    <span className={cn("font-bold tabular-nums", tone === "even" ? "text-muted-foreground" : tone === "short" ? "text-warning" : "text-positive")}>
-      <DiffText diff={diff} />
-    </span>
-  );
-}
-
-function DiffText({ diff }: { diff: number }) {
-  const tone = diffTone(diff);
-  if (tone === "even") return <>✓ Cuadrado</>;
-  return tone === "short" ? <>▼ {formatAmount(-diff)} por abonar</> : <>▲ {formatAmount(diff)} de más</>;
-}
 
 /**
  * «En vivo»: vuelve a pedir los datos cada 30 s mientras la pestaña está a la

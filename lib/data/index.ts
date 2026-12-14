@@ -91,7 +91,7 @@ export {
 } from "./amex-import";
 export { addSumanzaCharge, getAmexLive, getAmexOwed, type AmexOwed } from "./amex-live";
 export { getAmex, getQuickAddData, listPayments, listPagosConcepts, type AmexData, type ManualRow, type QuickAddData } from "./pagos";
-export { savePayment, deletePayment, markAmexPaid, spreadAmexConcept, createPaymentMethod, type PaymentInput } from "./pagos-edit";
+export { savePayment, deletePayment, spreadAmexConcept, createPaymentMethod, type PaymentInput } from "./pagos-edit";
 export { getBudget, setBudgets, createBudgetConcept, type BudgetData, type NewBudgetConcept } from "./budget";
 export { getFlow, saveFlow, type FlowData } from "./flow";
 export {
