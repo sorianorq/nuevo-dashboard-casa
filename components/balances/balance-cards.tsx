@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, CreditCard, Landmark, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, CreditCard, Landmark, Scale, Wallet } from "lucide-react";
 import { AnimatedNumber } from "@/components/resumen/animated-number";
 import { StatCard, StatGroup } from "@/components/resumen/stat-card";
 import type { AmexOwed, LiveBalance } from "@/lib/data";
@@ -123,8 +123,9 @@ export function AccountAndAmexCards({
 }) {
   const bank = { icon: Landmark, tone: "var(--series-savings)", label: `Saldo en ${account}` };
   const amex = { icon: CreditCard, tone: "var(--series-expense)", label: "Adeudado en la Amex" };
+  const diff = { icon: Scale, tone: "var(--series-income)", label: "Diferencia" };
   return (
-    <div className="mb-5 grid grid-cols-1 gap-px overflow-hidden rounded-card bg-border sm:grid-cols-2 lg:mb-6">
+    <div className="mb-5 grid grid-cols-1 gap-px overflow-hidden rounded-card bg-border sm:grid-cols-3 lg:mb-6">
       {linked ? (
         <Suspense fallback={<StatCard {...bank} value={<Pulse />} note="Preguntando al banco…" />}>
           <Balance card={bank} balances={balances} />
@@ -135,7 +136,37 @@ export function AccountAndAmexCards({
       <Suspense fallback={<StatCard {...amex} value={<Pulse />} note="Preguntando a Amex…" />}>
         <Owed card={amex} owed={owed} />
       </Suspense>
+      {/* Ricardo, 14/12/2026: saldo de la cuenta menos lo adeudado en la Amex. */}
+      <Suspense fallback={<StatCard {...diff} value={<Pulse />} note="Calculando…" />}>
+        <Difference card={diff} account={account} balances={linked ? balances : Promise.resolve([])} owed={owed} />
+      </Suspense>
     </div>
+  );
+}
+
+async function Difference({
+  card,
+  account,
+  balances,
+  owed,
+}: {
+  card: CardBase;
+  account: string;
+  balances: Promise<LiveBalance[]>;
+  owed: Promise<AmexOwed>;
+}) {
+  const [list, o] = await Promise.all([balances, owed]);
+  const ok = list.filter((b) => b.ok);
+  const complete = ok.length > 0 && ok.length === list.length && o.ok;
+  if (!complete) return <StatCard {...card} value="—" note="Falta el saldo o lo adeudado" />;
+  const value = Math.round((ok.reduce((s, b) => s + b.balance, 0) - o.amount) * 100) / 100;
+  return (
+    <StatCard
+      {...card}
+      value={<AnimatedNumber value={value} kind="amount" />}
+      valueClassName={cn(value < 0 && "text-warning")}
+      note={value < 0 ? `Falta en ${account} para cubrir la Amex` : `${account} menos lo adeudado en la Amex`}
+    />
   );
 }
 

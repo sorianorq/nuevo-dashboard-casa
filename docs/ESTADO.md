@@ -27,7 +27,7 @@ control exhaustivo»; sustituye a «cada gasto de la Amex en el Balance de su co
 - Menú Balances · **Amex** · Supermercado (`app/(app)/amex/page.tsx`, `components/amex/amex-view.tsx`,
   traída de la pestaña Amex de `main` y adaptada). Cada cargo: fecha, quién lo paga, concepto y
   pendiente de abonar. Arriba solo un cuadro: saldo de hoy de Sabadell Gasto y adeudado hoy en la
-  Amex (`AccountAndAmexCards`); Ricardo pidió quitar el resto de cuadros (resumen, abonado a Casa,
+  Amex (`AccountAndAmexCards`), y a la derecha la **Diferencia** (saldo menos adeudado, 14/12); Ricardo pidió quitar el resto de cuadros (resumen, abonado a Casa,
   pendientes, cuadre) el 14/12/2026. Debajo, la lista en directo desde Sumanza
   (`lib/amex/link.ts`, `getAmexLive`; «Añadir» los que falten), con filtro «Solo pendientes».
 - **Tabla principal «Gastos imputados»** (Ricardo, 14/12/2026): los gastos de la Amex guardados en
