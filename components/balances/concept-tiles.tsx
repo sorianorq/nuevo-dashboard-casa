@@ -12,13 +12,16 @@ export function ConceptTiles({ block, month, title }: { block: BalanceBlock | un
   type Group = { id: string; name: string; total: number | null; rows: BalanceRow[] };
   const groups: Group[] = [];
   let loose: Group | null = null;
+  // Solo los conceptos con gasto ese mes (Ricardo, 14/12/2026: ocultar los que están a 0 €).
+  const spent = (r: BalanceRow) => !r.archived && Math.abs(r.real[month] ?? 0) >= 0.005;
   for (const r of block.rows) {
     if (r.archived) continue;
     if (r.kind === "subtotal") {
       loose = null;
-      const rows = r.children.filter((c) => !c.archived);
+      const rows = r.children.filter(spent);
       if (rows.length) groups.push({ id: r.id, name: r.name, total: r.real[month] ?? 0, rows });
     } else {
+      if (!spent(r)) continue;
       if (!loose) {
         loose = { id: `suelto-${r.id}`, name: "Otros conceptos", total: null, rows: [] };
         groups.push(loose);
@@ -54,13 +57,12 @@ function Tile({ row, month }: { row: BalanceRow; month: number }) {
   const hasBudget = budget !== null && budget > 0;
   const share = hasBudget ? real / budget : 0;
   const over = hasBudget && real > budget + 0.005;
-  const zero = Math.abs(real) < 0.005;
   return (
     <li className="fc-float flex min-h-20 flex-col justify-between gap-1.5 p-3">
       <span className="truncate text-xs font-semibold text-muted-foreground" title={row.name}>
         {row.name}
       </span>
-      <span className={cn("text-[17px] leading-none font-extrabold tabular-nums", zero && "text-muted-foreground", over && "text-warning")}>
+      <span className={cn("text-[17px] leading-none font-extrabold tabular-nums", over && "text-warning")}>
         {formatAmount(real)}
       </span>
       {hasBudget ? (
