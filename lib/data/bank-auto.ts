@@ -17,7 +17,7 @@ import { fetchAll, num } from "./query";
  * resto a nombre de quien conectó la cuenta, con concepto solo si el
  * historial del Balance lo deja claro (buildAutoConcept; decisión de Ricardo,
  * 04/12/2026) y, si no, sin concepto para revisarlo. El recibo de la
- * Amex entra como liquidación de tarjeta (`initialFlow`). Nunca cambia ni borra
+ * Amex entra como gasto normal de Casa (`initialFlow`, 14/12/2026). Nunca cambia ni borra
  * movimientos que ya están. Clave de servicio: solo desde la tarea diaria.
  */
 

@@ -29,8 +29,8 @@ const PAGE_SIZE = 50;
 export type MovementsQuery = { q?: string; cuenta?: string; concepto?: string; tipo?: string; pagina?: string };
 
 /**
- * Tabla «Movimientos» de un Balance: los de sus bancos, sus gastos de la Amex
- * y los apuntados a mano, juntos y por fecha. Aquí se pone el concepto.
+ * Tabla «Movimientos» de un Balance: los de sus bancos y los gastos apuntados
+ * a mano (sin Amex, que tiene su módulo), juntos y por fecha. Aquí se pone el concepto.
  */
 export async function MovementsPanel({
   ctx,
@@ -69,7 +69,7 @@ export async function MovementsPanel({
   const q = query.q?.slice(0, 100);
 
   const onlyPayments = cuenta === MANUAL_ACCOUNT;
-  // Los de la Amex y a mano son siempre gastos que cuentan, sin cuenta del banco.
+  // Los apuntados a mano son siempre gastos que cuentan, sin cuenta del banco.
   const withPayments = (!cuenta || onlyPayments) && tipo !== "ingreso" && tipo !== "no-cuenta";
   const [rows, allPayments] = await Promise.all([
     onlyPayments ? Promise.resolve([]) : listTransactions(ctx, { ym, accountId: cuenta, concept: concepto, type: tipo, q }),

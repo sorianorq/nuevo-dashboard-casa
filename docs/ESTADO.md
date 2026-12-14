@@ -1,6 +1,6 @@
 # Estado del proyecto · traspaso entre sesiones
 
-Última actualización: 10/12/2026 (app rehecha más sencilla, en la rama `simple`).
+Última actualización: 14/12/2026 (módulo Amex en la rama `simple`).
 
 Este documento resume lo hecho, lo pendiente y las decisiones tomadas, para que
 cualquier sesión nueva pueda continuar sin el historial del chat. Léelo después
@@ -20,7 +20,28 @@ toca hasta que Ricardo dé el visto bueno: excepción acordada a «push a `main`
 **Hecho:** menú Balances › Casa/Ricardo/Andrea y Supermercado; pantalla de cada Balance;
 Movimientos y Presupuesto como tablas superpuestas (`?ver=`); Flujo y Bancos por Balance;
 aportaciones a Casa como gasto de la persona e ingreso de Casa; cada gasto de la Amex en el Balance de su concepto;
-fuera roles, «quién paga», pendientes y traspasos por casar. No se ha borrado ningún dato.
+fuera roles y traspasos por casar. No se ha borrado ningún dato.
+
+**Módulo Amex (14/12/2026, petición de Ricardo: «imputación manual de la Amex para tener un
+control exhaustivo»; sustituye a «cada gasto de la Amex en el Balance de su concepto»):**
+- Menú Balances · **Amex** · Supermercado (`app/(app)/amex/page.tsx`, `components/amex/amex-view.tsx`,
+  traída de la pestaña Amex de `main` y adaptada). Cada cargo: fecha, quién lo paga, concepto y
+  pendiente de abonar. Resumen del mes, «Gastado y abonado a Casa», pendientes con «Marcar como
+  abonados», cuadre del periodo 27 → 26 y lista en directo desde Sumanza (`lib/amex/link.ts`,
+  `getAmexLive`; «Añadir» los que falten).
+- **La lista de la Amex no suma en ningún Balance** (`.neq("wallet","amex")` en `getBalance` y
+  `listPayments`). Casa cuenta la Amex por el **recibo mensual** (concepto «Amex»): Ricardo eligió
+  esta opción. Los recibos nuevos entran como `normal` (`initialFlow`).
+- Formulario: con Amex, «Lo paga» + «Pendiente de abonar a Casa»; el concepto puede ser de otro
+  Balance («Casa › Amazon»). El ➕ en /amex abre con Amex marcada. Importación diaria y «Añadir»:
+  pagado por el titular y pendiente (Casa, nunca pendiente).
+- Comprobado en local (390 y 1440 px, sin errores, sin desbordes): resumen, cuadre, lista (sin
+  Sumanza, lo guardado), editar (sin guardar) y ➕. Sin probar en local: Sumanza en directo (clave
+  local no válida) y guardar / marcar como abonados (datos reales).
+- Datos (lectura, 14/12): **ningún gasto de la Amex está pendiente** hoy, así que todo sale como
+  abonado hasta que Ricardo marque lo que falte. Hay **20 recibos** de la Amex en Casa desde
+  mayo de 2025, todos `card_settlement`: los 12 hasta abril de 2026 sin concepto y los 8 de
+  mayo a diciembre de 2026 con «Amex».
 
 **Comprobado** con la sesión de prueba (Casa y Ricardo) a 390 y 1440 px, claro y oscuro, sin
 errores. Hojas de 2025 y 2026 de Casa y Ricardo comparadas con la versión publicada, celda a
@@ -40,6 +61,10 @@ pantallas nuevas.
    Se quedan con `flow = 'normal'`: cuentan como gasto. Guardar antes el concepto que tenían.
    Los de Andrea, por mirar tras el script 21.
 4. Unir `simple` a `main` y, ese mismo día, ejecutar `22_bancos_en_la_cuenta_unica.sql`.
+   Ese mismo día, con permiso de Ricardo: los recibos de la Amex de Casa pasan de
+   `card_settlement` a `normal` con concepto «Amex» (los 8 de 2026 seguro; los 12 anteriores,
+   según decida Ricardo). Guardar antes cómo estaban. No antes: en `main` la Amex aún suma en
+   Casa y se contaría dos veces.
 5. Poner `CLAUDE.md` al día (aún habla de roles).
 
 **Mapa nuevo:** `app/(app)/balances/` (acciones `*-actions.ts`), `app/(app)/balances/[owner]/`

@@ -102,8 +102,8 @@ export async function amexAutoConcept(client: SupabaseClient) {
 }
 
 /**
- * Añade gastos de la Amex pagados por el titular de la
- * tarjeta (decisión del 02/12/2026), con concepto solo si el historial lo deja
+ * Añade gastos de la Amex pagados por el titular de la tarjeta y pendientes
+ * de abonar (decisiones del 02/12 y del 14/12/2026), con concepto solo si el historial lo deja
  * claro (amexAutoConcept); si no, sin concepto para asignarlo después.
  */
 export async function addAmexExpenses(userId: string, rows: NewAmexExpense[]): Promise<{ added: number; withConcept: number }> {
@@ -119,7 +119,7 @@ export async function addAmexExpenses(userId: string, rows: NewAmexExpense[]): P
         concept: r.description,
         amount: r.amount,
         paid_by: r.paidBy,
-        pending: false,
+        pending: r.paidBy !== "otros",
         comments: null,
         import_hash: r.hash,
         wallet: "amex",

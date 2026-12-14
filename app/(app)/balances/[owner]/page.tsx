@@ -258,7 +258,7 @@ async function Overlay(props: Props) {
     <BalanceOverlay
       key="movimientos"
       title={`Movimientos de ${name}`}
-      description="Bancos, American Express y gastos apuntados a mano. Las compras del súper están en Supermercado."
+      description="Bancos y gastos apuntados a mano. La Amex tiene su módulo y las compras del súper están en Supermercado."
       closeHref={close}
     >
       <Suspense fallback={<PanelSkeleton />}>

@@ -26,6 +26,7 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [state, setState] = useState<{ data: QuickAddData; today: string; key: number } | null>(null);
   const [, start] = useTransition();
+  const onAmex = pathname === "/amex" || pathname.startsWith("/amex/");
 
   const value = useMemo(
     () => ({
@@ -56,7 +57,7 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
         >
           <SheetHeader className="pt-6">
             <SheetTitle className="text-[22px] font-extrabold tracking-tight">Nuevo gasto</SheetTitle>
-            <SheetDescription>Cuenta en el Balance que elijas.</SheetDescription>
+            <SheetDescription>{onAmex ? "Con la Amex: no suma en ningún Balance." : "Cuenta en el Balance que elijas."}</SheetDescription>
           </SheetHeader>
           <div className="px-4 pb-2">
             {state ? (
@@ -67,6 +68,7 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
                 concepts={state.data.concepts}
                 history={state.data.history}
                 defaultOwner={ownerFromPath(pathname) ?? "casa"}
+                defaultAmex={onAmex}
                 today={state.today}
                 idPrefix="quick"
                 onDone={() => setIsOpen(false)}

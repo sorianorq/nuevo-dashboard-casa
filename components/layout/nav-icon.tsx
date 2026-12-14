@@ -1,5 +1,6 @@
 import {
   BookOpenText,
+  CreditCard,
   ShoppingBasket,
   type LucideProps,
 } from "lucide-react";
@@ -8,6 +9,7 @@ import type { NavIconName } from "@/lib/nav";
 
 const ICONS = {
   balances: BookOpenText,
+  amex: CreditCard,
   supermercado: ShoppingBasket,
 } satisfies Record<NavIconName, unknown>;
 

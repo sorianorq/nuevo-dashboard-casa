@@ -57,11 +57,15 @@ export function markBankDuplicates(
 }
 
 /**
- * Tipo con el que entra un movimiento nuevo: el recibo mensual de la American
- * Express (cargo en la cuenta) es una liquidación de tarjeta y no cuenta; los
- * gastos de verdad son los de la lista de la Amex (decisión de Ricardo,
- * 04/12/2026). El resto, normal.
+ * Tipo con el que entra un movimiento nuevo: siempre normal. El recibo mensual
+ * de la American Express vuelve a contar como gasto de Casa (concepto «Amex»,
+ * que pone el concepto automático por el historial), porque la lista de la Amex
+ * es un registro aparte que no suma en ningún Balance (decisión de Ricardo,
+ * 14/12/2026; sustituye a la del 04/12, cuando el recibo era liquidación de
+ * tarjeta). Los movimientos que ya son `card_settlement` no se tocan.
  */
 export function initialFlow(description: string, amount: number): Flow {
-  return amount < 0 && /american\s+express/i.test(description) ? "card_settlement" : "normal";
+  void description;
+  void amount;
+  return "normal";
 }

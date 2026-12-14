@@ -1,8 +1,8 @@
 import { OWNER_LABEL, OWNERS, balancePath } from "@/lib/balance";
 
-/** Navegación (especificación, apartado 3): Balances (Casa, Ricardo, Andrea) y Supermercado. */
+/** Navegación (especificación, apartado 3): Balances (Casa, Ricardo, Andrea), Amex y Supermercado. */
 
-export type NavIconName = "balances" | "supermercado";
+export type NavIconName = "balances" | "amex" | "supermercado";
 
 export type NavChild = { label: string; href: string };
 
@@ -26,6 +26,7 @@ export const NAV: NavSection[] = [
     match: "/balances",
     children: OWNERS.map((o) => ({ label: OWNER_LABEL[o], href: balancePath(o) })),
   },
+  { id: "amex", label: "Amex", icon: "amex", href: "/amex", match: "/amex" },
   { id: "supermercado", label: "Supermercado", icon: "supermercado", href: "/supermercado", match: "/supermercado" },
 ];
 

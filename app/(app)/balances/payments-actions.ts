@@ -2,7 +2,9 @@
 
 import { refresh } from "next/cache";
 import {
+  addSumanzaCharge,
   createPaymentMethod,
+  markAmexPaid,
   deletePayment,
   getDataContext,
   getQuickAddData,
@@ -48,6 +50,7 @@ function validInput(v: unknown): v is PaymentInput {
     typeof i.amount === "number" &&
     typeof i.amex === "boolean" &&
     typeof i.owner === "string" &&
+    typeof i.pending === "boolean" &&
     (i.conceptId === null || isId(i.conceptId)) &&
     (i.paymentMethodId === null || isId(i.paymentMethodId)) &&
     typeof i.comment === "string"
@@ -71,6 +74,26 @@ export async function deletePaymentAction(id: string) {
     await deletePayment(id);
     refresh();
     return {};
+  });
+}
+
+/** Amex: marca como abonados los gastos elegidos. */
+export async function markAmexPaidAction(ids: string[]) {
+  return run(async () => {
+    if (!Array.isArray(ids) || !ids.every(isId)) throw new Error("Datos no válidos.");
+    const count = await markAmexPaid(ids);
+    refresh();
+    return { count };
+  });
+}
+
+/** Amex: añade a la app un cargo de Sumanza que faltaba (se lee de Sumanza en el servidor). */
+export async function addSumanzaChargeAction(id: string) {
+  return run(async () => {
+    if (!isId(id)) throw new Error("Datos no válidos.");
+    const result = await addSumanzaCharge(id);
+    refresh();
+    return result;
   });
 }
 

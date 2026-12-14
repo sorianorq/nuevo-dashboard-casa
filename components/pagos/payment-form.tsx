@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input";
 import { parseAmount } from "@/components/balances/balance-editor";
 import { isPerson, OWNER_LABEL, OWNERS, type Owner, type Person } from "@/lib/balance";
 import {
+  amexPayer,
   balanceOf,
+  conceptLabel,
   isOthersName,
   OTHERS_NAME,
   PAYMENT_METHOD_KIND_LABEL,
@@ -34,6 +36,8 @@ export type PaymentFormProps = {
   history: HistoryRow[];
   /** Balance de un gasto nuevo: el de la pantalla. */
   defaultOwner?: Owner;
+  /** Gasto nuevo con la casilla Amex ya marcada (pantalla Amex). */
+  defaultAmex?: boolean;
   today: string;
   /** Tras guardar o borrar. */
   onDone: () => void;
@@ -50,10 +54,12 @@ const toInput = (v: number) =>
   });
 
 /**
- * Formulario de gasto (de la Amex o apuntado a mano): importe, fecha,
- * descripción, Balance (Casa, Ricardo o Andrea), concepto (sugerido por gastos
- * parecidos; si no, «Otros gastos»), casilla Amex (o medio de pago) y
- * comentario. El importe suma en el Balance elegido.
+ * Formulario de gasto: importe, fecha, descripción, concepto (sugerido por
+ * gastos parecidos; si no, «Otros gastos») y comentario.
+ *  - Sin Amex: Balance y medio de pago; el importe suma en ese Balance.
+ *  - Con Amex: quién lo paga (Casa, Ricardo o Andrea) y, si es una persona,
+ *    «Pendiente de abonar». No suma en ningún Balance (registro de la Amex) y
+ *    el concepto puede ser de cualquier Balance.
  */
 export function PaymentForm(props: PaymentFormProps) {
   const { payment, concepts, history, today, onDone, onCancel, idPrefix } = props;
@@ -70,7 +76,11 @@ export function PaymentForm(props: PaymentFormProps) {
     )?.id ?? null;
 
   const initialConcept = payment?.conceptId ? byId.get(payment.conceptId) : undefined;
-  const initialOwner: Owner = payment ? balanceOf(payment, initialConcept ? { [initialConcept.id]: initialConcept } : {}) : (props.defaultOwner ?? "casa");
+  const initialOwner: Owner = payment
+    ? payment.wallet === "amex"
+      ? amexPayer(payment)
+      : balanceOf(payment, initialConcept ? { [initialConcept.id]: initialConcept } : {})
+    : (props.defaultOwner ?? "casa");
 
   const [amount, setAmount] = useState(payment ? toInput(payment.amount) : "");
   const [date, setDate] = useState(payment?.date ?? today);
@@ -82,7 +92,10 @@ export function PaymentForm(props: PaymentFormProps) {
   const [suggested, setSuggested] = useState(false);
   const [conceptTouched, setConceptTouched] = useState(Boolean(initialConcept));
   const [comment, setComment] = useState(payment?.comment ?? "");
-  const [amex, setAmex] = useState(payment?.wallet === "amex");
+  const [amex, setAmex] = useState(payment ? payment.wallet === "amex" : props.defaultAmex === true);
+  // Amex: pendiente de abonar a Casa (por defecto, si lo paga una persona).
+  const [pending, setPending] = useState(payment ? payment.pending : initialOwner !== "casa");
+  const [pendingTouched, setPendingTouched] = useState(editing);
   // Gasto de la Amex sin concepto: ponerlo también a los demás de ese comercio.
   const canSpread = payment !== null && payment.wallet === "amex" && payment.conceptId === null;
   const [spread, setSpread] = useState(false);
@@ -100,35 +113,44 @@ export function PaymentForm(props: PaymentFormProps) {
   const sortedMethods = isPerson(owner) ? [...activeMethods].sort((a, b) => Number(b.owner === owner) - Number(a.owner === owner)) : activeMethods;
   const currentMethod = methodId ?? sortedMethods[0]?.id ?? null;
 
-  /** Recoloca Balance y concepto tras cambiar la descripción o el Balance. */
-  const settle = (next: { description: string; owner: Owner; ownerChosen: boolean }) => {
+  /**
+   * Recoloca Balance (o quién paga) y concepto tras cambiar la descripción, el
+   * Balance o la casilla Amex. Con Amex, el concepto sugerido puede ser de
+   * otro Balance y no cambia quién paga.
+   */
+  const settle = (next: { description: string; owner: Owner; ownerChosen: boolean; amex?: boolean }) => {
+    const isAmex = next.amex ?? amex;
     let o = next.owner;
     if (!conceptTouched) {
       const s = next.description.trim() ? suggest(next.description) : null;
       const sc = s ? byId.get(s.conceptId) : undefined;
       const fits = sc && !sc.archived;
-      if (fits && (!next.ownerChosen || sc.owner === o)) {
-        o = sc.owner;
+      if (fits && (isAmex || !next.ownerChosen || sc.owner === o)) {
+        if (!isAmex) o = sc.owner;
         setConceptId(sc.id);
         setSuggested(true);
       } else {
         setConceptId(othersOf(o));
         setSuggested(false);
       }
-    } else if (conceptId && byId.get(conceptId)?.owner !== o) {
+    } else if (!isAmex && conceptId && byId.get(conceptId)?.owner !== o) {
       setConceptId(othersOf(o));
       setConceptTouched(false);
       setSuggested(false);
     }
     setOwner(o);
+    if (!pendingTouched) setPending(o !== "casa");
   };
 
   const parsed = parseAmount(amount);
   const amountValid = parsed !== null && !Number.isNaN(parsed) && parsed > 0;
+  // Con Amex, también el concepto elegido si es de otro Balance (se ve «Casa › Amazon»).
   const options = concepts.filter(
-    (c) => c.owner === owner && (!c.archived || c.id === payment?.conceptId),
+    (c) =>
+      (c.owner === owner || (amex && c.id === conceptId)) &&
+      (!c.archived || c.id === payment?.conceptId),
   );
-  const hasOthers = options.some((c) => isOthersName(c.name));
+  const hasOthers = options.some((c) => c.owner === owner && isOthersName(c.name));
   // Sin «Otros gastos» en el Balance: se crea al guardar (conceptId null).
   const canCreateOthers = !hasOthers;
   const conceptOk =
@@ -154,6 +176,7 @@ export function PaymentForm(props: PaymentFormProps) {
         amount: parsed,
         amex,
         owner,
+        pending: amex && owner !== "casa" && pending,
         conceptId,
         paymentMethodId: amex ? null : currentMethod,
         comment,
@@ -240,7 +263,7 @@ export function PaymentForm(props: PaymentFormProps) {
       </div>
 
       <fieldset className="space-y-1.5">
-        <legend className={label}>Balance</legend>
+        <legend className={label}>{amex ? "Lo paga" : "Balance"}</legend>
         <div className="flex flex-wrap gap-2">
           {OWNERS.map((o) => (
             <Chip
@@ -260,7 +283,26 @@ export function PaymentForm(props: PaymentFormProps) {
 
       <PaymentMeans
         amex={amex}
-        onAmex={setAmex}
+        onAmex={(v) => {
+          setAmex(v);
+          settle({ description, owner, ownerChosen: true, amex: v });
+        }}
+        pendingSlot={
+          owner !== "casa" && (
+            <label className="flex min-h-11 items-center gap-3 px-3 text-sm font-semibold">
+              <input
+                type="checkbox"
+                checked={pending}
+                onChange={(e) => {
+                  setPending(e.target.checked);
+                  setPendingTouched(true);
+                }}
+                className="size-5 accent-brand"
+              />
+              Pendiente de abonar a Casa
+            </label>
+          )
+        }
         methods={sortedMethods}
         methodId={currentMethod}
         onMethod={setMethodId}
@@ -292,7 +334,7 @@ export function PaymentForm(props: PaymentFormProps) {
                   setSuggested(false);
                 }}
               >
-                {c.name}
+                {amex ? conceptLabel(c, owner) : c.name}
                 {c.archived && " (archivado)"}
               </Chip>
             ))}
@@ -380,8 +422,9 @@ export function PaymentForm(props: PaymentFormProps) {
   );
 }
 
-/** Casilla Amex o, sin ella, medio de pago (con «+ Nuevo», que se crea para `person`). */
+/** Casilla Amex (con «Pendiente») o, sin ella, medio de pago (con «+ Nuevo», que se crea para `person`). */
 function PaymentMeans({
+  pendingSlot,
   amex,
   onAmex,
   methods,
@@ -392,6 +435,8 @@ function PaymentMeans({
   person,
 }: {
   person: Person;
+  /** Casilla «Pendiente de abonar»: bajo la casilla Amex cuando está marcada. */
+  pendingSlot: React.ReactNode;
   amex: boolean;
   onAmex: (v: boolean) => void;
   methods: PaymentMethod[];
@@ -430,10 +475,11 @@ function PaymentMeans({
         <span>
           Amex
           <span className="block text-xs font-normal text-muted-foreground">
-            Márcala si se pagó con la American Express.
+            Márcala si se pagó con la American Express. No suma en ningún Balance.
           </span>
         </span>
       </label>
+      {amex && pendingSlot}
       {!amex && (
         <fieldset className="space-y-1.5">
           <legend className={label}>Medio de pago</legend>

@@ -17,12 +17,15 @@ import { listPagosConcepts } from "./pagos";
 
 /**
  * Altas y cambios de gastos que no vienen del banco (`amex_expenses`):
- *  - se elige el Balance y el concepto, que es obligatorio: si no se elige,
- *    «Otros gastos» de ese Balance (se crea si no existe);
- *  - con Amex: `wallet = 'amex'`. Sin Amex: un medio de pago, y `wallet` y
- *    `paid_by` = su dueño;
- *  - `paid_by` con Amex: la persona del Balance u «otros» (Casa). `pending` ya
- *    no se usa: se guarda siempre en falso.
+ *  - sin Amex: se elige el Balance, el medio de pago (`wallet` y `paid_by` =
+ *    su dueño) y el concepto del Balance, que decide dónde cuenta;
+ *  - con Amex (`wallet = 'amex'`, registro aparte que no suma en ningún
+ *    Balance; decisión de Ricardo, 14/12/2026): se elige quién lo paga
+ *    (`paid_by` = la persona, u «otros» si es Casa), el concepto (de
+ *    cualquier Balance, informativo) y si está pendiente de abonar (solo si lo
+ *    paga una persona);
+ *  - el concepto es obligatorio: si no se elige, «Otros gastos» del Balance
+ *    (o de quien paga), que se crea si no existe.
  * Los gastos que salen de una compra (`purchase_id`) se cambian desde Supermercado.
  */
 
@@ -31,8 +34,10 @@ export type PaymentInput = {
   description: string;
   amount: number;
   amex: boolean;
-  /** Balance del gasto: Casa, Ricardo o Andrea. */
+  /** Sin Amex, Balance del gasto; con Amex, quién lo paga. */
   owner: Owner;
+  /** Con Amex y si lo paga una persona: pendiente de abonar a Casa. */
+  pending: boolean;
   /** null = «Otros gastos» de ese Balance. */
   conceptId: string | null;
   paymentMethodId: string | null;
@@ -141,7 +146,8 @@ export async function savePayment(id: string | null, input: PaymentInput): Promi
   if (input.conceptId) {
     const concept = concepts.find((x) => x.id === input.conceptId);
     const keepsOld = existing && String(existing.concept_id) === input.conceptId;
-    if (!concept || concept.owner !== input.owner || (concept.archived && !keepsOld)) {
+    // Con Amex el concepto puede ser de otro Balance (p. ej. «Casa › Amazon» pagado por Ricardo).
+    if (!concept || (!input.amex && concept.owner !== input.owner) || (concept.archived && !keepsOld)) {
       throw new Error("Ese concepto no es del Balance elegido.");
     }
     conceptId = concept.id;
@@ -157,7 +163,7 @@ export async function savePayment(id: string | null, input: PaymentInput): Promi
     wallet,
     payment_method_id: paymentMethodId,
     concept_id: conceptId,
-    pending: false,
+    pending: input.amex && paidBy !== "otros" && input.pending === true,
     comments: c.comment,
   };
   const supabase = await createClient();
@@ -183,6 +189,23 @@ export async function deletePayment(id: string) {
   const { data, error } = await supabase.from("amex_expenses").delete().eq("id", existing.id).select("id");
   if (error) throw dbError(error);
   if (!data?.length) throw new Error("No se pudo borrar el gasto (sin permiso).");
+}
+
+/** Marca gastos de la Amex como abonados (ya no pendientes). Devuelve cuántos cambian. */
+export async function markAmexPaid(ids: string[]): Promise<number> {
+  await getDataContext();
+  const clean = [...new Set(ids)].filter((id) => UUID.test(id));
+  if (!clean.length || clean.length !== ids.length || clean.length > 500) throw new Error("Selección no válida.");
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("amex_expenses")
+    .update({ pending: false })
+    .in("id", clean)
+    .eq("wallet", "amex")
+    .eq("pending", true)
+    .select("id");
+  if (error) throw dbError(error);
+  return data?.length ?? 0;
 }
 
 /**

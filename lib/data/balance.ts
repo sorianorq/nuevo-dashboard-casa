@@ -34,10 +34,13 @@ const SOURCES: LinkSource[] = ["movimientos", "pagos", "supermercado"];
  *
  * De dónde sale lo real de cada concepto enlazado:
  * - movimientos → `transactions` del Balance con `flow = 'normal'`;
- * - gastos de la Amex y apuntados a mano (`amex_expenses`, sin los que vienen
- *   de una compra del Súper) → suman en su concepto, y el concepto decide el
- *   Balance (decisión de Ricardo, 10/12/2026). Los de la Amex sin concepto
- *   cuentan en Casa, en su concepto «Amex»;
+ * - gastos apuntados a mano SIN Amex (`amex_expenses` con `wallet` = la
+ *   persona, sin los que vienen de una compra del Súper) → suman en su
+ *   concepto, y el concepto decide el Balance;
+ * - los gastos de la **Amex** no suman en ningún Balance: son un registro
+ *   aparte (decisión de Ricardo, 14/12/2026). Casa los paga con el recibo
+ *   mensual del banco (concepto «Amex»), y lo que cada persona abona a Casa es
+ *   gasto suyo e ingreso de Casa;
  * - supermercado → `supermarket_purchases` con ese concepto; las compras sin
  *   concepto van a «Compra» de Casa.
  * Una aportación a Casa es un movimiento normal en cada lado: gasto de la
@@ -82,11 +85,7 @@ export async function getBalance(
   // Compras sin concepto → «Compra» de Casa (especificación funcional, 5.5).
   const defaultSuper = ctx.owner === "casa" && superIds.length === 1 ? superIds[0] : null;
 
-  // Casa: concepto para los gastos de la Amex que aún no tienen ninguno.
-  const amexDefault =
-    ctx.owner === "casa" ? (concepts.find((c) => c.kind === "linked" && c.name.trim().toLowerCase() === "amex")?.id ?? null) : null;
-
-  const [tx, pagos, compras, manualRows, commentRows, periodicityRows, hidden, amexRows] = await Promise.all([
+  const [tx, pagos, compras, manualRows, commentRows, periodicityRows, hidden] = await Promise.all([
     fetchAll((a, b) =>
       supabase
         .from("transactions")
@@ -106,6 +105,7 @@ export async function getBalance(
             .select("id, expense_date, amount, concept_id")
             .in("concept_id", pagosIds)
             .is("purchase_id", null)
+            .neq("wallet", "amex")
             .gte("expense_date", from)
             .lte("expense_date", to)
             .order("id")
@@ -151,20 +151,6 @@ export async function getBalance(
         .range(a, b),
     ),
     getHiddenConcepts(ctx),
-    amexDefault
-      ? fetchAll((a, b) =>
-          supabase
-            .from("amex_expenses")
-            .select("id, expense_date, amount")
-            .eq("wallet", "amex")
-            .is("purchase_id", null)
-            .is("concept_id", null)
-            .gte("expense_date", from)
-            .lte("expense_date", to)
-            .order("id")
-            .range(a, b),
-        )
-      : Promise.resolve([]),
   ]);
 
   const linked = new Map<string, number[]>();
@@ -185,9 +171,6 @@ export async function getBalance(
   for (const r of pagos) {
     // amex_expenses.amount es positivo = gasto.
     addLinked(String(r.concept_id), String(r.expense_date), num(r.amount));
-  }
-  for (const r of amexRows) {
-    if (amexDefault) addLinked(amexDefault, String(r.expense_date), num(r.amount));
   }
   for (const r of compras) {
     const id = r.concept_id ? String(r.concept_id) : defaultSuper;
