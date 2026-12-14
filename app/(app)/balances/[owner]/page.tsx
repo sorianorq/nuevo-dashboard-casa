@@ -156,6 +156,12 @@ async function Content(props: Props) {
       />
 
       <ConceptTiles block={data.blocks.find((b) => b.section === "gastos")} month={m} title={`Gastos de ${formatMonthTitle(ym.year, ym.month).toLowerCase()}`} />
+      <ConceptTiles
+        block={data.blocks.find((b) => b.section === "ingresos")}
+        month={m}
+        title={`Ingresos de ${formatMonthTitle(ym.year, ym.month).toLowerCase()}`}
+        income
+      />
 
       {data.orphanManual.length > 0 && (
         <div role="alert" className="mb-4 flex gap-3 rounded-card border border-warning/40 bg-card p-4 text-sm">

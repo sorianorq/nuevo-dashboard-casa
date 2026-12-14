@@ -50,7 +50,7 @@ control exhaustivo»; sustituye a «cada gasto de la Amex en el Balance de su co
 - **Fichas por concepto (14/12/2026, Ricardo):** en la pantalla de cada Balance, bajo las cuatro
   cifras, «Gastos de <mes>»: una ficha pequeña por concepto de Gastos con lo del mes (y barra sobre
   su presupuesto, en naranja si se pasa), en el orden y los grupos de la hoja (Casa empieza por
-  Suministros; los sueltos van en «Otros conceptos»; sin los que están a 0 €). La hoja sigue debajo (`concept-tiles.tsx`).
+  Suministros; los sueltos van en «Otros conceptos»; sin los que están a 0 €). Debajo, lo mismo con «Ingresos de <mes>» (sin naranja). La hoja sigue debajo (`concept-tiles.tsx`).
 - **Móvil más sencillo (14/12/2026, Ricardo):**
   - En el móvil la portada es **/amex** (`lib/home.ts`, usado por el proxy para «/» y /login y por
     el inicio de sesión); en el ordenador, /balances/casa. `start_url` del manifiesto y el logo: «/».
