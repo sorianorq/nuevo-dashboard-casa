@@ -1,6 +1,6 @@
 # Estado del proyecto · traspaso entre sesiones
 
-Última actualización: 14/12/2026 (módulo Amex en la rama `simple`).
+Última actualización: 14/12/2026 (versión sencilla publicada en `main`).
 
 Este documento resume lo hecho, lo pendiente y las decisiones tomadas, para que
 cualquier sesión nueva pueda continuar sin el historial del chat. Léelo después
@@ -14,8 +14,8 @@ bancos, y Supermercado tal cual. La especificación (apartados 2, 3, 6 y 7) ya e
 reescrita. **Lo que cuentan los apartados 1 a 7 de este documento sobre roles, Resumen,
 Contabilidad, Pagos, pendientes y traspasos por casar es historia.**
 
-**Dónde está:** rama `simple`, con su vista previa en Vercel. `main` (lo publicado) no se
-toca hasta que Ricardo dé el visto bueno: excepción acordada a «push a `main` siempre».
+**Dónde está:** **publicada en `main` el 14/12/2026** con el visto bueno de Ricardo. Se vuelve a
+trabajar en `main` con push tras cada commit. La rama `simple` queda igual que `main`.
 
 **Hecho:** menú Balances › Casa/Ricardo/Andrea y Supermercado; pantalla de cada Balance;
 Movimientos y Presupuesto como tablas superpuestas (`?ver=`); Flujo y Bancos por Balance;
@@ -50,33 +50,29 @@ control exhaustivo»; sustituye a «cada gasto de la Amex en el Balance de su co
 errores. Hojas de 2025 y 2026 de Casa y Ricardo comparadas con la versión publicada, celda a
 celda: idénticas.
 
-**Sin comprobar:** el Balance de Andrea con datos (la cuenta de prueba no lo ve hasta el
-script 21), los saldos del banco (Enable Banking no está configurado en este equipo), lo
-adeudado en la Amex (la clave local de Sumanza no es válida) y guardar cambios desde las
-pantallas nuevas.
+**Sin comprobar:** guardar cambios desde las pantallas nuevas (lo prueba Ricardo en producción).
 
-**Para cambiar a esta versión:**
-1. ~~Ricardo ejecuta `21_un_solo_usuario.sql`~~ **Hecho (14/12/2026)** con la cuenta con la que
-   entra Ricardo (admin; ve los tres Balances). Las comprobaciones de lectura ya usan esa cuenta.
-   La otra cuenta de Supabase sigue con rol `ricardo`, sin uso. El script 22 lleva el correo de
-   la cuenta admin.
-   Balance de Andrea (lectura, 14/12): sin cuentas ni movimientos de banco; la hoja es a mano
-   (conceptos manuales, `andrea_balance`). «Gastos comunes casa» es un importe fijo al mes, y lo
-   que Andrea abona a Casa por la Amex («Traspaso Andrea») no está en su Balance. Pantallas de
-   Andrea comprobadas a 390 y 1440 px, sin errores. **Decidido por Ricardo (14/12/2026): se deja
-   a mano**; lo que abone por la Amex se apunta a mano si se quiere. No se tocan sus traspasos.
-2. Ricardo revisa la vista previa.
-3. Al publicar, poner el concepto «Traspasos» (Gastos) a los traspasos de Ricardo a Casa
-   (70 desde enero de 2025, emparejados por importe y fecha con su entrada en Casa; casi todos
-   están en «Transferencias (gasto)» o sin concepto). Autorizado por Ricardo el 10/12/2026.
-   Se quedan con `flow = 'normal'`: cuentan como gasto. Guardar antes el concepto que tenían.
-   Los de Andrea no: su Balance es a mano (decisión del 14/12/2026).
-4. Unir `simple` a `main` y, ese mismo día, ejecutar `22_bancos_en_la_cuenta_unica.sql`.
-   Ese mismo día, con permiso de Ricardo: los recibos de la Amex de Casa pasan de
-   `card_settlement` a `normal` con concepto «Amex»: **los 20** desde mayo de 2025 (decidido por
-   Ricardo el 14/12/2026). Guardar antes cómo estaban. No antes: en `main` la Amex aún suma en
-   Casa y se contaría dos veces.
-5. Poner `CLAUDE.md` al día (aún habla de roles).
+**Publicación (14/12/2026, hecha):**
+1. Script 21 ejecutado por Ricardo con la cuenta con la que entra (admin; ve los tres Balances).
+   Las comprobaciones de lectura usan esa cuenta. La otra cuenta de Supabase sigue con rol
+   `ricardo`, sin uso.
+2. `simple` unida a `main` (avance rápido) y publicada.
+3. Datos cambiados con la clave de servicio, autorizados por Ricardo (10/12 y 14/12/2026):
+   - **71 traspasos de Ricardo a Casa** (salida de Ricardo emparejada con su entrada en Casa:
+     mismo importe a ±4 días, desde enero de 2025) → concepto «Traspasos» de Ricardo, `normal`.
+     Eran 70 el 10/12; el 71.º es del 11/12/2026, con la misma regla;
+   - **20 recibos de la Amex en Casa** (mayo 2025 → diciembre 2026, `card_settlement`) →
+     `normal` con concepto «Amex» de Casa.
+   Copia del estado anterior (id, concepto y flow de cada movimiento), fuera de git:
+   `/Users/ricardoquiroga/Developer/finanzas-casa-copias/`. Comprobado después: los 71 con
+   «Traspasos» y ningún `card_settlement` en Casa.
+4. **Script 22: no hace falta** (las conexiones con los bancos ya son de la cuenta admin; falta
+   que Ricardo confirme con la consulta de solo lectura del paso 0 que no hay ninguna de la otra
+   cuenta).
+5. Balance de Andrea: se deja a mano (decisión de Ricardo, 14/12/2026). Sin cuentas ni
+   movimientos de banco; «Gastos comunes casa» es un importe fijo al mes y lo que Andrea abona
+   por la Amex no está en su Balance. No se tocan sus traspasos.
+6. Pendiente: `SUMANZA_API_KEY` no llegaba a la vista previa (sí a producción).
 
 **Mapa nuevo:** `app/(app)/balances/` (acciones `*-actions.ts`), `app/(app)/balances/[owner]/`
 (`page.tsx`, `flujo/`, `bancos/`), `components/balances/overlay.tsx` y `balance-cards.tsx`,
