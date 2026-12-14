@@ -51,7 +51,7 @@ export function AmexView({ data, rows, live, ...shared }: Props) {
       {/* Ricardo, 14/12/2026: sin cuadros arriba; la tabla principal es la de gastos imputados
           y, debajo, los movimientos de Sumanza para comprobar que no falta ninguno. */}
       <div className="space-y-8 lg:space-y-10">
-        <ImputedTable payments={data.month} describe={describe} onOpen={(p) => setEditing({ payment: p, key: Date.now() })} />
+        <ImputedTable payments={data.month} onOpen={(p) => setEditing({ payment: p, key: Date.now() })} />
         <ExpenseList
           rows={rows}
           live={live}
@@ -78,16 +78,14 @@ export function AmexView({ data, rows, live, ...shared }: Props) {
 
 /**
  * Tabla principal (Ricardo, 14/12/2026): los gastos imputados en la app este mes,
- * con Fecha, Importe, Concepto, Pagado por y si está pendiente de abonar a Casa.
+ * con Fecha, Importe, Descripción, Pagado por y si está pendiente de abonar a Casa.
  * Pulsar una fila abre el gasto para cambiarlo.
  */
 function ImputedTable({
   payments,
-  describe,
   onOpen,
 }: {
   payments: Payment[];
-  describe: (p: Payment) => string;
   onOpen: (p: Payment) => void;
 }) {
   const [onlyPending, setOnlyPending] = useState(false);
@@ -123,7 +121,7 @@ function ImputedTable({
               <tr className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
                 <th scope="col" className={head}>Fecha</th>
                 <th scope="col" className={cn(head, "text-right")}>Importe</th>
-                <th scope="col" className={head}>Concepto</th>
+                <th scope="col" className={head}>Descripción</th>
                 <th scope="col" className={head}>
                   <span className="sm:hidden">Paga</span>
                   <span className="hidden sm:inline">Pagado por</span>
@@ -136,7 +134,6 @@ function ImputedTable({
             </thead>
             <tbody>
               {shown.map((p) => {
-                const concept = describe(p);
                 return (
                   <tr key={p.id} onClick={() => onOpen(p)} className="cursor-pointer align-top hover:bg-accent">
                     <td className={cn(cell, "whitespace-nowrap tabular-nums")}>
@@ -149,11 +146,10 @@ function ImputedTable({
                         type="button"
                         onClick={(e) => (e.stopPropagation(), onOpen(p))}
                         title={p.description || undefined}
-                        className={cn("block max-w-full truncate text-left font-semibold hover:underline", !p.conceptId && !p.purchaseId && "text-warning")}
+                        className="block max-w-full truncate text-left font-semibold hover:underline"
                       >
-                        {concept}
+                        {p.description || "Sin descripción"}
                       </button>
-                      {p.description && <span className="block truncate text-[12px] text-muted-foreground">{p.description}</span>}
                     </td>
                     <td className={cn(cell, "whitespace-nowrap")}>{OWNER_LABEL[amexPayer(p)]}</td>
                     <td className={cn(cell, "text-center whitespace-nowrap")}>

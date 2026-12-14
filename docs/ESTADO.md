@@ -31,7 +31,7 @@ control exhaustivo»; sustituye a «cada gasto de la Amex en el Balance de su co
   pendientes, cuadre) el 14/12/2026. Debajo, la lista en directo desde Sumanza
   (`lib/amex/link.ts`, `getAmexLive`; «Añadir» los que falten), con filtro «Solo pendientes».
 - **Tabla principal «Gastos imputados»** (Ricardo, 14/12/2026): los gastos de la Amex guardados en
-  la app ese mes, con Fecha, Importe, Concepto (y la descripción debajo), Pagado por y Pendiente
+  la app ese mes, con Fecha, Importe, Descripción (sin concepto, Ricardo 14/12), Pagado por y Pendiente
   (SÍ/NO), «Solo pendientes» y total pendiente; pulsar una fila abre el gasto. La lista de Sumanza
   queda debajo, para comprobar que no falta ningún cargo (`ImputedTable` en `amex-view.tsx`).
 - Vista previa (14/12/2026): Ricardo activó en Vercel para Preview las claves del banco
