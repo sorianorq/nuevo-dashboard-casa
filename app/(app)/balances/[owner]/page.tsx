@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Landmark, LayoutList, TriangleAlert, Wallet, Waypoints, type LucideIcon } from "lucide-react";
+import { ConceptTiles } from "@/components/balances/concept-tiles";
 import { BalanceCards, type BudgetLeft } from "@/components/balances/balance-cards";
 import { AddConceptButton, BalanceEditor, ManualModeButton } from "@/components/balances/balance-editor";
 import { BalanceMonthList } from "@/components/balances/balance-month-list";
@@ -153,6 +154,8 @@ async function Content(props: Props) {
         spent={totalOf("gastos")}
         left={budgetLeft(data, m)}
       />
+
+      <ConceptTiles block={data.blocks.find((b) => b.section === "gastos")} month={m} title={`Gastos de ${formatMonthTitle(ym.year, ym.month).toLowerCase()}`} />
 
       {data.orphanManual.length > 0 && (
         <div role="alert" className="mb-4 flex gap-3 rounded-card border border-warning/40 bg-card p-4 text-sm">

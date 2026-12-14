@@ -1,0 +1,81 @@
+import type { BalanceBlock, BalanceRow } from "@/lib/calc/balance";
+import { formatAmount } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+/**
+ * Fichas pequeñas con lo gastado en cada concepto el mes elegido (Ricardo,
+ * 14/12/2026), en el orden de la hoja (en Casa empieza por Suministros) y
+ * agrupadas como en ella. La tabla sigue debajo.
+ */
+export function ConceptTiles({ block, month, title }: { block: BalanceBlock | undefined; month: number; title: string }) {
+  if (!block) return null;
+  type Group = { id: string; name: string; total: number | null; rows: BalanceRow[] };
+  const groups: Group[] = [];
+  let loose: Group | null = null;
+  for (const r of block.rows) {
+    if (r.archived) continue;
+    if (r.kind === "subtotal") {
+      loose = null;
+      const rows = r.children.filter((c) => !c.archived);
+      if (rows.length) groups.push({ id: r.id, name: r.name, total: r.real[month] ?? 0, rows });
+    } else {
+      if (!loose) {
+        loose = { id: `suelto-${r.id}`, name: "Otros conceptos", total: null, rows: [] };
+        groups.push(loose);
+      }
+      loose.rows.push(r);
+    }
+  }
+  if (!groups.length) return null;
+
+  return (
+    <section aria-label={title} className="mb-6 space-y-4 lg:mb-8">
+      <h2 className="text-base font-bold lg:text-[17px]">{title}</h2>
+      {groups.map((g) => (
+        <div key={g.id} className="space-y-2">
+          <h3 className="flex items-baseline justify-between gap-3 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+            <span>{g.name}</span>
+            {g.total !== null && <span className="tabular-nums">{formatAmount(g.total)}</span>}
+          </h3>
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {g.rows.map((r) => (
+              <Tile key={r.id} row={r} month={month} />
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Tile({ row, month }: { row: BalanceRow; month: number }) {
+  const real = row.real[month] ?? 0;
+  const budget = row.budget[month];
+  const hasBudget = budget !== null && budget > 0;
+  const share = hasBudget ? real / budget : 0;
+  const over = hasBudget && real > budget + 0.005;
+  const zero = Math.abs(real) < 0.005;
+  return (
+    <li className="fc-float flex min-h-20 flex-col justify-between gap-1.5 p-3">
+      <span className="truncate text-xs font-semibold text-muted-foreground" title={row.name}>
+        {row.name}
+      </span>
+      <span className={cn("text-[17px] leading-none font-extrabold tabular-nums", zero && "text-muted-foreground", over && "text-warning")}>
+        {formatAmount(real)}
+      </span>
+      {hasBudget ? (
+        <span className="space-y-1">
+          <span className="block h-1 overflow-hidden rounded-full bg-track" aria-hidden>
+            <span
+              className={cn("block h-full rounded-full", over ? "bg-warning" : "bg-brand")}
+              style={{ width: `${Math.min(100, Math.max(0, share * 100))}%` }}
+            />
+          </span>
+          <span className="block text-[11px] text-muted-foreground tabular-nums">de {formatAmount(budget)}</span>
+        </span>
+      ) : (
+        <span className="block text-[11px] text-muted-foreground">Sin presupuesto</span>
+      )}
+    </li>
+  );
+}
