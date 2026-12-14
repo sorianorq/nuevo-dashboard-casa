@@ -62,8 +62,8 @@ pantallas nuevas.
    Los de Andrea, por mirar tras el script 21.
 4. Unir `simple` a `main` y, ese mismo día, ejecutar `22_bancos_en_la_cuenta_unica.sql`.
    Ese mismo día, con permiso de Ricardo: los recibos de la Amex de Casa pasan de
-   `card_settlement` a `normal` con concepto «Amex» (los 8 de 2026 seguro; los 12 anteriores,
-   según decida Ricardo). Guardar antes cómo estaban. No antes: en `main` la Amex aún suma en
+   `card_settlement` a `normal` con concepto «Amex»: **los 20** desde mayo de 2025 (decidido por
+   Ricardo el 14/12/2026). Guardar antes cómo estaban. No antes: en `main` la Amex aún suma en
    Casa y se contaría dos veces.
 5. Poner `CLAUDE.md` al día (aún habla de roles).
 
