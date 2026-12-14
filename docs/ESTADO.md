@@ -32,6 +32,11 @@ control exhaustivo»; sustituye a «cada gasto de la Amex en el Balance de su co
   (`lib/amex/link.ts`, `getAmexLive`; «Añadir» los que falten), con filtro «Solo pendientes».
 - Vista previa (14/12/2026): Ricardo activó en Vercel para Preview las claves del banco
   (`ENABLE_BANKING_*`) y de Sumanza; con ellas se ven el saldo, lo adeudado y la lista en directo.
+- Sumanza (14/12/2026): la clave antigua dejó de valer (última importación el 02/12). Ricardo
+  creó una **cuenta nueva de Sumanza**, conectó allí las dos Amex (titulares Ricardo y Andrea) y
+  puso su clave en Vercel y `.env.local`. Comprobado en producción: lo adeudado y la lista en
+  directo salen. Los ids de Sumanza son nuevos: los cargos ya guardados se enlazan por importe y
+  fecha (±3 días). La API admite como mucho `limit=100`.
 - **La lista de la Amex no suma en ningún Balance** (`.neq("wallet","amex")` en `getBalance` y
   `listPayments`). Casa cuenta la Amex por el **recibo mensual** (concepto «Amex»): Ricardo eligió
   esta opción. Los recibos nuevos entran como `normal` (`initialFlow`).
