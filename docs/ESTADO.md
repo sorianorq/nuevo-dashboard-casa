@@ -30,6 +30,8 @@ control exhaustivo»; sustituye a «cada gasto de la Amex en el Balance de su co
   Amex (`AccountAndAmexCards`); Ricardo pidió quitar el resto de cuadros (resumen, abonado a Casa,
   pendientes, cuadre) el 14/12/2026. Debajo, la lista en directo desde Sumanza
   (`lib/amex/link.ts`, `getAmexLive`; «Añadir» los que falten), con filtro «Solo pendientes».
+- Vista previa (14/12/2026): Ricardo activó en Vercel para Preview las claves del banco
+  (`ENABLE_BANKING_*`) y de Sumanza; con ellas se ven el saldo, lo adeudado y la lista en directo.
 - **La lista de la Amex no suma en ningún Balance** (`.neq("wallet","amex")` en `getBalance` y
   `listPayments`). Casa cuenta la Amex por el **recibo mensual** (concepto «Amex»): Ricardo eligió
   esta opción. Los recibos nuevos entran como `normal` (`initialFlow`).
