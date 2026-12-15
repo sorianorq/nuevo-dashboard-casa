@@ -111,8 +111,6 @@ function ImputedTable({
   const shown = onlyPending ? sorted.filter((p) => p.pending) : sorted;
   const total = (list: Payment[]) => Math.round(list.reduce((s, p) => s + p.amount, 0) * 100) / 100;
   const pending = sorted.filter((p) => p.pending);
-  const head = "border-b px-2 py-3 text-left whitespace-nowrap sm:px-3";
-  const cell = "border-b px-2 py-2.5 sm:px-3";
 
   return (
     <section aria-labelledby={`${id}-title`} data-table={id} className="space-y-3">
@@ -124,69 +122,62 @@ function ImputedTable({
           Solo pendientes
         </Chip>
       </div>
-      <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
-        {sorted.length === 1 ? "1 gasto" : `${sorted.length} gastos`} · {formatAmount(total(sorted))}
-        {pending.length > 0 && ` · pendiente de abonar ${formatAmount(total(pending))}`}
-      </p>
       {shown.length === 0 ? (
         <p className="fc-float p-4 text-sm text-muted-foreground">
           {sorted.length ? "Ningún gasto pendiente este mes." : empty}
         </p>
       ) : (
-        <div className="overflow-x-auto fc-float">
-          <table className="w-full border-collapse text-[13px]">
-            <thead>
-              <tr className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-                <th scope="col" className={head}>Fecha</th>
-                <th scope="col" className={cn(head, "text-right")}>Importe</th>
-                <th scope="col" className={head}>Descripción</th>
-                <th scope="col" className={head}>
-                  <span className="sm:hidden">Paga</span>
-                  <span className="hidden sm:inline">Pagado por</span>
-                </th>
-                <th scope="col" className={cn(head, "text-center")}>
-                  <span className="sm:hidden">Pend.</span>
-                  <span className="hidden sm:inline">Pendiente</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((p) => {
-                return (
-                  <tr key={p.id} onClick={() => onOpen(p)} className="cursor-pointer align-top hover:bg-accent">
-                    <td className={cn(cell, "whitespace-nowrap tabular-nums")}>
-                      <span className="sm:hidden">{dmy(p.date).slice(0, 5)}</span>
-                      <span className="hidden sm:inline">{dmy(p.date)}</span>
-                    </td>
-                    <td className={cn(cell, "text-right font-bold whitespace-nowrap tabular-nums")}>{formatAmount(p.amount)}</td>
-                    <td className={cn(cell, "w-full max-w-0")}>
-                      <button
-                        type="button"
-                        onClick={(e) => (e.stopPropagation(), onOpen(p))}
-                        title={p.description || undefined}
-                        className="block max-w-full truncate text-left font-semibold hover:underline"
-                      >
+        /* Lista agrupada de iOS (Ricardo, 15/12/2026): inicial de quien paga, descripción,
+           fecha y persona debajo, «Pendiente», importe y «›». */
+        <ul className="overflow-hidden fc-float">
+          {shown.map((p) => {
+            const who = amexPayer(p);
+            return (
+              <li key={p.id} className="group">
+                <button
+                  type="button"
+                  onClick={() => onOpen(p)}
+                  className="flex min-h-14 w-full items-center gap-3 pl-4 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+                >
+                  <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold", AVATAR[who])}>
+                    {OWNER_LABEL[who].charAt(0)}
+                  </span>
+                  <span className="flex min-w-0 flex-1 items-center gap-2 border-b py-2.5 pr-3 group-last:border-b-0">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold" title={p.description || undefined}>
                         {p.description || "Sin descripción"}
-                      </button>
-                    </td>
-                    <td className={cn(cell, "whitespace-nowrap")}>{OWNER_LABEL[amexPayer(p)]}</td>
-                    <td className={cn(cell, "text-center whitespace-nowrap")}>
-                      {p.pending ? (
-                        <span className="text-[11px] font-bold text-warning">SÍ</span>
-                      ) : (
-                        <span className="text-[11px] font-bold text-muted-foreground">NO</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      </span>
+                      <span className="block truncate text-[13px] text-muted-foreground tabular-nums">
+                        <span className="sm:hidden">{dmy(p.date).slice(0, 5)}</span>
+                        <span className="hidden sm:inline">{dmy(p.date)}</span> · {OWNER_LABEL[who]}
+                      </span>
+                    </span>
+                    {p.pending && (
+                      <span className="shrink-0 rounded-full bg-warning/12 px-2 py-0.5 text-[11px] font-semibold text-warning">Pendiente</span>
+                    )}
+                    <span className="shrink-0 text-[15px] font-bold tabular-nums">{formatAmount(p.amount)}</span>
+                    <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground/60" />
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       )}
+      <p className="px-4 text-[13px] text-muted-foreground tabular-nums" aria-live="polite">
+        {sorted.length === 1 ? "1 gasto" : `${sorted.length} gastos`} · {formatAmount(total(sorted))}
+        {pending.length > 0 && ` · pendiente de abonar ${formatAmount(total(pending))}`}
+      </p>
     </section>
   );
 }
+
+/** Color de la inicial de quien paga: Ricardo azul, Andrea índigo, Casa verde. */
+const AVATAR: Record<Owner, string> = {
+  ricardo: "bg-brand/12 text-brand",
+  andrea: "bg-series-savings/15 text-series-savings",
+  casa: "bg-positive/15 text-positive",
+};
 
 /** «2026-11-30» → «30/11/2026». */
 const dmy = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
