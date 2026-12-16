@@ -126,11 +126,11 @@ async function Content(props: Props) {
     <BalanceEditor tab={ctx.owner} year={ym.year} monthsElapsed={monthsElapsed} groups={groups} hidden={data.hidden} comments={data.comments}>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:mb-6">
         <h1 className="text-[28px] leading-tight font-semibold tracking-tight lg:text-[32px]">{OWNER_LABEL[ctx.owner]}</h1>
-          <nav aria-label={`Tablas y pantallas de ${OWNER_LABEL[ctx.owner]}`} className="grid grid-cols-4 gap-2 sm:flex">
-            <ActionLink href={hrefWith(path, { ...base, mes, ver: "movimientos" })} icon={LayoutList} label="Movimientos" scroll={false} />
-            <ActionLink href={hrefWith(path, { ...base, mes, ver: "presupuesto" })} icon={Wallet} label="Presupuesto" scroll={false} />
-            <ActionLink href={`${path}/flujo`} icon={Waypoints} label="Flujo" />
-            <ActionLink href={`${path}/bancos`} icon={Landmark} label="Bancos" />
+          <nav aria-label={`Tablas y pantallas de ${OWNER_LABEL[ctx.owner]}`} className="grid grid-cols-4 gap-2 sm:flex sm:gap-3">
+            <ActionLink href={hrefWith(path, { ...base, mes, ver: "movimientos" })} icon={LayoutList} label="Movimientos" tile="bg-act-mov" scroll={false} />
+            <ActionLink href={hrefWith(path, { ...base, mes, ver: "presupuesto" })} icon={Wallet} label="Presupuesto" tile="bg-act-pre" scroll={false} />
+            <ActionLink href={`${path}/flujo`} icon={Waypoints} label="Flujo" tile="bg-act-flu" />
+            <ActionLink href={`${path}/bancos`} icon={Landmark} label="Bancos" tile="bg-act-ban" />
           </nav>
       </div>
 
@@ -234,17 +234,39 @@ async function Content(props: Props) {
   );
 }
 
-function ActionLink({ href, icon: Icon, label, scroll }: { href: string; icon: LucideIcon; label: string; scroll?: boolean }) {
+/**
+ * Botón de la cabecera del Balance como icono de app (Ricardo, 16/12/2026):
+ * cuadradito de color con el símbolo en blanco y el nombre debajo, sin caja.
+ */
+function ActionLink({
+  href,
+  icon: Icon,
+  label,
+  tile,
+  scroll,
+}: {
+  href: string;
+  icon: LucideIcon;
+  label: string;
+  /** Clase del color del cuadradito (bg-act-…). */
+  tile: string;
+  scroll?: boolean;
+}) {
   return (
     <Link
       href={href}
       scroll={scroll}
-      className={cn(
-        "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border bg-surface px-1 text-[11px] font-semibold transition-colors hover:bg-accent",
-        "sm:min-h-11 sm:flex-row sm:gap-2 sm:rounded-xl sm:px-4 sm:text-sm",
-      )}
+      className="group flex min-w-0 flex-col items-center gap-1.5 rounded-xl py-1 text-xs text-foreground sm:w-20"
     >
-      <Icon className="size-[18px] shrink-0 sm:size-4" aria-hidden />
+      <span
+        aria-hidden
+        className={cn(
+          "grid size-11 place-items-center rounded-[12px] text-primary-foreground transition-transform group-hover:scale-105 group-active:scale-95 sm:size-10 sm:rounded-[11px]",
+          tile,
+        )}
+      >
+        <Icon className="size-[22px] sm:size-5" strokeWidth={2.2} />
+      </span>
       <span className="max-w-full truncate">{label}</span>
     </Link>
   );

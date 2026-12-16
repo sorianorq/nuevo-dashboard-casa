@@ -54,6 +54,11 @@
   /* Cuadraditos de los iconos del menú (como Ajustes de iOS), con el símbolo en blanco. */
   --nav-balances: #248a3d;
   --nav-super: #c93400;
+  /* Botones de la cabecera del Balance (iconos de app). */
+  --act-mov: #0066cc;
+  --act-pre: #8944ab;
+  --act-flu: #00708a;
+  --act-ban: #5856d6;
   --activity-1: #ff3b30;
   --activity-1-soft: #ffe1df;
   --activity-2: #ff9500;
@@ -185,6 +190,10 @@
   --color-amex: var(--amex);
   --color-nav-balances: var(--nav-balances);
   --color-nav-super: var(--nav-super);
+  --color-act-mov: var(--act-mov);
+  --color-act-pre: var(--act-pre);
+  --color-act-flu: var(--act-flu);
+  --color-act-ban: var(--act-ban);
   --color-activity-1: var(--activity-1);
   --color-activity-1-soft: var(--activity-1-soft);
   --color-activity-2: var(--activity-2);
