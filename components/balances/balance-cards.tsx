@@ -197,6 +197,9 @@ async function Balance({ card, balances }: { card: CardBase; balances: Promise<L
   );
 }
 
+/** Más de 24 horas desde que Sumanza leyó la Amex. */
+const stale = (iso: string | null) => !!iso && Date.now() - new Date(iso).getTime() > 24 * 3600_000;
+
 async function Owed({ card, owed }: { card: CardBase; owed: Promise<AmexOwed> }) {
   const o = await owed;
   return (
@@ -204,7 +207,16 @@ async function Owed({ card, owed }: { card: CardBase; owed: Promise<AmexOwed> })
       {...card}
       value={o.ok ? <AnimatedNumber value={o.amount} kind="amount" /> : "—"}
       note={
-        o.ok ? `Según Amex${when(o.updatedAt) ? ` · ${when(o.updatedAt)}` : ""}` : <span className="line-clamp-2 text-warning">{o.error}</span>
+        o.ok ? (
+          stale(o.updatedAt) ? (
+            // Sumanza lleva más de un día sin leer la Amex: el dato puede no estar al día.
+            <span className="line-clamp-2 text-warning">Sin actualizar desde el {when(o.updatedAt)}: ábrelo en Sumanza</span>
+          ) : (
+            `Según Amex${when(o.updatedAt) ? ` · ${when(o.updatedAt)}` : ""}`
+          )
+        ) : (
+          <span className="line-clamp-2 text-warning">{o.error}</span>
+        )
       }
     />
   );
