@@ -13,16 +13,17 @@ import { NavIcon } from "./nav-icon";
 import { ThemeToggle } from "./theme-picker";
 import { useQuickAdd } from "./quick-add";
 
-/* Menú como control segmentado de Apple (14/12/2026): la sección activa, en blanco con sombra. */
+/* Menú como pestañas con subrayado (Ricardo, 16/12/2026): sin cajas; la sección
+   activa, con el nombre en seminegrita y una línea azul debajo. */
 const LINK =
-  "flex min-h-10 items-center justify-center gap-2 rounded-[9px] px-2.5 text-[13px] font-medium transition-colors lg:px-3.5";
+  "relative flex h-14 min-w-11 items-center justify-center gap-2 px-1 text-sm transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-full lg:h-16";
 const LINK_STATE = (active: boolean) =>
-  active ? "bg-surface text-foreground shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-foreground/80 hover:text-foreground";
+  active ? "font-semibold text-foreground after:bg-primary" : "font-normal text-muted-foreground hover:text-foreground after:bg-transparent";
 
 /**
  * Barra superior (sustituye al menú lateral y a la barra inferior; decisión de
  * Ricardo, 02/12/2026). Ordenador: logo, secciones con icono y nombre,
- * asistente, «Añadir gasto» y Ajustes. Móvil: las secciones solo con icono y
+ * asistente, «+» (añadir gasto) y Ajustes. Móvil: las secciones solo con icono y
  * el «+» flotante abajo a la derecha (AddFab).
  */
 export function TopBar() {
@@ -37,7 +38,7 @@ export function TopBar() {
         </Link>
 
         <nav aria-label="Principal" className="min-w-0 flex-1 lg:flex lg:justify-center">
-          <ul className="flex w-fit items-center gap-0.5 rounded-[11px] bg-track p-0.5">
+          <ul className="flex w-fit items-center gap-4 lg:gap-7">
             {NAV.map((section) => (
               <li key={section.id}>
                 {section.children ? (
@@ -56,12 +57,13 @@ export function TopBar() {
           <button
             type="button"
             onClick={quickAdd.open}
-            className="hidden h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition-transform active:scale-95 lg:flex"
+            aria-label="Añadir gasto"
+            title="Añadir gasto"
+            className="hidden size-10 place-items-center rounded-full bg-primary text-primary-foreground transition-transform active:scale-95 lg:grid"
           >
-            <AnimatedIcon name={Plus.displayName} className="size-4">
-              <Plus className="size-4" aria-hidden />
+            <AnimatedIcon name={Plus.displayName} className="size-5">
+              <Plus className="size-5" aria-hidden />
             </AnimatedIcon>
-            Añadir gasto
           </button>
           <Link
             href="/ajustes"
@@ -89,9 +91,9 @@ function SectionLink({ section, pathname }: { section: NavSection; pathname: str
       aria-current={active ? "page" : undefined}
       aria-label={section.label}
       title={section.label}
-      className={cn(LINK, LINK_STATE(active), "min-w-11")}
+      className={cn(LINK, LINK_STATE(active))}
     >
-      <NavIcon name={section.icon} active={active} className="size-5 lg:size-[18px]" strokeWidth={active ? 2 : 1.75} />
+      <NavIcon name={section.icon} active={active} />
       <span className="hidden lg:inline">{section.label}</span>
     </Link>
   );
@@ -105,9 +107,9 @@ function SectionMenu({ section, pathname }: { section: NavSection; pathname: str
       <MenuPrimitive.Trigger
         aria-label={section.label}
         title={section.label}
-        className={cn(LINK, LINK_STATE(active), "min-w-11 data-[popup-open]:bg-accent")}
+        className={cn(LINK, LINK_STATE(active), "data-[popup-open]:text-foreground")}
       >
-        <NavIcon name={section.icon} active={active} className="size-5 lg:size-[18px]" strokeWidth={active ? 2 : 1.75} />
+        <NavIcon name={section.icon} active={active} />
         <span className="hidden lg:inline">{section.label}</span>
         <ChevronDown className="size-3.5 opacity-60" aria-hidden />
       </MenuPrimitive.Trigger>

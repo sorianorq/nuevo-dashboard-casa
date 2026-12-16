@@ -51,6 +51,9 @@
   /* Anillos de presupuesto (Actividad de Apple): rojo, naranja y verde, con su pista suave. */
   /* Azul de la marca American Express (su logo en el menú). */
   --amex: #2e77bc;
+  /* Cuadraditos de los iconos del menú (como Ajustes de iOS), con el símbolo en blanco. */
+  --nav-balances: #248a3d;
+  --nav-super: #c93400;
   --activity-1: #ff3b30;
   --activity-1-soft: #ffe1df;
   --activity-2: #ff9500;
@@ -180,6 +183,8 @@
   --color-series-expense: var(--series-expense);
   --color-series-savings: var(--series-savings);
   --color-amex: var(--amex);
+  --color-nav-balances: var(--nav-balances);
+  --color-nav-super: var(--nav-super);
   --color-activity-1: var(--activity-1);
   --color-activity-1-soft: var(--activity-1-soft);
   --color-activity-2: var(--activity-2);
