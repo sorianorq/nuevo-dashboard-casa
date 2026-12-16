@@ -33,8 +33,7 @@ export function TopBar() {
     <header className="sticky top-0 z-30 border-b border-border/80 bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150">
       <div className="mx-auto flex h-14 w-full max-w-[1240px] items-center gap-1 px-3 lg:h-16 lg:gap-3 lg:px-8">
         <Link href="/" aria-label="Finanzas Casa · Inicio" className="mr-1 shrink-0 rounded-xl">
-          <Logo compact className="xl:hidden" />
-          <Logo className="hidden xl:inline-flex" />
+          <Logo compact />
         </Link>
 
         <nav aria-label="Principal" className="min-w-0 flex-1 lg:flex lg:justify-center">
@@ -92,7 +91,7 @@ function SectionLink({ section, pathname }: { section: NavSection; pathname: str
       title={section.label}
       className={cn(LINK, LINK_STATE(active), "min-w-11")}
     >
-      <NavIcon name={section.icon} className="size-5 lg:size-[18px]" strokeWidth={active ? 2.4 : 2} />
+      <NavIcon name={section.icon} active={active} className="size-5 lg:size-[18px]" strokeWidth={active ? 2 : 1.75} />
       <span className="hidden lg:inline">{section.label}</span>
     </Link>
   );
@@ -108,7 +107,7 @@ function SectionMenu({ section, pathname }: { section: NavSection; pathname: str
         title={section.label}
         className={cn(LINK, LINK_STATE(active), "min-w-11 data-[popup-open]:bg-accent")}
       >
-        <NavIcon name={section.icon} className="size-5 lg:size-[18px]" strokeWidth={active ? 2.4 : 2} />
+        <NavIcon name={section.icon} active={active} className="size-5 lg:size-[18px]" strokeWidth={active ? 2 : 1.75} />
         <span className="hidden lg:inline">{section.label}</span>
         <ChevronDown className="size-3.5 opacity-60" aria-hidden />
       </MenuPrimitive.Trigger>

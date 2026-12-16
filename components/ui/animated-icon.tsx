@@ -13,6 +13,7 @@ import { CalculatorIcon } from "@animateicons/react/lucide/calculator-icon";
 import { CalendarDaysIcon } from "@animateicons/react/lucide/calendar-days-icon";
 import { CarIcon } from "@animateicons/react/lucide/car-icon";
 import { ChartColumnBigIcon } from "@animateicons/react/lucide/chart-column-big-icon";
+import { ChartNoAxesColumnIcon } from "@animateicons/react/lucide/chart-no-axes-column-icon";
 import { CircleCheckIcon } from "@animateicons/react/lucide/circle-check-icon";
 import { CoinsIcon } from "@animateicons/react/lucide/coins-icon";
 import { CreditCardIcon } from "@animateicons/react/lucide/credit-card-icon";
@@ -68,6 +69,7 @@ const ICONS: Record<string, AnimIcon> = {
   CalendarDays: CalendarDaysIcon,
   Car: CarIcon,
   ChartColumnBig: ChartColumnBigIcon,
+  ChartNoAxesColumn: ChartNoAxesColumnIcon,
   CircleCheck: CircleCheckIcon,
   Coins: CoinsIcon,
   CreditCard: CreditCardIcon,
@@ -122,12 +124,15 @@ export function AnimatedIcon({
   name,
   className,
   style,
+  play = false,
   children,
 }: {
   /** `displayName` del icono de lucide-react (Icon.displayName). */
   name: string | undefined;
   className?: string;
   style?: CSSProperties;
+  /** Si pasa a true, se anima una vez (p. ej. al entrar en su sección). */
+  play?: boolean;
   /** Icono estático si no hay versión animada. */
   children: ReactNode;
 }) {
@@ -154,6 +159,13 @@ export function AnimatedIcon({
       scope.removeEventListener("touchstart", start);
     };
   }, [Icon]);
+
+  useEffect(() => {
+    if (!Icon || !play) return;
+    const t0 = setTimeout(() => icon.current?.startAnimation(), 150);
+    const t1 = setTimeout(() => icon.current?.stopAnimation(), 1400);
+    return () => (clearTimeout(t0), clearTimeout(t1));
+  }, [Icon, play]);
 
   if (!Icon) return <>{children}</>;
   return (
