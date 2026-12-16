@@ -115,7 +115,7 @@ function ImputedTable({
   return (
     <section aria-labelledby={`${id}-title`} data-table={id} className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={`${id}-title`} className="text-base font-bold lg:text-[17px]">
+        <h2 id={`${id}-title`} className="text-base font-semibold lg:text-[17px]">
           {title}
         </h2>
         <Chip active={onlyPending} onClick={() => setOnlyPending((v) => !v)} className="rounded-xl">
@@ -139,12 +139,12 @@ function ImputedTable({
                   onClick={() => onOpen(p)}
                   className="flex min-h-14 w-full items-center gap-3 pl-4 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
                 >
-                  <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold", AVATAR[who])}>
+                  <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold", AVATAR[who])}>
                     {OWNER_LABEL[who].charAt(0)}
                   </span>
                   <span className="flex min-w-0 flex-1 items-center gap-2 border-b py-2.5 pr-3 group-last:border-b-0">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-semibold" title={p.description || undefined}>
+                      <span className="block truncate text-[15px] font-medium" title={p.description || undefined}>
                         {p.description || "Sin descripción"}
                       </span>
                       <span className="block truncate text-[13px] text-muted-foreground tabular-nums">
@@ -153,9 +153,9 @@ function ImputedTable({
                       </span>
                     </span>
                     {p.pending && (
-                      <span className="shrink-0 rounded-full bg-warning/12 px-2 py-0.5 text-[11px] font-semibold text-warning">Pendiente</span>
+                      <span className="shrink-0 rounded-full bg-warning/12 px-2 py-0.5 text-[11px] font-medium text-warning">Pendiente</span>
                     )}
-                    <span className="shrink-0 text-[15px] font-bold tabular-nums">{formatAmount(p.amount)}</span>
+                    <span className="shrink-0 text-[15px] font-semibold tabular-nums">{formatAmount(p.amount)}</span>
                     <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground/60" />
                   </span>
                 </button>
@@ -299,11 +299,11 @@ function ExpenseList({
     return r.kind === "missing" || (!!p && !p.conceptId && !p.purchaseId);
   };
 
-  const select = "h-11 rounded-xl border bg-surface px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const select = "h-11 rounded-xl border bg-surface px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
   return (
     <section aria-labelledby="list-title" className="order-3 space-y-3 lg:order-none">
-      <h2 id="list-title" className="text-base font-bold lg:text-[17px]">
+      <h2 id="list-title" className="text-base font-semibold lg:text-[17px]">
         {live.ok ? "Movimientos de la tarjeta" : "Gastos del mes"}
       </h2>
       <SourceNote live={live} missing={missing} />
@@ -361,21 +361,21 @@ function ExpenseList({
           <div className="fc-float px-4 pt-1 pb-2 lg:hidden">
             {[...days].map(([day, list]) => (
               <div key={day}>
-                <h3 className="pt-3 pb-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">{formatDayHeading(day)}</h3>
+                <h3 className="pt-3 pb-1 text-xs font-semibold text-muted-foreground">{formatDayHeading(day)}</h3>
                 <ul>
                   {list.map((r) => {
                     const clickable = r.kind !== "credit";
                     const inner = (
                       <>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold">{textOf(r) || "Sin descripción"}</span>
+                          <span className="block truncate text-sm font-medium">{textOf(r) || "Sin descripción"}</span>
                           <span className={cn("block truncate text-xs", warn(r) ? "text-warning" : "text-muted-foreground")}>
                             {subline(r)}
                           </span>
                           {cardOf(r) && <span className="block truncate text-[11px] text-muted-foreground tabular-nums">{cardOf(r)}</span>}
                         </span>
                         <span className="flex shrink-0 flex-col items-end gap-0.5">
-                          <span className={cn("text-[15px] font-bold tabular-nums", r.kind === "credit" && "text-positive")}>
+                          <span className={cn("text-[15px] font-semibold tabular-nums", r.kind === "credit" && "text-positive")}>
                             {formatAmount(r.kind === "credit" ? -amountOf(r) : amountOf(r))}
                           </span>
                           <Tag row={r} live={live.ok} />
@@ -404,7 +404,7 @@ function ExpenseList({
           <div className="hidden overflow-x-auto fc-float lg:block">
             <table className="w-full border-collapse text-[13px]">
               <thead>
-                <tr className="text-left text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                <tr className="text-left text-[11px] font-semibold text-muted-foreground">
                   {SUMANZA_COLUMNS.map((c) => (
                     <th key={c.key} scope="col" className={cn("border-b px-3 py-3 whitespace-nowrap", c.right && "text-right")}>
                       {c.label}
@@ -428,7 +428,7 @@ function ExpenseList({
                               "border-b px-3 py-2.5",
                               c.right && "text-right",
                               c.mono && "tabular-nums",
-                              c.key === "description" ? "w-full max-w-0 font-semibold" : "whitespace-nowrap",
+                              c.key === "description" ? "w-full max-w-0 font-medium" : "whitespace-nowrap",
                               c.key === "amount" && rec && Number(rec.amount) > 0 && "text-positive",
                               value == null && "text-muted-foreground",
                             )}
@@ -480,7 +480,7 @@ function SourceNote({ live, missing }: { live: Props["live"]; missing: number })
       <RefreshCw className="size-3.5 shrink-0" aria-hidden />
       <span>En directo{when ? ` · actualizado el ${when}` : ""}</span>
       {missing > 0 && (
-        <span className="font-semibold text-warning">
+        <span className="font-medium text-warning">
           · {missing === 1 ? "1 cargo sin apuntar" : `${missing} cargos sin apuntar`}
         </span>
       )}
@@ -490,12 +490,12 @@ function SourceNote({ live, missing }: { live: Props["live"]; missing: number })
 
 /** `live`: la lista viene de Sumanza (si no, todo es «de la app» y no se marca). */
 function Tag({ row, live }: { row: LiveRow; live: boolean }) {
-  if (row.kind === "missing") return <span className="text-[11px] font-bold text-warning">SIN APUNTAR</span>;
-  if (row.kind === "credit") return <span className="text-[11px] font-bold text-positive">ABONO</span>;
+  if (row.kind === "missing") return <span className="text-[11px] font-semibold text-warning">SIN APUNTAR</span>;
+  if (row.kind === "credit") return <span className="text-[11px] font-semibold text-positive">ABONO</span>;
   const p = row.payment;
-  if (p.pending) return <span className="text-[11px] font-bold text-warning">PENDIENTE</span>;
-  if (p.purchaseId) return <span className="text-[11px] font-bold text-brand">SUPERMERCADO</span>;
-  if (row.kind === "app" && live) return <span className="text-[11px] font-bold text-muted-foreground">SOLO EN LA APP</span>;
+  if (p.pending) return <span className="text-[11px] font-semibold text-warning">PENDIENTE</span>;
+  if (p.purchaseId) return <span className="text-[11px] font-semibold text-brand">SUPERMERCADO</span>;
+  if (row.kind === "app" && live) return <span className="text-[11px] font-semibold text-muted-foreground">SOLO EN LA APP</span>;
   return null;
 }
 
@@ -529,7 +529,7 @@ function AddMissingDialog({ movement, onClose }: { movement: LiveMovement; onClo
           <dt className="text-muted-foreground">Tarjeta</dt>
           <dd className="tabular-nums">{movement.card}</dd>
           <dt className="text-muted-foreground">Importe</dt>
-          <dd className="font-bold tabular-nums">{EXACT.format(movement.amount)}</dd>
+          <dd className="font-semibold tabular-nums">{EXACT.format(movement.amount)}</dd>
         </dl>
         <p className="text-sm text-muted-foreground">
           Se añade pagado por {movement.holder ? `${OWNER_LABEL[movement.holder]}, pendiente de abonar` : "Casa"}, con concepto si hay gastos parecidos. Si ya lo

@@ -53,7 +53,7 @@ function Row({ icon, label, value }: { icon: LucideIcon; label: string; value: s
         <SectionIcon icon={icon} />
         {label}
       </dt>
-      <dd className="truncate font-semibold">{value}</dd>
+      <dd className="truncate font-medium">{value}</dd>
     </div>
   );
 }

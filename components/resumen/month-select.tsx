@@ -63,7 +63,7 @@ export function MonthSelect({
         value={ym ? ymKey(ym) : ALL}
         onChange={(e) => go(e.target.value)}
         className={cn(
-          "h-12 min-w-[12rem] cursor-pointer appearance-none rounded-2xl border bg-surface pr-11 pl-4 text-[15px] font-bold text-foreground transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
+          "h-12 min-w-[12rem] cursor-pointer appearance-none rounded-2xl border bg-surface pr-11 pl-4 text-[15px] font-semibold text-foreground transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
           className && "w-full",
         )}
       >

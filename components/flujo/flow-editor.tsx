@@ -139,9 +139,9 @@ function AccountNodeView({ data, selected }: NodeProps<AccountNode>) {
     >
       <div className={cn("h-1.5", style.bar)} />
       <div className="px-3 py-2">
-        <p className="truncate text-sm font-bold text-foreground">{data.label}</p>
+        <p className="truncate text-sm font-semibold text-foreground">{data.label}</p>
         {data.detail && <p className="mt-0.5 line-clamp-2 text-[11px] leading-tight text-muted-foreground">{data.detail}</p>}
-        <span className={cn("mt-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold", style.chip)}>
+        <span className={cn("mt-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold", style.chip)}>
           {FLOW_KIND_LABEL[data.kind].split(" (")[0]}
         </span>
       </div>
@@ -313,13 +313,13 @@ function MoneyEdgeView({ id, sourceX, sourceY, targetX, targetY, sourcePosition,
                 }}
                 className="block w-full px-2 py-0.5 text-center hover:bg-brand-soft"
               >
-                {edgeLabel(l) && <span className="block text-[11px] font-bold text-foreground tabular-nums">{edgeLabel(l)}</span>}
+                {edgeLabel(l) && <span className="block text-[11px] font-semibold text-foreground tabular-nums">{edgeLabel(l)}</span>}
                 {l.note && <span className="block text-[10px] leading-tight text-muted-foreground">{l.note}</span>}
-                {!l.confirmed && <span className="block text-[9px] font-bold tracking-wide text-warning uppercase">por confirmar</span>}
+                {!l.confirmed && <span className="block text-[9px] font-semibold tracking-wide text-warning uppercase">por confirmar</span>}
               </button>
             ))}
             {lines.length > 1 && total !== null && (
-              <span className="block border-t px-2 pt-0.5 text-center text-[10px] font-bold text-foreground tabular-nums">
+              <span className="block border-t px-2 pt-0.5 text-center text-[10px] font-semibold text-foreground tabular-nums">
                 Total {formatAmount(total)}
               </span>
             )}
@@ -723,7 +723,7 @@ function SaveBadge({ state }: { state: SaveState }) {
   };
   const s = map[state];
   return (
-    <span role="status" className={cn("flex items-center gap-1 rounded-full border bg-surface px-3 py-1.5 text-xs font-bold shadow-sm", s.className)}>
+    <span role="status" className={cn("flex items-center gap-1 rounded-full border bg-surface px-3 py-1.5 text-xs font-semibold shadow-sm", s.className)}>
       {s.icon}
       {s.text}
     </span>
@@ -758,7 +758,7 @@ function TransferList({
   return (
     <section aria-labelledby="flow-transfers" className="fc-float p-4 lg:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="flow-transfers" className="flex items-center gap-2 text-base font-bold">
+        <h2 id="flow-transfers" className="flex items-center gap-2 text-base font-semibold">
           <SectionIcon icon={ArrowLeftRight} />
           Transferencias del mes
         </h2>
@@ -779,25 +779,25 @@ function TransferList({
                     <span className="w-12 shrink-0 text-center">
                       {d?.day ? (
                         <>
-                          <span className="block text-[10px] font-bold text-muted-foreground uppercase">día</span>
-                          <span className="block text-lg leading-none font-extrabold tabular-nums">{d.day}</span>
+                          <span className="block text-[10px] font-semibold text-muted-foreground uppercase">día</span>
+                          <span className="block text-lg leading-none font-semibold tabular-nums">{d.day}</span>
                         </>
                       ) : (
                         <span className="text-xs text-muted-foreground">sin día</span>
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">
+                      <span className="block truncate text-sm font-medium">
                         {nameOf(e.source)} → {nameOf(e.target)}
                       </span>
                       {(d?.note || d?.confirmed === false) && (
                         <span className="block truncate text-xs text-muted-foreground">
                           {d?.note}
-                          {d?.confirmed === false && <span className="ml-1 font-bold text-warning">· por confirmar</span>}
+                          {d?.confirmed === false && <span className="ml-1 font-semibold text-warning">· por confirmar</span>}
                         </span>
                       )}
                     </span>
-                    <span className="shrink-0 text-sm font-bold tabular-nums">
+                    <span className="shrink-0 text-sm font-semibold tabular-nums">
                       {d?.amount !== null && d?.amount !== undefined ? (
                         formatAmount(d.amount)
                       ) : (
@@ -811,8 +811,8 @@ function TransferList({
           </ul>
           <div className="mt-2 border-t pt-3">
             <p className="flex items-baseline justify-between gap-2 text-sm">
-              <span className="font-bold">Total al mes</span>
-              <span className="font-extrabold tabular-nums">{formatAmount(total)}</span>
+              <span className="font-semibold">Total al mes</span>
+              <span className="font-semibold tabular-nums">{formatAmount(total)}</span>
             </p>
             {variable > 0 && (
               <p className="text-xs text-muted-foreground">
@@ -821,7 +821,7 @@ function TransferList({
             )}
             {out.size > 0 && (
               <div className="mt-3">
-                <p className="text-xs font-bold text-muted-foreground">Sale de cada cuenta al mes</p>
+                <p className="text-xs font-semibold text-muted-foreground">Sale de cada cuenta al mes</p>
                 <ul className="mt-1 flex flex-wrap gap-2">
                   {[...out.entries()]
                     .sort((a, b) => b[1] - a[1])
@@ -876,19 +876,19 @@ function NodeDialog({
           className="space-y-3"
         >
           <div className="space-y-1.5">
-            <label htmlFor="node-label" className="text-xs font-bold text-muted-foreground">
+            <label htmlFor="node-label" className="text-xs font-semibold text-muted-foreground">
               Nombre
             </label>
             <Input id="node-label" value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} className="h-11" autoFocus />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="node-detail" className="text-xs font-bold text-muted-foreground">
+            <label htmlFor="node-detail" className="text-xs font-semibold text-muted-foreground">
               Detalle
             </label>
             <Input id="node-detail" value={detail} maxLength={80} onChange={(e) => setDetail(e.target.value)} className="h-11" />
           </div>
           <fieldset className="space-y-1.5">
-            <legend className="text-xs font-bold text-muted-foreground">De quién es</legend>
+            <legend className="text-xs font-semibold text-muted-foreground">De quién es</legend>
             <div className="flex flex-wrap gap-2">
               {FLOW_KINDS.map((k) => (
                 <button
@@ -897,7 +897,7 @@ function NodeDialog({
                   aria-pressed={kind === k}
                   onClick={() => setKind(k)}
                   className={cn(
-                    "h-10 rounded-xl border px-3 text-sm font-semibold",
+                    "h-10 rounded-xl border px-3 text-sm font-medium",
                     kind === k ? "border-foreground bg-foreground text-background" : "bg-surface hover:bg-accent",
                   )}
                 >
@@ -985,7 +985,7 @@ function EdgeDialog({
         >
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
             <div className="min-w-0 space-y-1.5">
-              <label htmlFor="edge-from" className="text-xs font-bold text-muted-foreground">
+              <label htmlFor="edge-from" className="text-xs font-semibold text-muted-foreground">
                 Desde
               </label>
               <select id="edge-from" value={source} onChange={(e) => setSource(e.target.value)} className={selectClass}>
@@ -1009,7 +1009,7 @@ function EdgeDialog({
               <ArrowRightLeft aria-hidden />
             </Button>
             <div className="min-w-0 space-y-1.5">
-              <label htmlFor="edge-to" className="text-xs font-bold text-muted-foreground">
+              <label htmlFor="edge-to" className="text-xs font-semibold text-muted-foreground">
                 Hacia
               </label>
               <select id="edge-to" value={target} onChange={(e) => setTarget(e.target.value)} className={selectClass}>
@@ -1021,10 +1021,10 @@ function EdgeDialog({
               </select>
             </div>
           </div>
-          {!endsOk && <p className="text-xs font-bold text-warning">Elige dos cuentas distintas.</p>}
+          {!endsOk && <p className="text-xs font-semibold text-warning">Elige dos cuentas distintas.</p>}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label htmlFor="edge-amount" className="text-xs font-bold text-muted-foreground">
+              <label htmlFor="edge-amount" className="text-xs font-semibold text-muted-foreground">
                 Importe (vacío = variable)
               </label>
               <Input
@@ -1039,7 +1039,7 @@ function EdgeDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="edge-day" className="text-xs font-bold text-muted-foreground">
+              <label htmlFor="edge-day" className="text-xs font-semibold text-muted-foreground">
                 Día del mes
               </label>
               <Input
@@ -1054,7 +1054,7 @@ function EdgeDialog({
             </div>
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="edge-note" className="text-xs font-bold text-muted-foreground">
+            <label htmlFor="edge-note" className="text-xs font-semibold text-muted-foreground">
               Para qué
             </label>
             <Input

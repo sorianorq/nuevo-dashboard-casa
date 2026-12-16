@@ -76,7 +76,7 @@ export function ConceptPicker({
       >
         <span className="min-w-0 truncate">
           {selected ? selected.name : "Sin concepto"}
-          {hint && selected && <span className="ml-1.5 text-[11px] font-semibold text-brand">{hint}</span>}
+          {hint && selected && <span className="ml-1.5 text-[11px] font-medium text-brand">{hint}</span>}
         </span>
         <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </PopoverTrigger>
@@ -128,7 +128,7 @@ export function ConceptPicker({
               <CommandSeparator alwaysRender />
               {/* Siempre visible: al buscar un nombre que no existe es cuando más hace falta. */}
               <CommandGroup forceMount>
-                <CommandItem forceMount value="__new" onSelect={() => setCreating(true)} className="min-h-11 font-semibold text-brand">
+                <CommandItem forceMount value="__new" onSelect={() => setCreating(true)} className="min-h-11 font-medium text-brand">
                   <Plus className="size-4" aria-hidden />
                   {query.trim() ? `Nuevo concepto «${query.trim()}»` : "Nuevo concepto"}
                 </CommandItem>
@@ -172,15 +172,15 @@ function NewConceptForm({
         });
       }}
     >
-      <p className="text-sm font-bold">Nuevo concepto</p>
+      <p className="text-sm font-semibold">Nuevo concepto</p>
       <div className="space-y-1">
-        <label htmlFor="new-concept-name" className="text-xs font-semibold text-muted-foreground">
+        <label htmlFor="new-concept-name" className="text-xs font-medium text-muted-foreground">
           Nombre
         </label>
         <Input id="new-concept-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required />
       </div>
       <fieldset className="space-y-1">
-        <legend className="text-xs font-semibold text-muted-foreground">Bloque</legend>
+        <legend className="text-xs font-medium text-muted-foreground">Bloque</legend>
         <div className="flex gap-1 rounded-xl bg-track p-1">
           {SECTION_ORDER.map((s) => (
             <button
@@ -190,7 +190,7 @@ function NewConceptForm({
               onClick={() => setSection(s)}
               className={cn(
                 "min-h-10 flex-1 rounded-lg text-xs",
-                section === s ? "bg-surface font-bold shadow-sm" : "font-semibold text-muted-foreground",
+                section === s ? "bg-surface font-semibold shadow-sm" : "font-medium text-muted-foreground",
               )}
             >
               {SECTION_LABEL[s]}

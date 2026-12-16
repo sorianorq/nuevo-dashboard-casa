@@ -125,7 +125,7 @@ async function Content(props: Props) {
   return (
     <BalanceEditor tab={ctx.owner} year={ym.year} monthsElapsed={monthsElapsed} groups={groups} hidden={data.hidden} comments={data.comments}>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:mb-6">
-        <h1 className="text-[28px] leading-tight font-extrabold tracking-tight lg:text-[32px]">{OWNER_LABEL[ctx.owner]}</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-tight lg:text-[32px]">{OWNER_LABEL[ctx.owner]}</h1>
           <nav aria-label={`Tablas y pantallas de ${OWNER_LABEL[ctx.owner]}`} className="grid grid-cols-4 gap-2 sm:flex">
             <ActionLink href={hrefWith(path, { ...base, mes, ver: "movimientos" })} icon={LayoutList} label="Movimientos" scroll={false} />
             <ActionLink href={hrefWith(path, { ...base, mes, ver: "presupuesto" })} icon={Wallet} label="Presupuesto" scroll={false} />
@@ -173,7 +173,7 @@ async function Content(props: Props) {
         <div role="alert" className="mb-4 flex gap-3 rounded-card border border-warning/40 bg-card p-4 text-sm">
           <TriangleAlert className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
           <div>
-            <p className="font-bold">
+            <p className="font-semibold">
               Hay importes escritos a mano en {data.year} cuyo concepto no está en el catálogo; no suman en el Balance:
             </p>
             <ul className="mt-1 text-muted-foreground">
@@ -195,7 +195,7 @@ async function Content(props: Props) {
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold">
+            <h2 className="text-base font-semibold">
               <span className="lg:hidden">{formatMonthTitle(ym.year, ym.month)}</span>
               <span className="hidden lg:inline">Año {ym.year}</span>
             </h2>
@@ -203,7 +203,7 @@ async function Content(props: Props) {
               <Link
                 href={hrefWith(path, { ...base, mes, todos: all ? undefined : "1" })}
                 scroll={false}
-                className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-muted-foreground hover:bg-accent"
+                className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-muted-foreground hover:bg-accent"
               >
                 {all
                   ? "Ocultar filas ocultas y archivadas"
@@ -240,7 +240,7 @@ function ActionLink({ href, icon: Icon, label, scroll }: { href: string; icon: L
       href={href}
       scroll={scroll}
       className={cn(
-        "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border bg-surface px-1 text-[11px] font-bold transition-colors hover:bg-accent",
+        "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border bg-surface px-1 text-[11px] font-semibold transition-colors hover:bg-accent",
         "sm:min-h-11 sm:flex-row sm:gap-2 sm:rounded-xl sm:px-4 sm:text-sm",
       )}
     >

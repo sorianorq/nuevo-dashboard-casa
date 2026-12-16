@@ -40,7 +40,7 @@ function SparkTooltip({ active, payload }: TipProps) {
   const p = payload[0].payload as SparkPoint;
   return (
     <div className="rounded-lg border bg-popover px-2.5 py-1.5 text-xs shadow-md">
-      <span className="font-bold">{p.title}</span>{" "}
+      <span className="font-semibold">{p.title}</span>{" "}
       <span className="tabular-nums">{formatAmount(p.total)}</span>
     </div>
   );

@@ -127,7 +127,7 @@ export function MovementFilters({
             setQ("");
             update({ q: null, cuenta: null, concepto: null, tipo: null });
           }}
-          className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand hover:underline"
+          className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-brand hover:underline"
         >
           <X className="size-3.5" aria-hidden />
           Quitar filtros

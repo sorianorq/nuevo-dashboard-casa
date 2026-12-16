@@ -81,7 +81,7 @@ export function SimpleExpenseForm({
       });
     });
 
-  const label = "text-xs font-bold text-muted-foreground";
+  const label = "text-xs font-semibold text-muted-foreground";
 
   return (
     <form
@@ -100,7 +100,7 @@ export function SimpleExpenseForm({
             aria-selected={kind === k}
             onClick={() => setKind(k)}
             className={cn(
-              "h-10 rounded-lg text-sm font-bold transition-colors",
+              "h-10 rounded-lg text-sm font-semibold transition-colors",
               kind === k ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -127,7 +127,7 @@ export function SimpleExpenseForm({
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           aria-invalid={amount !== "" && !amountValid}
-          className="h-12 text-lg font-bold tabular-nums"
+          className="h-12 text-lg font-semibold tabular-nums"
         />
       </div>
 
@@ -157,7 +157,7 @@ export function SimpleExpenseForm({
       </fieldset>
 
       {canPend && (
-        <label className="flex min-h-12 items-center gap-3 rounded-xl border px-3 text-sm font-semibold">
+        <label className="flex min-h-12 items-center gap-3 rounded-xl border px-3 text-sm font-medium">
           <input type="checkbox" checked={pending} onChange={(e) => setPending(e.target.checked)} className="size-5 accent-brand" />
           Pendiente de abonar a Casa
         </label>

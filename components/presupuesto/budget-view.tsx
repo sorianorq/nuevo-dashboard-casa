@@ -225,14 +225,14 @@ function Summary({
           {isExpense ? "Gastos" : "Inversión"} de {monthLabel}
         </h2>
         {ratio !== null && (
-          <span className={cn("text-[13px] font-bold", warn ? "text-negative" : "text-brand")}>{formatPercent(ratio)}</span>
+          <span className={cn("text-[13px] font-semibold", warn ? "text-negative" : "text-brand")}>{formatPercent(ratio)}</span>
         )}
       </div>
       {budgetTotal > 0 ? (
         <>
-          <p className="mt-1 text-2xl font-extrabold tabular-nums">
+          <p className="mt-1 text-2xl font-semibold tabular-nums">
             <AnimatedNumber value={realTotal} kind="amount" />{" "}
-            <span className="text-base font-semibold text-muted-foreground">de {formatAmount(budgetTotal)}</span>
+            <span className="text-base font-medium text-muted-foreground">de {formatAmount(budgetTotal)}</span>
           </p>
           {ratio !== null && (
             <Bar
@@ -243,12 +243,12 @@ function Summary({
             />
           )}
           {isExpense ? (
-            <p className={cn("mt-2 text-sm font-bold", left < 0 ? "text-negative" : "text-positive")}>
+            <p className={cn("mt-2 text-sm font-semibold", left < 0 ? "text-negative" : "text-positive")}>
               {left >= 0 ? `Quedan ${formatAmount(left)}` : `▲ Te pasas en ${formatAmount(-left)}`}
               {data.isCurrentMonth && <span className="font-normal text-muted-foreground"> · a día {data.day}</span>}
             </p>
           ) : (
-            <p className={cn("mt-2 text-sm font-bold", left > 0 ? "text-foreground" : "text-positive")}>
+            <p className={cn("mt-2 text-sm font-semibold", left > 0 ? "text-foreground" : "text-positive")}>
               {left > 0 ? `Faltan ${formatAmount(left)} por invertir` : "✓ Inversión del mes hecha"}
               {data.isCurrentMonth && <span className="font-normal text-muted-foreground"> · a día {data.day}</span>}
             </p>
@@ -293,19 +293,19 @@ function Outside({ lines, canAdd, onAdd }: { lines: BudgetLine[]; canAdd: (id: s
         <span className="flex items-center gap-2">
           <ChevronRight className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
           <span>
-            <span className="block text-sm font-bold">Fuera del presupuesto</span>
+            <span className="block text-sm font-semibold">Fuera del presupuesto</span>
             <span className="block text-xs text-muted-foreground">
               {lines.length} {lines.length === 1 ? "concepto" : "conceptos"} con gasto este mes
             </span>
           </span>
         </span>
-        <span className="text-sm font-bold tabular-nums">{formatAmount(total)}</span>
+        <span className="text-sm font-semibold tabular-nums">{formatAmount(total)}</span>
       </summary>
       <ul className="border-t">
         {lines.map((l) => (
           <li key={l.conceptId} className="flex items-center gap-2 border-b px-4 py-2 last:border-b-0 lg:px-5">
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{l.name}</span>
+              <span className="block truncate text-sm font-medium">{l.name}</span>
               <span className="block truncate text-xs text-muted-foreground">
                 {l.section === "ahorro" ? "Inversión" : "Gastos"}
                 {l.parentName ? ` · ${l.parentName}` : ""}
@@ -433,7 +433,7 @@ function AddDialog({
                 disabled={m === "existing" && !candidates.length}
                 className={cn(
                   "min-h-11 flex-1 rounded-xl text-sm disabled:opacity-40",
-                  mode === m ? "bg-surface font-bold shadow-sm" : "font-semibold text-muted-foreground",
+                  mode === m ? "bg-surface font-semibold shadow-sm" : "font-medium text-muted-foreground",
                 )}
               >
                 {m === "existing" ? "Uno que ya existe" : "Uno nuevo"}
@@ -450,7 +450,7 @@ function AddDialog({
         >
           {mode === "existing" ? (
             <div className="space-y-1.5">
-              <label htmlFor="budget-concept" className="text-xs font-bold text-muted-foreground">
+              <label htmlFor="budget-concept" className="text-xs font-semibold text-muted-foreground">
                 Concepto
               </label>
               <select id="budget-concept" value={conceptId} onChange={(e) => choose(e.target.value)} className={fieldClass}>
@@ -471,7 +471,7 @@ function AddDialog({
           ) : (
             <>
               <div className="space-y-1.5">
-                <label htmlFor="budget-new-name" className="text-xs font-bold text-muted-foreground">
+                <label htmlFor="budget-new-name" className="text-xs font-semibold text-muted-foreground">
                   Nombre del concepto
                 </label>
                 <input
@@ -487,7 +487,7 @@ function AddDialog({
               <div className="grid gap-3 sm:grid-cols-2">
                 {!section && (
                   <div className="space-y-1.5">
-                    <label htmlFor="budget-new-section" className="text-xs font-bold text-muted-foreground">
+                    <label htmlFor="budget-new-section" className="text-xs font-semibold text-muted-foreground">
                       Bloque
                     </label>
                     <select
@@ -505,7 +505,7 @@ function AddDialog({
                   </div>
                 )}
                 <div className={cn("space-y-1.5", section && "sm:col-span-2")}>
-                  <label htmlFor="budget-new-group" className="text-xs font-bold text-muted-foreground">
+                  <label htmlFor="budget-new-group" className="text-xs font-semibold text-muted-foreground">
                     Apartado
                   </label>
                   <select id="budget-new-group" value={group} onChange={(e) => setGroup(e.target.value)} className={fieldClass}>
@@ -521,7 +521,7 @@ function AddDialog({
               </div>
               {group === NEW_GROUP && (
                 <div className="space-y-1.5">
-                  <label htmlFor="budget-new-group-name" className="text-xs font-bold text-muted-foreground">
+                  <label htmlFor="budget-new-group-name" className="text-xs font-semibold text-muted-foreground">
                     Nombre del apartado nuevo
                   </label>
                   <input
@@ -536,7 +536,7 @@ function AddDialog({
                 </div>
               )}
               <fieldset>
-                <legend className="mb-1.5 text-xs font-bold text-muted-foreground">
+                <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">
                   {newSection === "ahorro" ? "Lo invertido" : "Lo gastado"}
                 </legend>
                 <div className="flex gap-1 rounded-2xl bg-track p-1">
@@ -548,7 +548,7 @@ function AddDialog({
                       onClick={() => setKind(k)}
                       className={cn(
                         "min-h-11 flex-1 rounded-xl px-2 text-sm",
-                        kind === k ? "bg-surface font-bold shadow-sm" : "font-semibold text-muted-foreground",
+                        kind === k ? "bg-surface font-semibold shadow-sm" : "font-medium text-muted-foreground",
                       )}
                     >
                       {k === "linked" ? "Sale del banco" : "Lo escribo a mano"}
@@ -564,7 +564,7 @@ function AddDialog({
             </>
           )}
           <div className="space-y-1.5">
-            <label htmlFor="budget-amount" className="text-xs font-bold text-muted-foreground">
+            <label htmlFor="budget-amount" className="text-xs font-semibold text-muted-foreground">
               Importe al mes (€)
             </label>
             <input
@@ -660,13 +660,13 @@ function BudgetTable({
     return v === null || Number.isNaN(v) || v < 0 ? null : v;
   };
   const pctSum = round2(shown.reduce((s, l) => s + (amountOf(l) ?? 0), 0));
-  const th = "px-2 py-2 text-right text-xs font-bold text-muted-foreground first:pl-4 first:text-left last:pr-4 lg:first:pl-5 lg:last:pr-5";
+  const th = "px-2 py-2 text-right text-xs font-semibold text-muted-foreground first:pl-4 first:text-left last:pr-4 lg:first:pl-5 lg:last:pr-5";
   const td = "px-2 py-2.5 text-right tabular-nums first:pl-4 first:text-left last:pr-4 lg:first:pl-5 lg:last:pr-5";
 
   return (
     <section aria-labelledby={`budget-${kind}`} className="overflow-hidden fc-float">
       <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-1 lg:px-5">
-        <h2 id={`budget-${kind}`} className="flex items-center gap-2.5 text-base font-bold">
+        <h2 id={`budget-${kind}`} className="flex items-center gap-2.5 text-base font-semibold">
           <SectionIcon icon={kind === "gastos" ? Wallet : PiggyBank} />
           {title}
         </h2>
@@ -728,7 +728,7 @@ function BudgetTable({
               return (
                 <tr key={l.conceptId} className={cn("border-b last:border-b-0", gone && "bg-muted/50 text-muted-foreground")}>
                   <td className={td}>
-                    <span className={cn("block truncate font-semibold", gone && "line-through")}>{l.name}</span>
+                    <span className={cn("block truncate font-medium", gone && "line-through")}>{l.name}</span>
                     {l.parentName && <span className="block truncate text-xs text-muted-foreground">{l.parentName}</span>}
                   </td>
                   <td className={td}>
@@ -758,7 +758,7 @@ function BudgetTable({
                   {showPct && (
                     <td className={cn(td, "hidden text-muted-foreground sm:table-cell")}>{hasAmount && !gone ? pct : "—"}</td>
                   )}
-                  <td className={cn(td, warn && "font-bold text-negative")}>{formatAmount(l.spent)}</td>
+                  <td className={cn(td, warn && "font-semibold text-negative")}>{formatAmount(l.spent)}</td>
                   {editing ? (
                     <td className={cn(td, "px-1")}>
                       <Button
@@ -773,7 +773,7 @@ function BudgetTable({
                       </Button>
                     </td>
                   ) : (
-                    <td className={cn(td, "font-bold whitespace-nowrap", over ? "text-negative" : "text-foreground")}>
+                    <td className={cn(td, "font-semibold whitespace-nowrap", over ? "text-negative" : "text-foreground")}>
                       {diff === null ? (
                         <span className="font-normal text-muted-foreground">sin presup.</span>
                       ) : isExpense ? (
@@ -796,17 +796,17 @@ function BudgetTable({
           {!editing && budgetSum > 0 && (
             <tfoot className="border-t bg-muted/40">
               <tr>
-                <th scope="row" className={cn(td, "font-bold")}>
+                <th scope="row" className={cn(td, "font-semibold")}>
                   Total
                 </th>
-                <td className={cn(td, "font-bold")}>
+                <td className={cn(td, "font-semibold")}>
                   {formatAmount(budgetSum)}
                   {showPct && (
                     <span className="block text-[11px] font-normal whitespace-nowrap text-muted-foreground sm:hidden">{pctOf(pctSum, base)}</span>
                   )}
                 </td>
-                {showPct && <td className={cn(td, "hidden font-bold sm:table-cell")}>{pctOf(pctSum, base)}</td>}
-                <td className={cn(td, "font-bold")}>{formatAmount(spentSum)}</td>
+                {showPct && <td className={cn(td, "hidden font-semibold sm:table-cell")}>{pctOf(pctSum, base)}</td>}
+                <td className={cn(td, "font-semibold")}>{formatAmount(spentSum)}</td>
                 <td className={td} />
               </tr>
             </tfoot>

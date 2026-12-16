@@ -104,7 +104,7 @@ export function BalanceTable({
                 v === null && "text-muted-foreground",
                 (tone ?? resultTone) === "positive" && "text-positive",
                 (tone ?? resultTone) === "warning" && "text-negative",
-                opts.strong && "font-extrabold",
+                opts.strong && "font-semibold",
               )}
             >
               {typing && row ? (
@@ -135,7 +135,7 @@ export function BalanceTable({
         <td
           title={total === null ? "Sin dato" : signed ? formatSignedAmount(total) : formatAmount(total)}
           className={cn(
-            "border-b py-2 pr-4 pl-2 text-right font-extrabold whitespace-nowrap tabular-nums",
+            "border-b py-2 pr-4 pl-2 text-right font-semibold whitespace-nowrap tabular-nums",
             total === null && "text-muted-foreground",
             signed && total !== null && deviationTone(total, section) === "positive" && "text-positive",
             signed && total !== null && deviationTone(total, section) === "warning" && "text-negative",
@@ -163,7 +163,7 @@ export function BalanceTable({
           className={cn(
             "sticky left-0 z-10 border-b bg-surface py-2 pr-3 text-left font-medium",
             row.depth === 1 ? "pl-9 text-[13px]" : "pl-4",
-            isSub && "font-extrabold",
+            isSub && "font-semibold",
           )}
         >
           <span className="flex items-center gap-1.5">
@@ -190,8 +190,8 @@ export function BalanceTable({
               <span className="truncate">{row.name}</span>
             )}
             {!notes && row.periodicity && <span className="text-[11px] font-medium text-muted-foreground">{row.periodicity}</span>}
-            {row.archived && <span className="text-[11px] font-semibold">(archivado)</span>}
-            {hidden.has(row.id) && <span className="text-[11px] font-semibold text-muted-foreground">(oculto)</span>}
+            {row.archived && <span className="text-[11px] font-medium">(archivado)</span>}
+            {hidden.has(row.id) && <span className="text-[11px] font-medium text-muted-foreground">(oculto)</span>}
             <ConceptMenu row={row} className="ml-auto" />
           </span>
         </th>
@@ -221,11 +221,11 @@ export function BalanceTable({
         </caption>
         <thead>
           <tr className="text-xs text-muted-foreground">
-            <th scope="col" className="sticky top-0 left-0 z-30 min-w-[190px] border-b bg-surface px-4 py-3 text-left font-semibold">
+            <th scope="col" className="sticky top-0 left-0 z-30 min-w-[190px] border-b bg-surface px-4 py-3 text-left font-medium">
               Concepto
             </th>
             {notes && (
-              <th scope="col" className="sticky top-0 z-20 min-w-[104px] border-b bg-surface px-2 py-3 text-left font-semibold">
+              <th scope="col" className="sticky top-0 z-20 min-w-[104px] border-b bg-surface px-2 py-3 text-left font-medium">
                 Notas
               </th>
             )}
@@ -234,15 +234,15 @@ export function BalanceTable({
                 key={m}
                 scope="col"
                 className={cn(
-                  "sticky top-0 z-20 border-b bg-surface px-1.5 py-3 text-right font-semibold",
-                  i + 1 === currentMonth && "bg-brand-soft font-extrabold text-brand",
+                  "sticky top-0 z-20 border-b bg-surface px-1.5 py-3 text-right font-medium",
+                  i + 1 === currentMonth && "bg-brand-soft font-semibold text-brand",
                 )}
                 aria-current={i + 1 === currentMonth ? "date" : undefined}
               >
                 {m}
               </th>
             ))}
-            <th scope="col" className="sticky top-0 z-20 border-b bg-surface py-3 pr-4 pl-2 text-right font-extrabold text-foreground">
+            <th scope="col" className="sticky top-0 z-20 border-b bg-surface py-3 pr-4 pl-2 text-right font-semibold text-foreground">
               Total
             </th>
           </tr>
@@ -254,7 +254,7 @@ export function BalanceTable({
                 <th
                   scope="colgroup"
                   colSpan={cols}
-                  className="sticky left-0 border-b bg-brand-soft px-4 py-2 text-left text-xs font-extrabold tracking-[0.08em] text-brand uppercase"
+                  className="sticky left-0 border-b bg-brand-soft px-4 py-2 text-left text-xs font-semibold text-brand"
                 >
                   {SECTION_LABEL[block.section]}
                 </th>
@@ -278,7 +278,7 @@ export function BalanceTable({
                 </td>
               </tr>
               <tr className="bg-background">
-                <th scope="row" className="sticky left-0 z-10 border-b bg-background px-4 py-2 text-left font-extrabold">
+                <th scope="row" className="sticky left-0 z-10 border-b bg-background px-4 py-2 text-left font-semibold">
                   {TOTAL_LABEL[block.section]}
                 </th>
                 {notes && <td className="border-b" />}
@@ -287,7 +287,7 @@ export function BalanceTable({
             </Fragment>
           ))}
           <tr className="bg-brand-soft">
-            <th scope="row" className="sticky left-0 z-10 bg-brand-soft px-4 py-3 text-left font-extrabold">
+            <th scope="row" className="sticky left-0 z-10 bg-brand-soft px-4 py-3 text-left font-semibold">
               Resultado
             </th>
             {notes && <td />}

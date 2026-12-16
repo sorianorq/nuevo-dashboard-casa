@@ -244,9 +244,9 @@ function CellDialog({ row, monthIndex, onClose }: { row: BalanceRow; monthIndex:
             <div className="flex items-center justify-between gap-3 rounded-xl bg-track/60 px-3 py-2.5 text-sm">
               <span className="text-muted-foreground">Automático</span>
               <span className="flex items-center gap-3">
-                <span className="font-bold tabular-nums">{automatic === null ? "—" : formatAmount(automatic)}</span>
+                <span className="font-semibold tabular-nums">{automatic === null ? "—" : formatAmount(automatic)}</span>
                 {movementsHref && (
-                  <Link href={movementsHref} className="min-h-11 content-center text-xs font-semibold text-brand hover:underline">
+                  <Link href={movementsHref} className="min-h-11 content-center text-xs font-medium text-brand hover:underline">
                     Ver movimientos
                   </Link>
                 )}
@@ -254,7 +254,7 @@ function CellDialog({ row, monthIndex, onClose }: { row: BalanceRow; monthIndex:
             </div>
           )}
           <div className="space-y-1.5">
-            <label htmlFor="cell-amount" className="text-xs font-bold text-muted-foreground">
+            <label htmlFor="cell-amount" className="text-xs font-semibold text-muted-foreground">
               {linked ? "Importe escrito a mano (opcional)" : "Importe"}
             </label>
             <Input
@@ -270,13 +270,13 @@ function CellDialog({ row, monthIndex, onClose }: { row: BalanceRow; monthIndex:
               autoFocus
             />
             {invalid && (
-              <p id="cell-amount-error" className="text-xs font-semibold text-warning">
+              <p id="cell-amount-error" className="text-xs font-medium text-warning">
                 Escribe un importe como 1.234,56
               </p>
             )}
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="cell-comment" className="text-xs font-bold text-muted-foreground">
+            <label htmlFor="cell-comment" className="text-xs font-semibold text-muted-foreground">
               Comentario
             </label>
             <Textarea
@@ -404,7 +404,7 @@ function ConceptDialog({
                 </Field>
               </div>
               <fieldset>
-                <legend className="mb-1.5 text-xs font-bold text-muted-foreground">Tipo</legend>
+                <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">Tipo</legend>
                 <div className="flex gap-1 rounded-2xl bg-track p-1">
                   {(["linked", "manual", "subtotal"] as const).map((k) => (
                     <button
@@ -414,7 +414,7 @@ function ConceptDialog({
                       onClick={() => setKind(k)}
                       className={cn(
                         "min-h-11 flex-1 rounded-xl text-sm",
-                        kind === k ? "bg-surface font-bold shadow-sm" : "font-semibold text-muted-foreground",
+                        kind === k ? "bg-surface font-semibold shadow-sm" : "font-medium text-muted-foreground",
                       )}
                     >
                       {k === "linked" ? "Automático" : k === "manual" ? "Manual" : "Grupo"}
@@ -491,7 +491,7 @@ function ConceptDialog({
 function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="text-xs font-bold text-muted-foreground">
+      <label htmlFor={htmlFor} className="text-xs font-semibold text-muted-foreground">
         {label}
       </label>
       {children}
@@ -563,7 +563,7 @@ export function AddConceptButton({ section, variant = "row" }: { section?: Conce
     <button
       type="button"
       onClick={() => openNewConcept(section)}
-      className="flex min-h-11 items-center gap-1 text-[13px] font-bold text-brand hover:underline"
+      className="flex min-h-11 items-center gap-1 text-[13px] font-semibold text-brand hover:underline"
     >
       <Plus className="size-4" aria-hidden /> Añadir
     </button>

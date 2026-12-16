@@ -16,7 +16,7 @@ export default function NoAccessPage() {
           <Logo />
         </div>
         <div className="fc-float p-6 sm:p-8">
-          <h1 className="text-[22px] font-extrabold tracking-tight">Sin acceso</h1>
+          <h1 className="text-[22px] font-semibold tracking-tight">Sin acceso</h1>
           <p className="mt-2 text-muted-foreground">
             Tu usuario no tiene un rol asignado. Pide a Ricardo que lo revise.
           </p>

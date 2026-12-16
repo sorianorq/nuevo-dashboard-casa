@@ -14,7 +14,7 @@ function inline(text: string, keyBase: string): ReactNode[] {
   let i = 0;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
-    if (m[1] !== undefined) out.push(<strong key={`${keyBase}-${i++}`} className="font-semibold">{m[1]}</strong>);
+    if (m[1] !== undefined) out.push(<strong key={`${keyBase}-${i++}`} className="font-medium">{m[1]}</strong>);
     else out.push(<code key={`${keyBase}-${i++}`} className="rounded bg-muted px-1 text-[0.92em]">{m[2]}</code>);
     last = re.lastIndex;
   }
@@ -41,7 +41,7 @@ export function Markdown({ text }: { text: string }) {
     const key = `b${k++}`;
     const heading = /^(#{1,4})\s+(.*)$/.exec(line);
     if (heading) {
-      blocks.push(<p key={key} className="font-bold">{inline(heading[2], key)}</p>);
+      blocks.push(<p key={key} className="font-semibold">{inline(heading[2], key)}</p>);
       i++;
     } else if (isTableRow(line)) {
       const rows: string[] = [];
@@ -54,7 +54,7 @@ export function Markdown({ text }: { text: string }) {
             <thead>
               <tr className="border-b">
                 {cells(head).map((c, j) => (
-                  <th key={j} className="px-1.5 py-1 text-left font-semibold text-muted-foreground">{inline(c, `${key}h${j}`)}</th>
+                  <th key={j} className="px-1.5 py-1 text-left font-medium text-muted-foreground">{inline(c, `${key}h${j}`)}</th>
                 ))}
               </tr>
             </thead>

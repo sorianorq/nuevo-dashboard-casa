@@ -25,8 +25,8 @@ export function SegmentedLinks({
               className={cn(
                 "flex min-h-11 items-center justify-center truncate rounded-xl px-3 text-sm transition-colors",
                 item.active
-                  ? "bg-surface font-bold text-foreground shadow-sm"
-                  : "font-semibold text-muted-foreground hover:text-foreground",
+                  ? "bg-surface font-semibold text-foreground shadow-sm"
+                  : "font-medium text-muted-foreground hover:text-foreground",
               )}
             >
               {item.label}

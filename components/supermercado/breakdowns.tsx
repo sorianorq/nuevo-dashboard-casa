@@ -13,7 +13,7 @@ export function CategoryList({ categories, isCurrentMonth }: { categories: Categ
   return (
     <section className="fc-float p-4 lg:p-5" aria-labelledby="cat-title">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h2 id="cat-title" className="flex items-center gap-2 text-base font-bold">
+        <h2 id="cat-title" className="flex items-center gap-2 text-base font-semibold">
           <SectionIcon icon={ShoppingBasket} tone="var(--series-expense)" />
           Por categoría
         </h2>
@@ -31,13 +31,13 @@ export function CategoryList({ categories, isCurrentMonth }: { categories: Categ
             return (
               <li key={c.catId} className="space-y-1.5">
                 <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="min-w-0 font-semibold">{c.name}</span>
+                  <span className="min-w-0 font-medium">{c.name}</span>
                   <span className="shrink-0 text-right tabular-nums">
-                    <span className="font-bold">{formatAmount(c.amount)}</span>{" "}
+                    <span className="font-semibold">{formatAmount(c.amount)}</span>{" "}
                     {d !== null && (
                       <span
                         className={cn(
-                          "text-xs font-semibold",
+                          "text-xs font-medium",
                           tone === "warning" && "text-negative",
                           tone === "positive" && "text-positive",
                           tone === null && "text-muted-foreground",
@@ -73,7 +73,7 @@ export function CategoryList({ categories, isCurrentMonth }: { categories: Categ
 export function StoreList({ stores }: { stores: StoreSpend[] }) {
   return (
     <section className="fc-float p-4 lg:p-5" aria-labelledby="store-title">
-      <h2 id="store-title" className="mb-3 flex items-center gap-2 text-base font-bold">
+      <h2 id="store-title" className="mb-3 flex items-center gap-2 text-base font-semibold">
         <SectionIcon icon={Store} />
         Por tienda
       </h2>
@@ -84,18 +84,18 @@ export function StoreList({ stores }: { stores: StoreSpend[] }) {
           {stores.map((s) => (
             <li key={s.store} className="flex items-center gap-3">
               <span
-                className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-[15px] font-extrabold text-brand"
+                className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-[15px] font-semibold text-brand"
                 aria-hidden
               >
                 {s.store.charAt(0).toUpperCase()}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{s.store}</span>
+                <span className="block truncate text-sm font-medium">{s.store}</span>
                 <span className="text-xs text-muted-foreground">
                   {s.count === 1 ? "1 compra" : `${s.count} compras`}
                 </span>
               </span>
-              <span className="text-[15px] font-bold tabular-nums">{formatAmount(s.amount)}</span>
+              <span className="text-[15px] font-semibold tabular-nums">{formatAmount(s.amount)}</span>
             </li>
           ))}
         </ul>
@@ -112,7 +112,7 @@ export function Evolution({ summary }: { summary: SupermarketSummary }) {
   }));
   return (
     <section className="fc-float p-4 lg:p-5" aria-labelledby="evo-title">
-      <h2 id="evo-title" className="mb-3 flex items-center gap-2 text-base font-bold">
+      <h2 id="evo-title" className="mb-3 flex items-center gap-2 text-base font-semibold">
         <SectionIcon icon={TrendingUp} tone="var(--series-expense)" />
         Evolución 12 meses
       </h2>

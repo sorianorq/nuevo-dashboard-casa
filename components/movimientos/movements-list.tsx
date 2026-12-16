@@ -70,7 +70,7 @@ export function MovementsList({
       <div className="space-y-4 lg:hidden">
         {[...byDay.entries()].map(([day, list]) => (
           <section key={day} aria-label={formatDayHeading(day, day.slice(0, 4) !== form.today.slice(0, 4))}>
-            <h3 className="mb-1.5 px-1 text-xs font-bold text-muted-foreground">
+            <h3 className="mb-1.5 px-1 text-xs font-semibold text-muted-foreground">
               {formatDayHeading(day, day.slice(0, 4) !== form.today.slice(0, 4))}
             </h3>
             <ul className="divide-y fc-float">
@@ -83,7 +83,7 @@ export function MovementsList({
                       className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent/60"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[13px] leading-snug font-semibold break-words">{it.row.payment.description || "Sin descripción"}</span>
+                        <span className="block text-[13px] leading-snug font-medium break-words">{it.row.payment.description || "Sin descripción"}</span>
                         <span className="block truncate text-xs text-muted-foreground">
                           <ManualConcept row={it.row} /> · <ManualTag amex={it.row.payment.wallet === "amex"} /> {it.row.payment.wallet !== "amex" && it.row.means}
                         </span>
@@ -99,7 +99,7 @@ export function MovementsList({
                       className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent/60"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[13px] leading-snug font-semibold break-words">{it.tx.description}</span>
+                        <span className="block text-[13px] leading-snug font-medium break-words">{it.tx.description}</span>
                         <span className="block truncate text-xs text-muted-foreground">
                           <ConceptLabel tx={it.tx} /> · {accountName.get(it.tx.accountId ?? "") ?? "Cuenta"}
                         </span>
@@ -120,11 +120,11 @@ export function MovementsList({
         <table className="w-full table-fixed text-sm">
           <thead className="border-b bg-surface text-xs text-muted-foreground">
             <tr>
-              <th scope="col" className="px-4 py-3 text-left font-semibold w-[104px]">Fecha</th>
-              <th scope="col" className="px-3 py-3 text-left font-semibold">Descripción</th>
-              <th scope="col" className="w-[160px] px-3 py-3 text-left font-semibold">Cuenta</th>
-              <th scope="col" className="px-3 py-3 text-left font-semibold w-[240px]">Concepto</th>
-              <th scope="col" className="px-3 py-3 text-right font-semibold w-[136px]">Importe</th>
+              <th scope="col" className="px-4 py-3 text-left font-medium w-[104px]">Fecha</th>
+              <th scope="col" className="px-3 py-3 text-left font-medium">Descripción</th>
+              <th scope="col" className="w-[160px] px-3 py-3 text-left font-medium">Cuenta</th>
+              <th scope="col" className="px-3 py-3 text-left font-medium w-[240px]">Concepto</th>
+              <th scope="col" className="px-3 py-3 text-right font-medium w-[136px]">Importe</th>
               <th scope="col" className="px-2 py-3 w-[56px]"><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
@@ -167,7 +167,7 @@ export function MovementsList({
                 <td className="px-3 py-2">
                   <span className="block text-xs leading-snug font-medium break-words">{r.description}</span>
                   {r.flow !== "normal" && (
-                    <span className="mt-0.5 inline-block rounded-md bg-track px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                    <span className="mt-0.5 inline-block rounded-md bg-track px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
                       {FLOWS[r.flow]} · no cuenta
                     </span>
                   )}
@@ -216,18 +216,18 @@ export function MovementsList({
 /** Etiqueta de los gastos de la Amex o apuntados a mano. */
 function ManualTag({ amex = false }: { amex?: boolean }) {
   return (
-    <span className="rounded-md bg-track px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">{amex ? "Amex" : "A mano"}</span>
+    <span className="rounded-md bg-track px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">{amex ? "Amex" : "A mano"}</span>
   );
 }
 
 function ManualConcept({ row }: { row: ManualRow }) {
-  return row.concept ? <span>{row.concept}</span> : <span className="font-semibold text-warning">Sin concepto</span>;
+  return row.concept ? <span>{row.concept}</span> : <span className="font-medium text-warning">Sin concepto</span>;
 }
 
 function ManualAmount({ row }: { row: ManualRow }) {
   return (
     <span className="flex shrink-0 flex-col items-end gap-0.5">
-      <span className="amount block font-bold">{formatSignedAmount(-row.payment.amount)}</span>
+      <span className="amount block font-semibold">{formatSignedAmount(-row.payment.amount)}</span>
     </span>
   );
 }
@@ -237,7 +237,7 @@ function Amount({ tx }: { tx: Transaction }) {
   return (
     <span
       className={cn(
-        "amount block font-bold",
+        "amount block font-semibold",
         !counts && "text-muted-foreground line-through decoration-1",
         counts && tx.amount > 0 && "text-positive",
       )}
@@ -252,7 +252,7 @@ function ConceptLabel({ tx }: { tx: Transaction }) {
   const { byId } = useConcepts();
   if (tx.flow !== "normal") return <span>{FLOWS[tx.flow]}</span>;
   const c = tx.conceptId ? byId.get(tx.conceptId) : undefined;
-  return c ? <span>{c.name}</span> : <span className="font-semibold text-warning">Sin concepto</span>;
+  return c ? <span>{c.name}</span> : <span className="font-medium text-warning">Sin concepto</span>;
 }
 
 type Patch = (p: { id: string } & Partial<Transaction>) => void;
@@ -301,16 +301,16 @@ function EditSheet({
         {tx && (
           <>
             <SheetHeader className="pt-6">
-              <SheetTitle className="pr-10 text-[18px] leading-snug font-extrabold break-words">{tx.description}</SheetTitle>
+              <SheetTitle className="pr-10 text-[18px] leading-snug font-semibold break-words">{tx.description}</SheetTitle>
               <SheetDescription>
                 {formatDate(tx.date)} · {accountName}
               </SheetDescription>
             </SheetHeader>
             <div className="space-y-5 px-4 pb-2">
-              <p className="text-[24px] font-extrabold"><Amount tx={tx} /></p>
+              <p className="text-[24px] font-semibold"><Amount tx={tx} /></p>
 
               <div className="space-y-1.5">
-                <p className="text-xs font-bold text-muted-foreground">Concepto</p>
+                <p className="text-xs font-semibold text-muted-foreground">Concepto</p>
                 {tx.flow === "normal" ? (
                   <ConceptPicker
                     value={tx.conceptId}
@@ -331,7 +331,7 @@ function EditSheet({
               </div>
 
               <fieldset className="space-y-1.5">
-                <legend className="text-xs font-bold text-muted-foreground">Tipo</legend>
+                <legend className="text-xs font-semibold text-muted-foreground">Tipo</legend>
                 <div className="grid gap-1 rounded-2xl bg-track p-1">
                   {(Object.keys(FLOWS) as Flow[]).map((f) => (
                     <button
@@ -350,7 +350,7 @@ function EditSheet({
                       }
                       className={cn(
                         "min-h-11 rounded-xl px-3 text-left text-sm",
-                        tx.flow === f ? "bg-surface font-bold shadow-sm" : "font-semibold text-muted-foreground",
+                        tx.flow === f ? "bg-surface font-semibold shadow-sm" : "font-medium text-muted-foreground",
                       )}
                     >
                       {FLOWS[f]}

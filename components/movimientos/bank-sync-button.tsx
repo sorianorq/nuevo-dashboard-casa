@@ -117,7 +117,7 @@ export function BankSyncButton({ owner }: { owner: Owner }) {
             </span>
             <button
               type="button"
-              className="min-h-11 font-semibold text-brand hover:underline"
+              className="min-h-11 font-medium text-brand hover:underline"
               onClick={() => setSelected(all ? new Set() : new Set(proposals.map((p) => p.id)))}
             >
               {all ? "Quitar todos" : "Marcar todos"}
@@ -134,14 +134,14 @@ export function BankSyncButton({ owner }: { owner: Owner }) {
                     className="mt-0.5 size-5 shrink-0 accent-brand"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-xs leading-snug font-semibold break-words">{p.description}</span>
+                    <span className="block text-xs leading-snug font-medium break-words">{p.description}</span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
                       {formatDate(p.date)}
                       {multiBalance && ` · ${OWNER_LABEL[p.balance as Owner] ?? p.balance}`} →{" "}
-                      <span className="font-semibold text-foreground">{p.conceptName}</span>
+                      <span className="font-medium text-foreground">{p.conceptName}</span>
                     </span>
                   </span>
-                  <span className="amount shrink-0 text-sm font-semibold tabular-nums">{formatSignedAmount(p.amount)}</span>
+                  <span className="amount shrink-0 text-sm font-medium tabular-nums">{formatSignedAmount(p.amount)}</span>
                 </label>
               </li>
             ))}

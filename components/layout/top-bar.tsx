@@ -15,7 +15,7 @@ import { useQuickAdd } from "./quick-add";
 
 /* Menú como control segmentado de Apple (14/12/2026): la sección activa, en blanco con sombra. */
 const LINK =
-  "flex min-h-10 items-center justify-center gap-2 rounded-[9px] px-2.5 text-[13px] font-semibold transition-colors lg:px-3.5";
+  "flex min-h-10 items-center justify-center gap-2 rounded-[9px] px-2.5 text-[13px] font-medium transition-colors lg:px-3.5";
 const LINK_STATE = (active: boolean) =>
   active ? "bg-surface text-foreground shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-foreground/80 hover:text-foreground";
 
@@ -57,7 +57,7 @@ export function TopBar() {
           <button
             type="button"
             onClick={quickAdd.open}
-            className="hidden h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-transform active:scale-95 lg:flex"
+            className="hidden h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition-transform active:scale-95 lg:flex"
           >
             <AnimatedIcon name={Plus.displayName} className="size-4">
               <Plus className="size-4" aria-hidden />
@@ -124,7 +124,7 @@ function SectionMenu({ section, pathname }: { section: NavSection; pathname: str
                   render={<Link href={child.href} aria-current={childActive ? "page" : undefined} />}
                   className={cn(
                     "flex min-h-11 items-center rounded-xl px-3 text-sm outline-none data-highlighted:bg-accent",
-                    childActive ? "bg-brand-soft font-bold" : "font-semibold text-muted-foreground data-highlighted:text-foreground",
+                    childActive ? "bg-brand-soft font-semibold" : "font-medium text-muted-foreground data-highlighted:text-foreground",
                   )}
                 >
                   {child.label}

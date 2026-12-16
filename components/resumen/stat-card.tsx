@@ -44,11 +44,11 @@ export function StatCard({
   return (
     <section className="fc-float flex min-w-0 flex-col gap-1 px-4 pt-3.5 pb-4 lg:px-[18px] lg:pt-4 lg:pb-5">
       {/* Cabecera como en los widgets de Apple: icono y nombre en el color de la cifra. */}
-      <h2 className="flex items-center gap-1.5 text-[15px] font-semibold" style={tone ? { color: tone } : undefined}>
+      <h2 className="flex items-center gap-1.5 text-[15px] font-medium" style={tone ? { color: tone } : undefined}>
         {icon && <WidgetIcon icon={icon} />}
         <span className="line-clamp-2 min-w-0 leading-tight lg:line-clamp-1">{label}</span>
       </h2>
-      <p className={cn("mt-2.5 truncate text-[24px] leading-tight font-bold tracking-[-0.03em] tabular-nums lg:text-[30px]", valueClassName)}>
+      <p className={cn("mt-2.5 truncate text-[24px] leading-tight font-semibold tracking-[-0.03em] tabular-nums lg:text-[30px]", valueClassName)}>
         {value}
       </p>
       {spark && <div className="pt-1">{spark}</div>}

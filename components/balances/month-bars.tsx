@@ -28,13 +28,13 @@ export function MonthBars({ block, month }: { block: BalanceBlock | undefined; m
 
   return (
     <section aria-labelledby="barras-mes" className="flex flex-col fc-float p-4 lg:p-5">
-      <h2 id="barras-mes" className="text-base font-bold lg:text-[17px]">
+      <h2 id="barras-mes" className="text-base font-semibold lg:text-[17px]">
         Gastos por mes
       </h2>
-      <p className="mt-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Media mensual</p>
-      <p className="mb-2 text-[26px] leading-tight font-bold tracking-[-0.03em] tabular-nums">
+      <p className="mt-2 text-xs font-medium text-muted-foreground">Media mensual</p>
+      <p className="mb-2 text-[26px] leading-tight font-semibold tracking-[-0.03em] tabular-nums">
         {whole.format(mean)}
-        <span className="text-[15px] font-semibold text-muted-foreground"> € · {range}</span>
+        <span className="text-[15px] font-medium text-muted-foreground"> € · {range}</span>
       </p>
       <div role="img" aria-label={label} className="mt-auto">
         {/* Zona de barras: 20 px arriba para el importe del mes elegido. */}
@@ -46,7 +46,7 @@ export function MonthBars({ block, month }: { block: BalanceBlock | undefined; m
               return (
                 <div key={m} className="relative flex h-full flex-col items-center justify-end">
                   {current && (
-                    <span className="mb-1 shrink-0 text-xs font-semibold tabular-nums" aria-hidden>
+                    <span className="mb-1 shrink-0 text-xs font-medium tabular-nums" aria-hidden>
                       {whole.format(v)}
                     </span>
                   )}
@@ -69,7 +69,7 @@ export function MonthBars({ block, month }: { block: BalanceBlock | undefined; m
         </div>
         <div className="mt-2 grid grid-cols-6 gap-3" aria-hidden>
           {months.map((m) => (
-            <span key={m} className={cn("text-center text-xs", m === month ? "font-semibold text-foreground" : "text-muted-foreground")}>
+            <span key={m} className={cn("text-center text-xs", m === month ? "font-medium text-foreground" : "text-muted-foreground")}>
               {SHORT[m]}
             </span>
           ))}

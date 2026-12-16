@@ -57,7 +57,7 @@ export function ThemePicker() {
             onClick={() => setThemePref(value)}
             className={cn(
               "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-sm transition-colors",
-              active ? "bg-surface font-bold text-foreground shadow-sm" : "font-semibold text-muted-foreground hover:text-foreground",
+              active ? "bg-surface font-semibold text-foreground shadow-sm" : "font-medium text-muted-foreground hover:text-foreground",
             )}
           >
             <AnimatedIcon name={Icon.displayName} className="size-4">

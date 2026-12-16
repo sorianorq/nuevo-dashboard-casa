@@ -69,7 +69,7 @@ export function BankConnections({
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
         Los movimientos llegan solos cada noche y con el botón «Traer del banco» de{" "}
-        <span className="font-semibold text-foreground">Movimientos</span>. Es solo lectura: la app no puede mover dinero. El permiso
+        <span className="font-medium text-foreground">Movimientos</span>. Es solo lectura: la app no puede mover dinero. El permiso
         se da en la web del banco y dura hasta 180 días; después se renueva aquí.
       </p>
 
@@ -81,7 +81,7 @@ export function BankConnections({
       )}
 
       <section aria-labelledby="bank-new" className="fc-float p-4 lg:p-5">
-        <h2 id="bank-new" className="mb-3 flex items-center gap-2 text-base font-bold">
+        <h2 id="bank-new" className="mb-3 flex items-center gap-2 text-base font-semibold">
           <SectionIcon icon={Landmark} />
           Conectar un banco
         </h2>
@@ -90,7 +90,7 @@ export function BankConnections({
         ) : (
           <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
             <div className="space-y-1.5">
-              <label htmlFor="bank-pick" className="text-xs font-bold text-muted-foreground">
+              <label htmlFor="bank-pick" className="text-xs font-semibold text-muted-foreground">
                 Banco
               </label>
               <select id="bank-pick" className={selectClass} value={bank} onChange={(e) => setBank(e.target.value)}>
@@ -122,7 +122,7 @@ export function BankConnections({
           )}
           {others.length > 0 && (
             <details className="group">
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand hover:underline">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-brand hover:underline">
                 Bancos conectados de otros Balances ({others.length})
               </summary>
               <div className="mt-2 space-y-4">{others.map(card)}</div>
@@ -170,7 +170,7 @@ function SessionCard({
     <section aria-label={session.aspsp} className="fc-float p-4 lg:p-5">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-bold">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
             <SectionIcon icon={session.expired ? TriangleAlert : CheckCircle2} tone={session.expired ? "var(--warning)" : "var(--positive)"} />
             {session.aspsp}
           </h2>
@@ -200,7 +200,7 @@ function SessionCard({
             return (
               <li key={a.uid} className="grid gap-2 py-3 sm:grid-cols-[1fr_16rem] sm:items-center">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
+                  <p className="flex items-center gap-1.5 truncate text-sm font-medium">
                     {link && <Link2 className="size-3.5 shrink-0 text-positive" aria-label="Conectada" role="img" />}
                     {a.name}
                   </p>
@@ -237,7 +237,7 @@ function SessionCard({
 export function BankSetupNeeded() {
   return (
     <section className="fc-float mx-auto max-w-3xl space-y-2 p-5 text-sm">
-      <h2 className="flex items-center gap-2 text-base font-bold">
+      <h2 className="flex items-center gap-2 text-base font-semibold">
         <SectionIcon icon={Landmark} />
         Falta configurar Enable Banking
       </h2>

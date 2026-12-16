@@ -44,7 +44,7 @@ export function BalanceMonthList({
       <span className="flex min-w-24 flex-col items-end gap-0.5 tabular-nums">
         <span
           className={cn(
-            strong ? "font-extrabold" : "font-semibold",
+            strong ? "font-semibold" : "font-medium",
             v === null && "font-medium text-muted-foreground",
             tone === "positive" && "text-positive",
             tone === "warning" && "text-negative",
@@ -68,12 +68,12 @@ export function BalanceMonthList({
     const comment = comments[r.id]?.[i];
     const content = (
       <>
-        <span className={cn("min-w-0 flex-1 text-left", r.depth === 1 && "pl-4 text-[13px]", r.kind === "subtotal" && "font-extrabold")}>
+        <span className={cn("min-w-0 flex-1 text-left", r.depth === 1 && "pl-4 text-[13px]", r.kind === "subtotal" && "font-semibold")}>
           <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
             <span className="min-w-0 break-words">{r.name}</span>
             {comment && <MessageSquare className="size-3.5 shrink-0 text-brand" aria-label="con comentario" />}
-            {r.archived && <span className="text-[11px] font-semibold">(archivado)</span>}
-            {hidden.has(r.id) && <span className="text-[11px] font-semibold">(oculto)</span>}
+            {r.archived && <span className="text-[11px] font-medium">(archivado)</span>}
+            {hidden.has(r.id) && <span className="text-[11px] font-medium">(oculto)</span>}
           </span>
           {comment && <span className="mt-0.5 block text-xs text-muted-foreground">{comment}</span>}
         </span>
@@ -123,7 +123,7 @@ export function BalanceMonthList({
     <section data-drag-scope className="fc-float px-4 pb-2" aria-label={`Balance del mes, vista ${view}`}>
       {sheet.blocks.map((block) => (
         <div key={block.section}>
-          <h2 className="pt-4 pb-1.5 text-xs font-extrabold tracking-[0.1em] text-brand uppercase">
+          <h2 className="pt-4 pb-1.5 text-xs font-semibold text-brand">
             {SECTION_LABEL[block.section]}
           </h2>
           <ul>
@@ -136,7 +136,7 @@ export function BalanceMonthList({
             <li className={cn("border-b", endClasses(drag, block.section))}>
               <AddConceptButton section={block.section} />
             </li>
-            <li className="-mx-4 flex min-h-11 items-center gap-2 border-b bg-background px-4 py-2 font-extrabold">
+            <li className="-mx-4 flex min-h-11 items-center gap-2 border-b bg-background px-4 py-2 font-semibold">
               <span className="flex-1">{TOTAL_LABEL[block.section]}</span>
               {amount(block.total, block.section, true)}
             </li>
@@ -144,13 +144,13 @@ export function BalanceMonthList({
         </div>
       ))}
       <div className="flex items-center justify-between gap-3 pt-3.5 pb-2">
-        <span className="text-[15px] font-extrabold">Resultado del mes</span>
+        <span className="text-[15px] font-semibold">Resultado del mes</span>
         {result === null ? (
-          <span className="text-lg font-extrabold text-muted-foreground">—</span>
+          <span className="text-lg font-semibold text-muted-foreground">—</span>
         ) : (
           <span
             className={cn(
-              "text-lg font-extrabold tabular-nums",
+              "text-lg font-semibold tabular-nums",
               result > 0.004 && "text-positive",
               result < -0.004 && "text-negative",
             )}

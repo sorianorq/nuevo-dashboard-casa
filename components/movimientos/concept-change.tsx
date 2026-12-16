@@ -86,7 +86,7 @@ export function ConceptChangeProvider({ children }: { children: React.ReactNode 
                     {formatDate(s.date)} · {s.hasConcept ? "con otro concepto" : "sin concepto"}
                   </span>
                 </span>
-                <span className="amount text-sm font-semibold">{formatSignedAmount(s.amount)}</span>
+                <span className="amount text-sm font-medium">{formatSignedAmount(s.amount)}</span>
               </li>
             ))}
             {n > 50 && <li className="px-3 py-2 text-xs text-muted-foreground">y {n - 50} más…</li>}

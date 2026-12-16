@@ -51,7 +51,7 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
           className="mx-auto max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl px-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
         >
           <SheetHeader className="pt-6">
-            <SheetTitle className="text-[22px] font-extrabold tracking-tight">Nuevo gasto</SheetTitle>
+            <SheetTitle className="text-[22px] font-semibold tracking-tight">Nuevo gasto</SheetTitle>
             <SheetDescription>Amex u otros pagos. No suma en ningún Balance.</SheetDescription>
           </SheetHeader>
           <div className="px-4 pb-2">

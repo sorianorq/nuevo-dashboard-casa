@@ -131,7 +131,7 @@ export function PurchaseEditor({
 export function MobileQuickActions() {
   const { openWithPhoto } = usePurchaseEditor();
   const pill =
-    "ticket-fab flex h-14 cursor-pointer items-center gap-2 rounded-full pr-5 pl-4 text-[15px] font-bold shadow-lg ring-4 ring-background transition-transform active:scale-95";
+    "ticket-fab flex h-14 cursor-pointer items-center gap-2 rounded-full pr-5 pl-4 text-[15px] font-semibold shadow-lg ring-4 ring-background transition-transform active:scale-95";
   return (
     <div className="fixed right-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 flex flex-col items-end gap-3 lg:hidden">
       <label className={cn(pill, "bg-foreground text-background has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring")}>
@@ -382,14 +382,14 @@ function PurchaseForm({
           )}
 
           <div className="space-y-1.5">
-            <label htmlFor="p-date" className="text-xs font-bold text-muted-foreground">
+            <label htmlFor="p-date" className="text-xs font-semibold text-muted-foreground">
               Fecha
             </label>
             <Input id="p-date" type="date" value={date} max="2100-12-31" onChange={(e) => setDate(e.target.value)} className="h-11" />
           </div>
 
           <fieldset className="space-y-1.5">
-            <legend className="text-xs font-bold text-muted-foreground">Tienda</legend>
+            <legend className="text-xs font-semibold text-muted-foreground">Tienda</legend>
             <div className="flex flex-wrap gap-2">
               {usual.map((s) => (
                 <Chip
@@ -432,7 +432,7 @@ function PurchaseForm({
           </fieldset>
 
           <fieldset className="space-y-1.5">
-            <legend className="text-xs font-bold text-muted-foreground">Forma de pago</legend>
+            <legend className="text-xs font-semibold text-muted-foreground">Forma de pago</legend>
             <div className="flex flex-wrap gap-2">
               {PAYMENTS.map((p) => (
                 <Chip key={p} active={payment === p} onClick={() => setPayment(p)}>
@@ -442,14 +442,14 @@ function PurchaseForm({
             </div>
             {payment === "amex" && (
               <div className="space-y-1.5 pt-1">
-                <p className="text-xs font-semibold text-brand">Se añadirá también en Movimientos · Amex (Casa › Compra).</p>
+                <p className="text-xs font-medium text-brand">Se añadirá también en Movimientos · Amex (Casa › Compra).</p>
               </div>
             )}
           </fieldset>
 
           {!ticket && (
           <fieldset className="space-y-2">
-            <legend className="text-xs font-bold text-muted-foreground">Categoría</legend>
+            <legend className="text-xs font-semibold text-muted-foreground">Categoría</legend>
             <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-5">
               {SUPER_CATEGORIES.map((c) => (
                 <button
@@ -459,7 +459,7 @@ function PurchaseForm({
                   title={c.name}
                   onClick={() => setCat(c.id)}
                   className={cn(
-                    "min-h-12 rounded-xl border px-1 text-[11px] font-bold transition-colors",
+                    "min-h-12 rounded-xl border px-1 text-[11px] font-semibold transition-colors",
                     cat === c.id ? "border-foreground bg-foreground text-background" : "border-transparent bg-brand-soft text-brand hover:border-brand/40",
                   )}
                 >
@@ -491,13 +491,13 @@ function PurchaseForm({
           </fieldset>
           )}
 
-          {ticket && <h3 className="text-xs font-bold text-muted-foreground">Por categoría</h3>}
+          {ticket && <h3 className="text-xs font-semibold text-muted-foreground">Por categoría</h3>}
           <ul className="border-t">
             {catLines.length === 0 && <li className="py-3 text-sm text-muted-foreground">Aún no hay líneas.</li>}
             {catLines.map((l) => (
               <li key={l.catId} className="flex min-h-11 items-center gap-2 border-b">
-                <span className="flex-1 text-sm font-semibold">{SUPER_CATEGORY_NAME[l.catId] ?? l.catId}</span>
-                <span className="text-sm font-bold tabular-nums">{formatAmount(l.amount)}</span>
+                <span className="flex-1 text-sm font-medium">{SUPER_CATEGORY_NAME[l.catId] ?? l.catId}</span>
+                <span className="text-sm font-semibold tabular-nums">{formatAmount(l.amount)}</span>
                 {!ticket && (
                 <button
                   type="button"
@@ -512,8 +512,8 @@ function PurchaseForm({
             ))}
           </ul>
           <div className="flex items-baseline justify-between">
-            <span className="text-[15px] font-bold">Total compra</span>
-            <span className="text-2xl font-extrabold tabular-nums">{formatAmount(total)}</span>
+            <span className="text-[15px] font-semibold">Total compra</span>
+            <span className="text-2xl font-semibold tabular-nums">{formatAmount(total)}</span>
           </div>
         </div>
 
@@ -579,17 +579,17 @@ function TicketPanel({
           </div>
         )}
         <div className="min-w-0 flex-1 space-y-1.5">
-          <h3 id="ticket-title" className="text-sm font-bold">
+          <h3 id="ticket-title" className="text-sm font-semibold">
             Ticket · {rows.length} {rows.length === 1 ? "línea" : "líneas"}
           </h3>
           {diff === null ? (
             <p className="text-xs text-muted-foreground">Suma de las líneas: {formatAmount(total)}</p>
           ) : Math.abs(diff) < 0.005 ? (
-            <p className="flex items-center gap-1 text-xs font-semibold text-positive">
+            <p className="flex items-center gap-1 text-xs font-medium text-positive">
               <Check className="size-3.5" aria-hidden /> Cuadra con el total del ticket ({formatAmount(total)})
             </p>
           ) : (
-            <p className="flex items-start gap-1 text-xs font-semibold text-warning">
+            <p className="flex items-start gap-1 text-xs font-medium text-warning">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               Las líneas suman {formatAmount(total)} y el ticket dice {formatAmount(total - diff)}: revisa los importes.
             </p>
@@ -609,7 +609,7 @@ function TicketPanel({
           const bad = r.value === null || Number.isNaN(r.value) || r.value === 0;
           return (
             <li key={r.key} className="grid grid-cols-[minmax(0,1fr)_5.5rem_2.25rem] items-center gap-x-2 gap-y-1 border-b py-2">
-              <span className="truncate text-[13px] font-semibold" title={r.text}>
+              <span className="truncate text-[13px] font-medium" title={r.text}>
                 {r.text}
               </span>
               <input

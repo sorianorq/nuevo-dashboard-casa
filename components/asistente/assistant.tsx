@@ -326,7 +326,7 @@ function AssistantPanel({ chat, onClose }: { chat: Chat; onClose: () => void }) 
       <header className="flex items-center gap-1 border-b px-3 py-2">
         <Sparkles className="ml-1 size-5 text-brand" aria-hidden />
         <div className="ml-1.5 min-w-0 flex-1">
-          <SheetTitle className="text-[15px] font-bold">Asistente</SheetTitle>
+          <SheetTitle className="text-[15px] font-semibold">Asistente</SheetTitle>
           <SheetDescription className="truncate text-xs">Pregunta por tus gastos o pide un presupuesto</SheetDescription>
         </div>
         <Button
@@ -370,7 +370,7 @@ function AssistantPanel({ chat, onClose }: { chat: Chat; onClose: () => void }) 
                     className="min-h-14 min-w-0 flex-1 px-3 py-2 text-left hover:bg-accent/60"
                     onClick={() => void openConversation(c.id)}
                   >
-                    <span className="block truncate text-sm font-semibold">{c.title}</span>
+                    <span className="block truncate text-sm font-medium">{c.title}</span>
                     <span className="block text-xs text-muted-foreground">{formatDate(c.updatedAt.slice(0, 10))}</span>
                   </button>
                   <Button
@@ -534,7 +534,7 @@ function FileCard({ file, conversationId }: { file: GeneratedFile; conversationI
         <Icon className="size-5" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{file.name}</span>
+        <span className="block truncate text-sm font-medium">{file.name}</span>
         <span className="block text-xs text-muted-foreground">{FORMAT_LABEL[file.format]}</span>
       </span>
       {href ? (
@@ -571,7 +571,7 @@ function ProposalCard({ proposal }: { proposal: BudgetProposal }) {
 
   return (
     <section className="fc-float rounded-2xl border p-3" aria-label={`Propuesta de presupuesto · ${proposal.ownerLabel}`}>
-      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <p className="text-xs font-medium text-muted-foreground">
         Propuesta de presupuesto · {proposal.ownerLabel}
       </p>
       <p className="mt-1 text-sm">{proposal.summary}</p>
@@ -579,9 +579,9 @@ function ProposalCard({ proposal }: { proposal: BudgetProposal }) {
         <table className="w-full text-[13px] tabular-nums">
           <thead>
             <tr className="border-b text-xs text-muted-foreground">
-              <th className="py-1 pr-2 text-left font-semibold">Concepto</th>
-              <th className="py-1 pl-2 text-right font-semibold">Ahora</th>
-              <th className="py-1 pl-2 text-right font-semibold">Propuesto</th>
+              <th className="py-1 pr-2 text-left font-medium">Concepto</th>
+              <th className="py-1 pl-2 text-right font-medium">Ahora</th>
+              <th className="py-1 pl-2 text-right font-medium">Propuesto</th>
             </tr>
           </thead>
           <tbody>
@@ -592,12 +592,12 @@ function ProposalCard({ proposal }: { proposal: BudgetProposal }) {
                   {i.group && <span className="block text-[11px] text-muted-foreground">{i.group}</span>}
                 </td>
                 <td className="py-1 pl-2 text-right whitespace-nowrap text-muted-foreground">{money(i.before)}</td>
-                <td className="py-1 pl-2 text-right font-semibold whitespace-nowrap">{i.after === null ? "Quitar" : money(i.after)}</td>
+                <td className="py-1 pl-2 text-right font-medium whitespace-nowrap">{i.after === null ? "Quitar" : money(i.after)}</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
-            <tr className="border-t font-semibold">
+            <tr className="border-t font-medium">
               <td className="py-1 pr-2">Total al mes</td>
               <td className="py-1 pl-2 text-right whitespace-nowrap text-muted-foreground">{formatAmount(sum("before"))}</td>
               <td className="py-1 pl-2 text-right whitespace-nowrap">{formatAmount(sum("after"))}</td>
@@ -607,7 +607,7 @@ function ProposalCard({ proposal }: { proposal: BudgetProposal }) {
       </div>
       <div className="mt-3 flex items-center justify-end gap-2">
         {state === "applied" ? (
-          <p className="flex min-h-11 items-center gap-1.5 text-sm font-semibold text-positive">
+          <p className="flex min-h-11 items-center gap-1.5 text-sm font-medium text-positive">
             <Check className="size-4" aria-hidden />
             Aplicada
           </p>

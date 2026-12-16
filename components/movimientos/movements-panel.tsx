@@ -126,7 +126,7 @@ export async function MovementsPanel({
             <Link
               href={`${path}?${new URLSearchParams({ ...withMonth, ...(ym ? {} : { mes: ALL_MONTHS }), concepto: "sin" })}`}
               scroll={false}
-              className="font-semibold text-warning hover:underline"
+              className="font-medium text-warning hover:underline"
             >
               {missing} sin concepto →
             </Link>

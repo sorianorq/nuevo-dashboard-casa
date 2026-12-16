@@ -18,7 +18,7 @@ export function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "min-h-11 rounded-full border px-3.5 text-sm font-semibold transition-colors",
+        "min-h-11 rounded-full border px-3.5 text-sm font-medium transition-colors",
         active ? "border-foreground bg-foreground text-background" : "bg-surface hover:bg-accent",
         className,
       )}

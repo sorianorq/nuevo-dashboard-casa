@@ -13,7 +13,7 @@ export default function LoginPage(props: PageProps<"/login">) {
           <Logo />
         </div>
         <div className="fc-float p-6 sm:p-8">
-          <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">
+          <h1 className="text-[28px] leading-tight font-semibold tracking-tight">
             Iniciar sesión
           </h1>
           <Suspense fallback={<LoginForm next="" />}>

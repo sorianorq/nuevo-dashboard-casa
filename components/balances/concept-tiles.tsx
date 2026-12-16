@@ -44,12 +44,12 @@ export function ConceptTiles({
 
   return (
     <section aria-label={title} className="mb-6 space-y-4 lg:mb-8">
-      <h2 className="text-base font-bold lg:text-[17px]">{title}</h2>
+      <h2 className="text-base font-semibold lg:text-[17px]">{title}</h2>
       {groups.map((g) => (
         <div key={g.id} className="space-y-2">
           {/* Si todos van sueltos, sin título «Otros conceptos». */}
           {groups.length > 1 || g.total !== null ? (
-            <h3 className="flex items-baseline justify-between gap-3 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+            <h3 className="flex items-baseline justify-between gap-3 text-xs font-semibold text-muted-foreground">
               <span>{g.name}</span>
               {g.total !== null && <span className="tabular-nums">{formatAmount(g.total)}</span>}
             </h3>
@@ -73,10 +73,10 @@ function Tile({ row, month, income }: { row: BalanceRow; month: number; income: 
   const over = !income && hasBudget && real > budget + 0.005;
   return (
     <li className="fc-float flex min-h-20 flex-col justify-between gap-1.5 p-3">
-      <span className="truncate text-xs font-semibold text-muted-foreground" title={row.name}>
+      <span className="truncate text-xs font-medium text-muted-foreground" title={row.name}>
         {row.name}
       </span>
-      <span className={cn("text-[17px] leading-none font-extrabold tabular-nums", over && "text-negative")}>
+      <span className={cn("text-[17px] leading-none font-semibold tabular-nums", over && "text-negative")}>
         {formatAmount(real)}
       </span>
       {hasBudget ? (

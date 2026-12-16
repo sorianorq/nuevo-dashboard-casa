@@ -205,7 +205,7 @@ export function PaymentForm(props: PaymentFormProps) {
       });
     });
 
-  const label = "text-xs font-bold text-muted-foreground";
+  const label = "text-xs font-semibold text-muted-foreground";
 
   return (
     <form
@@ -289,7 +289,7 @@ export function PaymentForm(props: PaymentFormProps) {
         }}
         pendingSlot={
           owner !== "casa" && (
-            <label className="flex min-h-11 items-center gap-3 px-3 text-sm font-semibold">
+            <label className="flex min-h-11 items-center gap-3 px-3 text-sm font-medium">
               <input
                 type="checkbox"
                 checked={pending}
@@ -318,7 +318,7 @@ export function PaymentForm(props: PaymentFormProps) {
         <legend className={label}>
           Concepto{" "}
           {suggested && conceptId && (
-            <span className="font-semibold text-brand">
+            <span className="font-medium text-brand">
               · sugerido por gastos parecidos
             </span>
           )}
@@ -360,7 +360,7 @@ export function PaymentForm(props: PaymentFormProps) {
       </fieldset>
 
       {canSpread && amex && (
-        <label className="flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2 text-sm font-semibold">
+        <label className="flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2 text-sm font-medium">
           <input type="checkbox" checked={spread} onChange={(e) => setSpread(e.target.checked)} className="size-5 shrink-0 accent-brand" />
           Poner este concepto a todos los gastos de este comercio que no tienen ninguno
         </label>
@@ -449,7 +449,7 @@ function PaymentMeans({
   const [name, setName] = useState("");
   const [kind, setKind] = useState<PaymentMethodKind>("tarjeta");
   const [busy, start] = useTransition();
-  const label = "text-xs font-bold text-muted-foreground";
+  const label = "text-xs font-semibold text-muted-foreground";
 
   const create = () =>
     start(async () => {
@@ -465,7 +465,7 @@ function PaymentMeans({
 
   return (
     <div className="space-y-3">
-      <label className="flex min-h-12 items-center gap-3 rounded-xl border bg-brand-soft px-3 text-sm font-bold">
+      <label className="flex min-h-12 items-center gap-3 rounded-xl border bg-brand-soft px-3 text-sm font-semibold">
         <input
           type="checkbox"
           checked={amex}

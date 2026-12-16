@@ -44,7 +44,7 @@ export function BudgetRings({ block, month, title }: { block: BalanceBlock | und
 
   return (
     <section aria-labelledby="anillos" className="fc-float p-4 lg:p-5">
-      <h2 id="anillos" className="mb-3 text-base font-bold lg:text-[17px]">
+      <h2 id="anillos" className="mb-3 text-base font-semibold lg:text-[17px]">
         {title}
       </h2>
       <div className="flex flex-wrap items-center gap-6">
@@ -79,12 +79,12 @@ export function BudgetRings({ block, month, title }: { block: BalanceBlock | und
             const over = r.real > r.budget + 0.005;
             return (
               <li key={r.id}>
-                <p className={cn("text-[15px] font-semibold", RING_STYLE[i].text)}>{r.name}</p>
-                <p className="text-[20px] leading-tight font-bold tracking-[-0.02em] tabular-nums">
+                <p className={cn("text-[15px] font-medium", RING_STYLE[i].text)}>{r.name}</p>
+                <p className="text-[20px] leading-tight font-semibold tracking-[-0.02em] tabular-nums">
                   {formatAmount(r.real)}
-                  <span className="text-sm font-semibold text-muted-foreground"> de {formatAmount(r.budget)}</span>
+                  <span className="text-sm font-medium text-muted-foreground"> de {formatAmount(r.budget)}</span>
                 </p>
-                <p className={cn("text-[13px] font-semibold tabular-nums", over ? "text-negative" : "text-muted-foreground")}>
+                <p className={cn("text-[13px] font-medium tabular-nums", over ? "text-negative" : "text-muted-foreground")}>
                   {over ? `▲ Te pasas en ${formatAmount(r.real - r.budget)}` : `Quedan ${formatAmount(r.budget - r.real)}`}
                 </p>
               </li>

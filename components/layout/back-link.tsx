@@ -7,7 +7,7 @@ export function BackToBalance({ owner }: { owner: Owner }) {
   return (
     <Link
       href={balancePath(owner)}
-      className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
+      className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand hover:underline"
     >
       <ArrowLeft className="size-4" aria-hidden />
       {OWNER_LABEL[owner]}

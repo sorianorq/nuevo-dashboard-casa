@@ -51,7 +51,7 @@ function OwnerAccounts({ owner, rows, banks }: { owner: Owner; rows: Row[]; bank
   return (
     <section aria-labelledby={id} className="fc-float p-4 lg:p-5">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 id={id} className="flex items-center gap-2 text-base font-bold">
+        <h2 id={id} className="flex items-center gap-2 text-base font-semibold">
           <SectionIcon icon={Wallet} />
           Cuentas de {OWNER_LABEL[owner]}
         </h2>
@@ -70,7 +70,7 @@ function OwnerAccounts({ owner, rows, banks }: { owner: Owner; rows: Row[]; bank
             <li key={r.id} className="py-2">
               <div className="flex min-h-10 items-center gap-3">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{r.name}</span>
+                <span className="block truncate text-sm font-medium">{r.name}</span>
                 <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                   {r.bank && <span>{r.bank}</span>}
                   <span className="tabular-nums">{r.movements === 1 ? "1 movimiento" : `${r.movements.toLocaleString("es-ES")} movimientos`}</span>
@@ -138,7 +138,7 @@ function MoveMovements({
   return (
     <div className="mt-2 space-y-3 rounded-2xl border bg-surface p-3">
       <p className="text-sm">
-        «{row.name}» tiene <span className="font-bold tabular-nums">{n}</span> {row.movements === 1 ? "movimiento" : "movimientos"}. No se
+        «{row.name}» tiene <span className="font-semibold tabular-nums">{n}</span> {row.movements === 1 ? "movimiento" : "movimientos"}. No se
         borran: ¿a qué cuenta pasan?
       </p>
       <select aria-label={`Cuenta a la que pasan los movimientos de ${row.name}`} className={selectClass} value={target} onChange={(e) => setTarget(e.target.value)}>

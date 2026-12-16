@@ -5,12 +5,12 @@ export function Logo({ className, compact = false }: { className?: string; compa
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <span
         aria-hidden
-        className="grid size-9 place-items-center rounded-xl bg-hl text-[14px] font-extrabold text-on-hl"
+        className="grid size-9 place-items-center rounded-xl bg-hl text-[14px] font-semibold text-on-hl"
       >
         FC
       </span>
       {!compact && (
-        <span className="text-[17px] leading-tight font-extrabold tracking-tight">
+        <span className="text-[17px] leading-tight font-semibold tracking-tight">
           Finanzas Casa
         </span>
       )}
