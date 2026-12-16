@@ -11,6 +11,7 @@ import { NAV, isActive, type NavSection } from "@/lib/nav";
 import { Logo } from "./logo";
 import { NavIcon } from "./nav-icon";
 import { ThemeToggle } from "./theme-picker";
+import { RefreshButton } from "./refresh-button";
 import { useQuickAdd } from "./quick-add";
 
 /* Menú como pestañas con subrayado (Ricardo, 16/12/2026): sin cajas; la sección
@@ -52,6 +53,7 @@ export function TopBar() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-0.5 lg:gap-2">
+          <RefreshButton />
           <ThemeToggle />
           <AssistantHeaderButton />
           <button

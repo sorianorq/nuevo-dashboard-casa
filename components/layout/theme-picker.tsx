@@ -82,7 +82,7 @@ export function ThemeToggle() {
       type="button"
       onClick={() => setThemePref(document.documentElement.dataset.theme === "dark" ? "light" : "dark")}
       title="Modo claro / oscuro"
-      className="grid size-11 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+      className="hidden size-11 place-items-center lg:grid rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
     >
       <AnimatedIcon name={Moon.displayName} className="size-5 dark:hidden">
         <Moon className="size-5 dark:hidden" aria-hidden />
