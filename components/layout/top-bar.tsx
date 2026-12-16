@@ -33,7 +33,9 @@ export function TopBar() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-border/80 bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150">
-      <div className="mx-auto flex h-14 w-full max-w-[1240px] items-center gap-1 px-3 lg:h-16 lg:gap-3 lg:px-8">
+      {/* Mismo ancho y margen que el contenido (app-shell): si la página es ancha (hoja del
+          Balance, [data-wide]), la barra se ensancha con ella y el logo no se desplaza. */}
+      <div className="mx-auto flex h-14 w-full max-w-[1240px] items-center gap-1 px-4 lg:h-16 lg:gap-3 lg:px-8 [body:has([data-wide])_&]:max-w-[1840px]">
         <Link href="/" aria-label="Finanzas Casa · Inicio" className="mr-1 shrink-0 rounded-xl">
           <Logo compact />
         </Link>
